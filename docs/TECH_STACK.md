@@ -19,7 +19,7 @@
 | Telegram | aiogram 3.x | Telegram Bot API |
 | Schemas/config | Pydantic v2, pydantic-settings | Validation and settings |
 | LLM inference | Groq API | Claim extraction, query planning, evidence analysis, report synthesis |
-| Initial model | openai/gpt-oss-120b on Groq | Reasoning and structured output |
+| Initial model | qwen/qwen3.8-27b on Groq | Reasoning and structured output |
 | Web research | Tavily Search API | Search results and source discovery |
 | HTTP | httpx | Async provider calls and safe public-page retrieval |
 | Article extraction | trafilatura or evaluated alternative | Main text and metadata |
@@ -33,7 +33,7 @@
 Use Groq's API endpoint, not OpenAI's API or billing account. Groq provides an OpenAI-compatible API, so the application can keep a narrow internal interface while using Groq-specific credentials and base URL.
 
 - Base URL: https://api.groq.com/openai/v1
-- Initial model ID: openai/gpt-oss-120b
+- Initial model ID: qwen/qwen3.8-27b
 - Secret: GROQ_API_KEY
 - Configurable model: GROQ_MODEL
 - Use async HTTP requests or the official Groq Python SDK.
@@ -43,7 +43,7 @@ Use Groq's API endpoint, not OpenAI's API or billing account. Groq provides an O
 - Never interpret model confidence as proof.
 - Do not use the model's internal knowledge as a source citation.
 
-Groq publishes free-tier rate limits by model. The exact account limits are authoritative in the Groq console and can change. The documented model table currently lists GPT-OSS 120B with a 131,072-token context window; do not design requests that attempt to use the full context. Start with compact prompts and retrieved excerpts.
+Groq publishes free-tier rate limits by model. The exact account limits are authoritative in the Groq console and can change. The Groq model catalogue lists Qwen 3.8 27B as an available model. Confirm the exact model ID and account-specific limits in the console before deployment; do not design requests that attempt to use the full context. Start with compact prompts and retrieved excerpts.
 
 The Groq Responses API is documented as beta. For the first integration, use the stable Chat Completions endpoint with explicit application-managed search orchestration rather than depending on beta built-in tools.
 
