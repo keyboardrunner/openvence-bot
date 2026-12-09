@@ -74,10 +74,7 @@ def predict(case: dict[str, Any]) -> str:
 def metrics(cases: list[dict[str, Any]], predictions: list[str]) -> dict[str, Any]:
     """Calculate one-vs-rest metrics and a gold-row/prediction-column matrix."""
     prediction_labels = (*LABELS, "not_assessed")
-    confusion = {
-        gold: {pred: 0 for pred in prediction_labels}
-        for gold in LABELS
-    }
+    confusion = {gold: {pred: 0 for pred in prediction_labels} for gold in LABELS}
     for case, prediction in zip(cases, predictions, strict=True):
         normalized_prediction = prediction if prediction in LABELS else "not_assessed"
         confusion[case["gold_label"]][normalized_prediction] += 1
@@ -86,9 +83,7 @@ def metrics(cases: list[dict[str, Any]], predictions: list[str]) -> dict[str, An
     for label in LABELS:
         true_positive = confusion[label][label]
         false_positive = sum(confusion[gold][label] for gold in LABELS if gold != label)
-        false_negative = sum(
-            confusion[label][pred] for pred in prediction_labels if pred != label
-        )
+        false_negative = sum(confusion[label][pred] for pred in prediction_labels if pred != label)
         precision = (
             true_positive / (true_positive + false_positive)
             if true_positive + false_positive
