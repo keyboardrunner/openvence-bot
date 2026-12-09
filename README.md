@@ -30,11 +30,13 @@ Openvence is a Telegram-first fact-checking and open-source research assistant. 
 
 ## Current implementation status
 
-The Telegram prototype now has a first, deliberately limited research path:
+The Telegram prototype has a deliberately limited research path:
 - /start and /help explain the current capability.
 - Private text and explicit group replies are sent to the same application service.
-- When TAVILY_API_KEY is configured, the bot searches the submitted text and returns a bounded list of source candidates.
-- When Tavily is not configured or unavailable, the bot reports that honestly.
+- Tavily is the primary web search provider when TAVILY_API_KEY is configured.
+- FreeNewsAPI.io is an optional secondary provider when FREE_NEWS_API_KEY is configured. Its current API supports title-only search, so Openvence extracts up to five meaningful words from the submitted text and uses them as title keywords. It resolves a small number of matching article records to original publisher URLs.
+- A failure or missing key for either provider does not prevent results from the other provider from being used.
+- Results are merged and deduplicated by normalized URL. Provider and publisher provenance are retained.
 - Search results are explicitly labelled as leads; the bot attempts bounded retrieval of public HTML/XHTML/plain-text pages and extracts text without executing scripts.
 - Retrieved pages are still unassessed material, not verified evidence. No truth verdict is generated.
 - Input is limited to 2,000 characters; the search query is limited to the first 500 characters.
@@ -45,17 +47,18 @@ This is not yet a full fact-checker: it does not split text into atomic claims, 
 ## Current low-cost stack
 
 - **Telegram:** aiogram 3.x.
-- **Web search:** Tavily Search API, optional and bounded.
+- **Primary web search:** Tavily Search API, optional and bounded.
+- **Secondary news discovery:** FreeNewsAPI.io, optional and title-only in the currently documented API.
 - **HTTP:** httpx.
 - **Schemas/config:** Pydantic v2 and pydantic-settings.
 - **LLM:** deliberately deferred. No Gemini, Groq, OpenAI, or other model credentials are required now.
 - **Storage:** no database in the current vertical slice.
 
-Tavily search results are discovery leads, not a fact-checking engine. The current prototype never treats snippets as proof. Free-tier limits can change; stop when the configured allowance is exhausted. No paid fallback, auto-upgrade, or pay-as-you-go is allowed.
+Tavily and FreeNewsAPI are discovery sources, not fact-checking engines. Their snippets and metadata are not treated as verified evidence. FreeNewsAPI's title-only limitation means it can miss relevant stories whose headlines do not contain the selected keywords. Independent corroboration must be based on distinct publishers and underlying evidence, not raw result counts. Free-tier limits can change; stop when the configured allowance is exhausted. No paid fallback, auto-upgrade, or pay-as-you-go is allowed.
 
 ## Cost and secret policy
 
-The current prototype needs only TELEGRAM_BOT_TOKEN to run. Add TAVILY_API_KEY as a GitHub Actions/repository deployment secret to enable search. Never commit real tokens or API keys. No LLM API key or OpenAI billing dependency is required.
+The current prototype needs only TELEGRAM_BOT_TOKEN to run. Add TAVILY_API_KEY and/or FREE_NEWS_API_KEY as GitHub Actions/repository deployment secrets to enable the respective search providers. Never commit real tokens or API keys. No LLM API key or OpenAI billing dependency is required.
 
 ## Run checks from GitHub on a phone
 
@@ -89,11 +92,12 @@ Requirements: Python 3.12+ and uv.
    uv sync --extra dev
    ~~~
 
-2. Create a local .env file (it is ignored by Git) and add your BotFather token. Add TAVILY_API_KEY if web search is enabled:
+2. Create a local .env file (it is ignored by Git) and add your BotFather token. Add either or both search API keys if web search is enabled:
 
    ~~~dotenv
    TELEGRAM_BOT_TOKEN=your_telegram_bot_token
    TAVILY_API_KEY=your_tavily_api_key
+   FREE_NEWS_API_KEY=your_freenewsapi_key
    APP_ENV=development
    LOG_LEVEL=INFO
    ~~~
