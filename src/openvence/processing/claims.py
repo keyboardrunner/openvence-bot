@@ -14,29 +14,29 @@ from enum import StrEnum
 MAX_CLAIMS = 8
 MAX_CLAIM_CHARS = 500
 
-_SENTENCE_BOUNDARY = re.compile(r"(?<=[.!?…])\\s+|\\n+")
-_BULLET_PREFIX = re.compile(r"^\\s*(?:[-*•]+|\\d+[.)])\\s*")
-_URL_ONLY = re.compile(r"^https?://\\S+$", re.IGNORECASE)
+_SENTENCE_BOUNDARY = re.compile(r"(?<=[.!?…])\s+|\n+")
+_BULLET_PREFIX = re.compile(r"^\s*(?:[-*•]+|\d+[.)])\s*")
+_URL_ONLY = re.compile(r"^https?://\S+$", re.IGNORECASE)
 
 _OPINION = re.compile(
-    r"\\b(?:я думаю|мне кажется|по[- ]моему|я считаю|на мой взгляд|"
-    r"i think|in my opinion|i believe|in my view)\\b|"
-    r"\\b(?:лучший|худший|красивый|ужасный|прекрасный|best|worst|beautiful|awful)\\b",
+    r"\b(?:я думаю|мне кажется|по[- ]моему|я считаю|на мой взгляд|"
+    r"i think|in my opinion|i believe|in my view)\b|"
+    r"\b(?:лучший|худший|красивый|ужасный|прекрасный|best|worst|beautiful|awful)\b",
     re.IGNORECASE,
 )
 _PREDICTION = re.compile(
-    r"\\b(?:будет|станет|произойд[её]т|ожидается|вероятно|скорее всего|"
-    r"прогнозир|сможет|собирается|will|going to|expected to|likely to|forecast)\\b",
+    r"\b(?:будет|станет|произойд[её]т|ожидается|вероятно|скорее всего|"
+    r"прогнозир|сможет|собирается|will|going to|expected to|likely to|forecast)\b",
     re.IGNORECASE,
 )
 _CAUSAL = re.compile(
-    r"(?:\\b(?:потому что|из-за|в результате|прив[её]л[оаи]? к|"
-    r"стало причиной|вызвал[оаи]?|caused by|because of|led to|resulted in)\\b)",
+    r"(?:\b(?:потому что|из-за|в результате|прив[её]л[оаи]? к|"
+    r"стало причиной|вызвал[оаи]?|caused by|because of|led to|resulted in)\b)",
     re.IGNORECASE,
 )
 _QUESTION_OR_REQUEST = re.compile(
     r"^(?:кто|что|где|когда|почему|зачем|как|может ли|"
-    r"who|what|where|when|why|how|can|could)\\b",
+    r"who|what|where|when|why|how|can|could)\b",
     re.IGNORECASE,
 )
 
@@ -66,7 +66,7 @@ def extract_claims(text: str, limit: int = MAX_CLAIMS) -> tuple[Claim, ...]:
 
     segments: list[str] = []
     for raw in _SENTENCE_BOUNDARY.split(text.strip()):
-        segment = _BULLET_PREFIX.sub("", raw).strip(" \\t\\r\\n\"'«»")
+        segment = _BULLET_PREFIX.sub("", raw).strip(" \t\r\n\"'«»")
         if not segment or _URL_ONLY.fullmatch(segment):
             continue
         if len(segment) > MAX_CLAIM_CHARS:
