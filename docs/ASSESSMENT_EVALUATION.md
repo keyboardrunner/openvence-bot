@@ -8,7 +8,7 @@ This document records a small adversarial regression set for the deterministic p
 
 - High lexical overlap is necessary but not sufficient for Supports/Contradicts.
 - Explicit negation is compared only when the negator directly precedes a term shared with the claim.
-- Different or missing numeric tokens cause abstention.
+- Conflicting numeric values cause abstention; if a relevant passage omits a number from the claim, it can only be Context or Inconclusive, never Supports.
 - Conflicting detected proper names cause abstention.
 - Attribution, hedging, and selected double/limiting-negation constructions cause abstention.
 - The system never turns these passage labels into an overall truth verdict.
