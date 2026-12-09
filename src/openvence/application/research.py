@@ -8,7 +8,7 @@ import httpx
 
 from openvence.processing.claims import Claim, extract_claims
 from openvence.processing.clustering import StoryGroup, group_related_stories
-from openvence.processing.query_planner import ClaimQueries, plan_claim_searches
+from openvence.processing.query_planner import plan_claim_searches
 from openvence.processing.ranking import RankedSource, rank_sources
 from openvence.providers.search.freenewsapi import FreeNewsAPIError
 from openvence.providers.search.google_news import GoogleNewsError
@@ -289,8 +289,8 @@ def format_report(report: ResearchReport) -> str:
     lines.extend(
         [
             "",
-            "Следующий этап: сформировать для каждого проверяемого тезиса "
-            "нейтральные и контрзапросы для поиска доказательств.",
+            "Результаты этих запросов — поисковые зацепки, а не доказательства; "
+            "следующий этап — извлечение и проверка конкретных фрагментов источников.",
         ]
     )
     return "\n".join(lines)[:3900]
