@@ -89,9 +89,15 @@ def format_report(report: ResearchReport) -> str:
             "Вердикт не вынесен; источники не проверены."
         )
     if report.status == "no_results":
+        truncation_note = (
+            "\\nПоисковый запрос ограничен первыми 500 символами сообщения."
+            if report.query_was_truncated
+            else ""
+        )
         return (
-            "Поиск завершён: подходящих результатов не найдено.\n\n"
+            "Поиск завершён: подходящих результатов не найдено.\\n\\n"
             "Это не означает, что утверждение ложно. Вердикт: не установлен."
+            + truncation_note
         )
 
     lines = [
