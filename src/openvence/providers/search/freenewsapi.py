@@ -31,6 +31,8 @@ class FreeNewsApiSearch:
         self._timeout = timeout
         self._request_interval = request_interval
         self._transport = transport
+        self._request_lock = asyncio.Lock()
+        self._last_request_at: float | None = None
 
     async def search(
         self,
@@ -52,6 +54,7 @@ class FreeNewsApiSearch:
             transport=self._transport,
             headers=headers,
         ) as client:
+            await self._wait_for_request_slot()
             response = await client.get(
                 f"{BASE_URL}/news",
                 params={"in_title": title_query, "order_by": "recent"},
@@ -73,7 +76,7 @@ class FreeNewsApiSearch:
                     r"[0-9a-fA-F-]{36}", article_uuid
                 ):
                     continue
-                await asyncio.sleep(self._request_interval)
+                await self._wait_for_request_slot()
                 details_response = await client.get(
                     f"{BASE_URL}/details",
                     params={"uuid": article_uuid},
@@ -104,6 +107,17 @@ class FreeNewsApiSearch:
                         "FreeNewsApi returned unexpected article details"
                     ) from exc
         return results
+
+    async def _wait_for_request_slot(self) -> None:
+        """Serialize requests from concurrent checks to respect the provider rate limit."""
+        async with self._request_lock:
+            loop = asyncio.get_running_loop()
+            now = loop.time()
+            if self._last_request_at is not None:
+                delay = self._request_interval - (now - self._last_request_at)
+                if delay > 0:
+                    await asyncio.sleep(delay)
+            self._last_request_at = loop.time()
 
 
 def _title_query(query: str) -> str:
