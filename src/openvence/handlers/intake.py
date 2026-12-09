@@ -1,4 +1,4 @@
-"""Explicit text intake for private chats and group replies."""
+""""Explicit text intake for private chats and group replies."""
 
 from aiogram import F, Router
 from aiogram.filters import Command
@@ -10,9 +10,7 @@ PRIVATE_ACK = (
     "Получил сообщение. Сейчас я умею только принимать текст — "
     "проверка утверждений и поиск источников ещё в разработке."
 )
-GROUP_REPLY_ACK = (
-    "Получил сообщение для проверки. Исследовательский модуль пока в разработке."
-)
+GROUP_REPLY_ACK = "Получил сообщение для проверки. Исследовательский модуль пока в разработке."
 GROUP_USAGE = "В группе ответь командой /check на конкретное сообщение."
 
 
