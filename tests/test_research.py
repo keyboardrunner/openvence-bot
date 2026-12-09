@@ -224,3 +224,28 @@ async def test_research_report_includes_tentative_claims_without_verdict() -> No
     assert "кандидат на проверку" in rendered
     assert "нужна интерпретация" in rendered
     assert "Вердикт: не установлен" in rendered
+
+
+@pytest.mark.asyncio
+async def test_research_runs_neutral_and_counter_queries_per_claim() -> None:
+    search = FakeSearch(
+        [
+            SearchResult(
+                title="A result",
+                url="https://example.org/result",
+                content="A search lead",
+            )
+        ]
+    )
+    report = await ResearchService(search).check(
+        "The central bank raised interest rates yesterday."
+    )
+
+    assert len(search.queries) == 2
+    assert search.queries[0] == "The central bank raised interest rates yesterday."
+    assert "correction" in search.queries[1]
+    assert [trace.direction for trace in report.search_traces] == ["neutral", "counter"]
+    assert all(len(trace.sources) == 1 for trace in report.search_traces)
+    rendered = format_report(report)
+    assert "нейтральный" in rendered
+    assert "поиск возможного опровержения" in rendered
