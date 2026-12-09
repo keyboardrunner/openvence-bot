@@ -22,7 +22,9 @@ LABELS = tuple(label.value for label in AssessmentLabel)
 
 def load_cases(path: Path = CORPUS) -> list[dict[str, Any]]:
     """Load and validate the human-labeled JSONL corpus."""
-    cases = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    cases = [
+        json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()
+    ]
     required = {
         "id",
         "language",
