@@ -54,4 +54,7 @@ async def test_research_report_contains_candidate_passages() -> None:
     passage = report.candidate_passages[0]
     assert "12 million euros" in passage.text
     assert passage.authors == ("Jane Doe",)
-    assert "не классифицирован" in format_report(report)
+    rendered = format_report(report)
+    assert "ОЦЕНКА ФРАГМЕНТОВ ПО ТЕЗИСАМ" in rendered
+    assert "[ПОДДЕРЖИВАЕТ]" in rendered
+    assert "предварительный сигнал" in rendered
