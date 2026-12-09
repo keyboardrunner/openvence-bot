@@ -11,7 +11,7 @@ import ipaddress
 import socket
 from dataclasses import dataclass
 from html.parser import HTMLParser
-from typing import Callable
+from collections.abc import Awaitable, Callable
 from urllib.parse import urljoin, urlsplit
 
 import httpx
@@ -119,7 +119,7 @@ class SafePageFetcher:
         self,
         timeout: float = 10.0,
         max_bytes: int = MAX_PAGE_BYTES,
-        resolver: Callable[[str], object] | None = None,
+        resolver: Callable[[str], Awaitable[list[str]]] | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self._timeout = httpx.Timeout(timeout, connect=min(timeout, 5.0))
