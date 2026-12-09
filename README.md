@@ -28,17 +28,43 @@ Openvence is a Telegram-first fact-checking and open-source research assistant. 
 - MVP Plan: docs/MVP_PLAN.md
 - Coding-agent instructions: AGENTS.md
 
-## Status
-Product definition and MVP preparation. Implementation has not started. Decisions in these documents are the initial working baseline and may be revised by the maintainer.
+## Current implementation status
+
+The first Telegram prototype is in place:
+- `/start` and `/help` command handlers.
+- Private messages are acknowledged.
+- In groups, `/check` only accepts a reply to a specific message.
+- Automated CI checks formatting, lint, typing, and tests.
+- A manual Telegram smoke test verifies the bot token and Telegram API connection.
+
+The fact-checking and web-research pipeline is not connected yet. The smoke test does **not** keep the bot online; it only makes a short API request. A persistent deployment will be added separately.
 
 ## Initial stack
-Python, aiogram, OpenAI Responses API with web search, PostgreSQL, SQLAlchemy, and Alembic. See docs/TECH_STACK.md.
+Python 3.12+, aiogram 3, OpenAI Responses API with web search (planned), PostgreSQL, SQLAlchemy, and Alembic. See docs/TECH_STACK.md.
 
-Do not commit secrets. Use environment variables and a local untracked .env file. See .env.example.
+Do not commit secrets. Use GitHub Actions Secrets for hosted workflows and environment variables in local development. See .env.example.
 
-## License
-Not decided. Do not add a license without the maintainer's approval.
+## Run checks from GitHub on a phone
 
+No local Python installation or terminal is needed for these checks.
+
+### Run the automated checks
+1. Open the repository on GitHub.
+2. Open the **Actions** tab.
+3. Select **CI**.
+4. Tap **Run workflow**, choose the default branch, and confirm.
+5. Open the new run, then the **Lint, type-check, and test** job to inspect the result.
+
+CI also runs automatically on pushes and pull requests.
+
+### Verify the Telegram bot token
+1. In **Actions**, select **Telegram bot smoke test**.
+2. Tap **Run workflow**, choose the default branch, and confirm.
+3. Open the run and its **Verify bot identity through Telegram API** step.
+
+A successful run prints the bot's public username and numeric ID. It never prints the token. If the run reports that `TELEGRAM_BOT_TOKEN` is missing, check that it was added under **Settings → Secrets and variables → Actions**.
+
+This workflow calls Telegram's `getMe` API only. It does not start polling and does not leave the bot running.
 
 ## Run the Telegram prototype locally
 
@@ -73,3 +99,6 @@ uv run pytest
 ```
 
 This first vertical slice intentionally does not call OpenAI or use a database. Private text is acknowledged, and group checks require an explicit reply with `/check`. The bot does not monitor ordinary group messages.
+
+## License
+Not decided. Do not add a license without the maintainer's approval.
