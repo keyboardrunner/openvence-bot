@@ -87,7 +87,15 @@ Confidence describes evidence strength, not the probability that a proposition i
 ## 10. Context and fairness
 Represent the strongest relevant evidence on each side. Do not create false balance: unsupported claims do not deserve equal weight with well-established evidence. Explain credible disagreement. Do not infer a speaker's intent or accuse them of lying without evidence. Separate facts from interpretations. State what could change the assessment.
 
-## 11. Media methodology — future phase
+## 11. Automated retrieval aids — implemented, non-evidentiary
+
+- Article metadata may be extracted from JSON-LD, Open Graph, and common HTML metadata. Treat author, date, publisher, language, description, and canonical URL as publisher-supplied claims, not authenticated facts. Record missing or conflicting metadata rather than guessing.
+- Candidate pages are ranked with local BM25 by default; TF-IDF is available as an alternative. Scores indicate lexical relevance to the submitted text only. They are not confidence, truth probabilities, or source-quality scores.
+- Similar headlines may be grouped into tentative event clusters using title token overlap and string similarity. This is a navigation aid only. Similar headlines can describe different events; distinct headlines can describe the same event.
+- Preserve each article as a separate record. Never count cluster members as independent corroboration, and never assume they share an upstream source without inspecting their sourcing.
+- Ranking and clustering must not suppress contradictory evidence or replace deliberate counter-searches.
+
+## 12. Media methodology — future phase
 - Preserve original URL/file metadata where available.
 - Separate media content from captions, narration, and repost text.
 - Transcribe speech with language and uncertainty.
@@ -98,5 +106,5 @@ Represent the strongest relevant evidence on each side. Do not create false bala
 - Do not claim deepfake detection or forensic authentication without a validated method.
 - State when source media could not be retrieved.
 
-## 12. Minimum report standard
+## 13. Minimum report standard
 A report identifies the exact claim, verdict and meaning, key supporting and contradicting evidence, source links/dates, context/caveats, confidence, and unresolved limitations. If these conditions cannot be met, return a partial report or abstain.
