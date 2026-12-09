@@ -92,7 +92,9 @@ class FreeNewsApiSearch:
                             title=title,
                             url=url,
                             content="",
-                            published_date=published_date if isinstance(published_date, str) else None,
+                            published_date=(
+                                published_date if isinstance(published_date, str) else None
+                            ),
                             provider="FreeNewsAPI",
                             publisher=publisher if isinstance(publisher, str) else None,
                         )
@@ -113,6 +115,4 @@ def _title_query(query: str) -> str:
 
 def _raise_for_api_error(response: httpx.Response, operation: str) -> None:
     if response.is_error:
-        raise FreeNewsAPIError(
-            f"FreeNewsApi {operation} failed with HTTP {response.status_code}"
-        )
+        raise FreeNewsAPIError(f"FreeNewsApi {operation} failed with HTTP {response.status_code}")
