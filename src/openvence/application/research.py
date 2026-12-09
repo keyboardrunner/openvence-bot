@@ -304,7 +304,9 @@ def format_report(report: ResearchReport) -> str:
                 f"лексическая релевантность: {passage.relevance_score:.3f}"
             )
             lines.append(_one_line(passage.final_url, 400))
-            lines.append("Статус фрагмента: не классифицирован (поддержка/опровержение не установлены).")
+            lines.append(
+                "Статус фрагмента: не классифицирован (поддержка/опровержение не установлены)."
+            )
 
     lines.extend(
         [
