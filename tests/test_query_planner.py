@@ -19,9 +19,7 @@ def test_builds_neutral_and_counter_queries_without_rewriting_claim() -> None:
 
 
 def test_skips_opinion_prediction_and_ambiguous_claims() -> None:
-    claims = extract_claims(
-        "Я думаю, это ужасно. Инфляция будет снижаться. Почему это произошло?"
-    )
+    claims = extract_claims("Я думаю, это ужасно. Инфляция будет снижаться. Почему это произошло?")
     assert all(build_claim_queries(claim) is None for claim in claims)
 
 
