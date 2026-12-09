@@ -6,6 +6,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from openvence.providers.search.freenewsapi import FreeNewsAPIError
 from openvence.providers.search.tavily import SearchResult, TavilyAPIError
 from openvence.providers.web.page_fetcher import PageDocument, PageFetchError, SafePageFetcher
 
@@ -38,7 +39,7 @@ class ResearchReport:
 
 
 class ResearchService:
-    """Run bounded search and optional safe page retrieval without issuing a verdict."""
+    """Run primary and optional secondary search without issuing a verdict."""
 
     def __init__(
         self,
@@ -46,8 +47,10 @@ class ResearchService:
         max_results: int = 5,
         search_depth: str = "basic",
         page_fetcher: SafePageFetcher | None = None,
+        secondary_search: WebSearch | None = None,
     ) -> None:
         self._search = search
+        self._secondary_search = secondary_search
         self._max_results = max_results
         self._search_depth = search_depth
         self._page_fetcher = page_fetcher
@@ -59,24 +62,34 @@ class ResearchService:
             raise ValueError("submitted text must not be empty")
         if len(text) > MAX_INPUT_CHARS:
             raise ValueError(f"submitted text must be at most {MAX_INPUT_CHARS} characters")
-        if self._search is None:
+        if self._search is None and self._secondary_search is None:
             return ResearchReport(submitted_text=text, status="search_unavailable")
 
         query = text[:MAX_QUERY_CHARS]
-        try:
-            results = await self._search.search(
-                query,
-                max_results=self._max_results,
-                search_depth=self._search_depth,
-            )
-        except (TavilyAPIError, httpx.HTTPError):
-            return ResearchReport(submitted_text=text, status="search_failed")
+        results: list[SearchResult] = []
+        search_failed = False
+        for provider in (self._search, self._secondary_search):
+            if provider is None:
+                continue
+            try:
+                results.extend(
+                    await provider.search(
+                        query,
+                        max_results=self._max_results,
+                        search_depth=self._search_depth,
+                    )
+                )
+            except (TavilyAPIError, FreeNewsAPIError, httpx.HTTPError):
+                search_failed = True
 
-        safe_results = tuple(result for result in results if _is_public_http_url(result.url))
+        safe_results = _deduplicate_sources(
+            [result for result in results if _is_public_http_url(result.url)]
+        )
         if not safe_results:
+            status = "search_failed" if search_failed else "no_results"
             return ResearchReport(
                 submitted_text=text,
-                status="no_results",
+                status=status,
                 query_was_truncated=len(text) > MAX_QUERY_CHARS,
             )
 
@@ -92,7 +105,7 @@ class ResearchService:
         return ResearchReport(
             submitted_text=text,
             status="sources_found",
-            sources=safe_results,
+            sources=tuple(safe_results),
             pages=tuple(pages),
             pages_failed=pages_failed,
             query_was_truncated=len(text) > MAX_QUERY_CHARS,
@@ -103,7 +116,7 @@ def format_report(report: ResearchReport) -> str:
     """Render a concise report without claiming evidence evaluation or a verdict."""
     if report.status == "search_unavailable":
         return (
-            "Openvence пока не может выполнить веб-поиск: TAVILY_API_KEY не настроен.\n\n"
+            "Openvence пока не может выполнить веб-поиск: не настроен ни один поисковый API key.\n\n"
             "Текст получен, но никаких выводов о его достоверности не сделано."
         )
     if report.status == "search_failed":
@@ -133,7 +146,14 @@ def format_report(report: ResearchReport) -> str:
     page_by_url = {page.requested_url: page for page in report.pages}
     for index, source in enumerate(report.sources, start=1):
         title = _one_line(source.title, 120) or "Без заголовка"
-        lines.extend(["", f"{index}. {title}", _one_line(source.url, 400)])
+        publisher = f" — {source.publisher}" if source.publisher else ""
+        lines.extend(
+            [
+                "",
+                f"{index}. [{source.provider}] {title}{_one_line(publisher, 100)}",
+                _one_line(source.url, 400),
+            ]
+        )
         page = page_by_url.get(source.url)
         if page is not None:
             if page.title:
@@ -158,6 +178,19 @@ def format_report(report: ResearchReport) -> str:
 def _is_public_http_url(value: str) -> bool:
     parsed = urlsplit(value)
     return parsed.scheme in {"http", "https"} and bool(parsed.hostname)
+
+
+def _deduplicate_sources(results: list[SearchResult]) -> list[SearchResult]:
+    """Keep the first provider result for each normalized URL."""
+    unique: list[SearchResult] = []
+    seen: set[str] = set()
+    for result in results:
+        parsed = urlsplit(result.url)
+        key = f"{parsed.scheme.lower()}://{(parsed.hostname or '').lower()}{parsed.path.rstrip('/')}"
+        if key not in seen:
+            seen.add(key)
+            unique.append(result)
+    return unique
 
 
 def _one_line(value: str, limit: int) -> str:
