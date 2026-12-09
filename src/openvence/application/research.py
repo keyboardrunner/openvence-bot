@@ -108,7 +108,9 @@ def format_report(report: ResearchReport) -> str:
         lines.extend(["", f"{index}. {title}", _one_line(source.url, 500)])
         if snippet:
             lines.append(snippet)
-    lines.extend(["", "Следующий этап: открыть источники, проверить контекст и сопоставить данные."])
+    lines.extend(
+        ["", "Следующий этап: открыть источники, проверить контекст и сопоставить данные."]
+    )
     return "\n".join(lines)[:3900]
 
 
