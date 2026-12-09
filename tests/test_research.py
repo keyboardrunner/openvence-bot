@@ -20,7 +20,6 @@ class FakeSearch:
         self.queries.append(query)
         return self.results[:max_results]
 
-
 @pytest.mark.asyncio
 async def test_research_returns_search_leads_without_verdict() -> None:
     search = FakeSearch(
@@ -35,7 +34,6 @@ async def test_research_returns_search_leads_without_verdict() -> None:
     assert "вердикт" in rendered.lower()
     assert "https://example.org/data" in rendered
 
-
 @pytest.mark.asyncio
 async def test_research_filters_non_http_source_urls() -> None:
     search = FakeSearch(
@@ -43,7 +41,6 @@ async def test_research_filters_non_http_source_urls() -> None:
     )
     report = await ResearchService(search).check("A statement")
     assert report.status == "no_results"
-
 
 @pytest.mark.asyncio
 async def test_research_uses_bounded_query() -> None:
@@ -53,13 +50,11 @@ async def test_research_uses_bounded_query() -> None:
     assert report.query_was_truncated is True
     assert "ограничен первыми 500 символами" in format_report(report)
 
-
 @pytest.mark.asyncio
 async def test_research_without_provider_does_not_fail() -> None:
     report = await ResearchService(None).check("A statement")
     assert report.status == "search_unavailable"
     assert "поисковый API key" in format_report(report)
-
 
 @pytest.mark.asyncio
 async def test_research_combines_and_deduplicates_secondary_sources() -> None:
@@ -90,7 +85,6 @@ async def test_research_combines_and_deduplicates_secondary_sources() -> None:
     assert report.sources[1].provider == "FreeNewsAPI"
     assert "[FreeNewsAPI]" in format_report(report)
 
-
 @pytest.mark.asyncio
 async def test_research_rejects_empty_and_oversized_input() -> None:
     service = ResearchService(None)
@@ -98,7 +92,6 @@ async def test_research_rejects_empty_and_oversized_input() -> None:
         await service.check("  ")
     with pytest.raises(ValueError, match="at most 2000"):
         await service.check("x" * 2001)
-
 
 @pytest.mark.asyncio
 async def test_research_combines_google_news_as_third_provider() -> None:
@@ -126,7 +119,6 @@ async def test_research_combines_google_news_as_third_provider() -> None:
     assert report.sources[0].provider == "Google News"
     assert "Example Publisher" in format_report(report)
 
-
 @pytest.mark.asyncio
 async def test_research_continues_when_google_news_fails() -> None:
     from openvence.providers.search.google_news import GoogleNewsError
@@ -151,7 +143,6 @@ async def test_research_continues_when_google_news_fails() -> None:
     assert report.status == "sources_found"
     assert len(report.sources) == 1
     assert report.sources[0].provider == "Tavily"
-
 
 @pytest.mark.asyncio
 async def test_research_ranks_sources_and_groups_related_publications() -> None:
@@ -186,7 +177,6 @@ async def test_research_ranks_sources_and_groups_related_publications() -> None:
     assert "ВОЗМОЖНО ОДНИ И ТЕ ЖЕ СОБЫТИЯ" in rendered
     assert "Релевантность (BM25)" in rendered
     assert "а не достоверность" in rendered
-
 
 @pytest.mark.asyncio
 async def test_research_supports_tfidf_ranking_mode() -> None:
