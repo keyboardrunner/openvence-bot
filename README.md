@@ -39,6 +39,9 @@ The Telegram prototype has a deliberately limited research path:
 - A failure or missing key for either provider does not prevent results from the other provider from being used.
 - Results are merged and deduplicated by normalized URL. Provider and publisher provenance are retained.
 - Search results are explicitly labelled as leads; the bot attempts bounded retrieval of public HTML/XHTML/plain-text pages and extracts text without executing scripts.
+- Article metadata is extracted from JSON-LD, Open Graph, and common metadata tags: authors, publication date, publisher, language, description, and canonical URL where available.
+- Candidate sources are locally ranked with BM25 by default; TF-IDF is also implemented. These scores indicate lexical relevance only, not credibility or truth.
+- Similar headlines are grouped into tentative event clusters using conservative title similarity. Individual articles remain visible; a cluster is not proof of a shared origin or independent corroboration.
 - Retrieved pages are still unassessed material, not verified evidence. No truth verdict is generated.
 - Input is limited to 2,000 characters; the search query is limited to the first 500 characters.
 - CI checks formatting, lint, typing, and tests. The Telegram smoke test verifies the bot token but does not keep the bot online.
@@ -51,6 +54,9 @@ This is not yet a full fact-checker: it does not split text into atomic claims, 
 - **Primary web search:** Tavily Search API, optional and bounded.
 - **Secondary news discovery:** FreeNewsAPI.io, optional and title-only in the currently documented API.
 - **Additional news discovery:** Google News RSS, keyless and enabled by default; configurable via GOOGLE_NEWS_ENABLED, GOOGLE_NEWS_LANGUAGE, and GOOGLE_NEWS_COUNTRY.
+- **Local ranking:** pure-Python BM25 (default) and TF-IDF; no external API or paid service.
+- **Event grouping:** deterministic title-similarity heuristic with conservative complete-link clustering.
+- **Article metadata:** JSON-LD, Open Graph, and HTML metadata extraction through the existing safe page fetcher.
 - **HTTP:** httpx.
 - **Schemas/config:** Pydantic v2 and pydantic-settings.
 - **LLM:** deliberately deferred. No Gemini, Groq, OpenAI, or other model credentials are required now.
