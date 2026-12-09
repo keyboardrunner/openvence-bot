@@ -9,9 +9,9 @@ to the validated addresses.
 import asyncio
 import ipaddress
 import socket
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from html.parser import HTMLParser
-from collections.abc import Awaitable, Callable
 from urllib.parse import urljoin, urlsplit
 
 import httpx
@@ -189,6 +189,6 @@ class SafePageFetcher:
                             title=title,
                             text=text[:20_000],
                         )
-                except (httpx.HTTPError, OSError, asyncio.TimeoutError) as exc:
+                except (TimeoutError, httpx.HTTPError, OSError) as exc:
                     raise PageFetchError("Page request failed") from exc
         raise PageFetchError("Redirect limit reached")
