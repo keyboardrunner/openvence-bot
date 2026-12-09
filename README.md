@@ -41,7 +41,7 @@ The fact-checking and web-research pipeline is not connected yet. The smoke test
 
 ## Planned low-cost research stack
 
-- **LLM:** Groq API, initially model openai/gpt-oss-120b. The application will use Groq's API endpoint; it will not call OpenAI services.
+- **LLM:** Groq API, initially model qwen/qwen3.8-27b. The application will use Groq's API endpoint; it will not call OpenAI services.
 - **Web search:** Tavily Search API free tier, with a hard monthly usage budget.
 - **HTTP:** httpx for provider calls and carefully validated public-page retrieval.
 - **Storage:** no database in the first research prototype; persistence is a later milestone.
