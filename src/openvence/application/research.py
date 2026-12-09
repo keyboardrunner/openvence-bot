@@ -273,7 +273,7 @@ def _one_line(value: str, limit: int) -> str:
 def _format_claims(claims: tuple[Claim, ...]) -> str:
     """Render extracted segments as tentative analysis, never as validated facts."""
     if not claims:
-        return "Проверяемые утверждения не выделены автоматически.\\n\\n"
+        return "Проверяемые утверждения не выделены автоматически.\n\n"
     lines = [
         "ПРЕДВАРИТЕЛЬНО ВЫДЕЛЕННЫЕ ТЕЗИСЫ",
         "Это черновое разбиение текста, а не подтверждение его содержания.",
@@ -282,4 +282,4 @@ def _format_claims(claims: tuple[Claim, ...]) -> str:
         marker = "кандидат на проверку" if claim.checkable else "нужна интерпретация"
         lines.append(f"{index}. [{claim.kind.value}; {marker}] {claim.text}")
         lines.append(f"   {claim.note}")
-    return "\\n".join(lines) + "\\n\\n"
+    return "\n".join(lines) + "\n\n"
