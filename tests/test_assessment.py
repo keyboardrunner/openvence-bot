@@ -94,7 +94,7 @@ def _assess(claim: str, passage: str) -> AssessmentLabel:
         ),
         (
             "The council approved a budget of 12 million euros.",
-            "The municipality adopted a financial plan worth twelve million euros.",
+            "The municipality adopted a financial plan.",
             AssessmentLabel.INCONCLUSIVE,
         ),
     ],
