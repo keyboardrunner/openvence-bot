@@ -13,6 +13,7 @@ import socket
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from html.parser import HTMLParser
+from typing import TypedDict
 from urllib.parse import urljoin, urlsplit
 
 import httpx
@@ -29,6 +30,22 @@ class UnsafeURL(ValueError):
 
 class PageFetchError(RuntimeError):
     """Raised when a page cannot be retrieved or safely processed."""
+
+
+class ArticleMetadata(TypedDict):
+    authors: tuple[str, ...]
+    published_at: str | None
+    canonical_url: str | None
+    publisher: str | None
+    language: str | None
+    description: str | None
+
+
+class StructuredArticleMetadata(TypedDict, total=False):
+    authors: list[str]
+    published_at: str
+    publisher: str
+    description: str
 
 
 @dataclass(frozen=True)
@@ -113,7 +130,7 @@ class _TextExtractor(HTMLParser):
         if not self.skip_depth:
             self.parts.append(data)
 
-    def article_metadata(self, base_url: str) -> dict[str, object]:
+    def article_metadata(self, base_url: str) -> ArticleMetadata:
         """Resolve metadata from JSON-LD and common Open Graph/article tags."""
         structured = _json_ld_metadata(self.json_ld_blocks)
         authors = structured.get("authors") or _meta_authors(self.meta)
@@ -128,14 +145,13 @@ class _TextExtractor(HTMLParser):
         )
         canonical_candidate = self.canonical_href or _first_meta(self.meta, "og:url") or base_url
         canonical_url = _safe_absolute_http_url(urljoin(base_url, canonical_candidate))
+        language = self.language or _first_meta(self.meta, "og:locale")
         return {
             "authors": tuple(authors[:5]),
             "published_at": published_at[:100] if published_at else None,
             "canonical_url": canonical_url,
             "publisher": publisher[:200] if publisher else None,
-            "language": (self.language or _first_meta(self.meta, "og:locale"))[:35]
-            if self.language or _first_meta(self.meta, "og:locale")
-            else None,
+            "language": language[:35] if language else None,
             "description": description[:500] if description else None,
         }
 
@@ -155,7 +171,7 @@ def _meta_authors(meta: dict[str, str]) -> list[str]:
     return [part.strip() for part in value.split(",") if part.strip()][:5]
 
 
-def _json_ld_metadata(blocks: list[str]) -> dict[str, object]:
+def _json_ld_metadata(blocks: list[str]) -> StructuredArticleMetadata:
     """Read Article-like JSON-LD only; malformed or unrelated data is ignored."""
     for block in blocks:
         try:
@@ -164,9 +180,13 @@ def _json_ld_metadata(blocks: list[str]) -> dict[str, object]:
             continue
         candidates = _json_ld_candidates(payload)
         for candidate in candidates:
-            types = candidate.get("@type", [])
-            if isinstance(types, str):
-                types = [types]
+            raw_types = candidate.get("@type", [])
+            if isinstance(raw_types, str):
+                types = [raw_types]
+            elif isinstance(raw_types, list):
+                types = raw_types
+            else:
+                continue
             if not any(
                 isinstance(item, str)
                 and item.rsplit("/", 1)[-1].casefold()
@@ -176,12 +196,18 @@ def _json_ld_metadata(blocks: list[str]) -> dict[str, object]:
                 continue
             authors = _json_ld_names(candidate.get("author"))
             publisher = _json_ld_name(candidate.get("publisher"))
-            return {
-                "authors": authors,
-                "published_at": candidate.get("datePublished"),
-                "publisher": publisher,
-                "description": candidate.get("description"),
-            }
+            metadata: StructuredArticleMetadata = {}
+            if authors:
+                metadata["authors"] = authors
+            published_at = _string_value(candidate.get("datePublished"))
+            description = _string_value(candidate.get("description"))
+            if published_at:
+                metadata["published_at"] = published_at
+            if publisher:
+                metadata["publisher"] = publisher
+            if description:
+                metadata["description"] = description
+            return metadata
     return {}
 
 
@@ -331,7 +357,14 @@ class SafePageFetcher:
                         if media_type == "text/plain":
                             title = ""
                             text = decoded
-                            metadata: dict[str, object] = {}
+                            metadata: ArticleMetadata = {
+                                "authors": (),
+                                "published_at": None,
+                                "canonical_url": None,
+                                "publisher": None,
+                                "language": None,
+                                "description": None,
+                            }
                         else:
                             parser = _TextExtractor()
                             parser.feed(decoded)
