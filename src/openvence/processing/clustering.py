@@ -40,10 +40,7 @@ def group_related_stories(sources: list[RankedSource]) -> list[StoryGroup]:
             groups.append([candidate])
         else:
             matching_group.append(candidate)
-    return [
-        StoryGroup(label=group[0].source.title, sources=tuple(group))
-        for group in groups
-    ]
+    return [StoryGroup(label=group[0].source.title, sources=tuple(group)) for group in groups]
 
 
 def _titles_match(
