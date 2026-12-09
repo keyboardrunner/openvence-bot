@@ -134,7 +134,10 @@ class SafePageFetcher:
             timeout=self._timeout,
             follow_redirects=False,
             transport=self._transport,
-            headers={\n                "User-Agent": USER_AGENT,\n                "Accept": "text/html,application/xhtml+xml,text/plain",\n            },
+            headers={
+                "User-Agent": USER_AGENT,
+                "Accept": "text/html,application/xhtml+xml,text/plain",
+            },
         ) as client:
             for redirect_count in range(MAX_REDIRECTS + 1):
                 host, _ = _validate_url(current_url)
@@ -149,7 +152,12 @@ class SafePageFetcher:
                             continue
                         if response.status_code != 200:
                             raise PageFetchError(f"Unexpected HTTP status: {response.status_code}")
-                        media_type = (\n                            response.headers.get("content-type", "")\n                            .split(";", 1)[0]\n                            .strip()\n                            .lower()\n                        )
+                        media_type = (
+                            response.headers.get("content-type", "")
+                            .split(";", 1)[0]
+                            .strip()
+                            .lower()
+                        )
                         if media_type not in ALLOWED_CONTENT_TYPES:
                             raise PageFetchError("Unsupported content type")
                         body = bytearray()
