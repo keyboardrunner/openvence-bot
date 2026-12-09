@@ -47,7 +47,7 @@ async def test_extracts_text_and_title_and_ignores_scripts() -> None:
             text=(
                 "<html><title>Example headline</title>"
                 "<script>ignore me</script><p>Useful evidence</p></html>"
-            )
+            ),
         )
 
     fetcher = SafePageFetcher(resolver=resolver, transport=httpx.MockTransport(handler))
