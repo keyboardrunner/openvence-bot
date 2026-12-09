@@ -16,6 +16,8 @@ class SearchResult(BaseModel):
     content: str
     score: float | None = None
     published_date: str | None = None
+    provider: str = "Tavily"
+    publisher: str | None = None
 
 
 class TavilyWebSearch:
