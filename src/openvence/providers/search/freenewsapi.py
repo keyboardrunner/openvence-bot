@@ -11,6 +11,14 @@ from openvence.providers.search.tavily import SearchResult
 BASE_URL = "https://api.freenewsapi.io/v1"
 MAX_DETAIL_LOOKUPS = 3
 TOKEN_PATTERN = re.compile(r"[^\W_]+", re.UNICODE)
+STOPWORDS = frozenset(
+    {
+        "the", "and", "for", "with", "from", "that", "this", "was", "were", "are",
+        "has", "have", "had", "into", "about", "after", "before", "over", "under",
+        "как", "что", "это", "для", "при", "или", "его", "её", "они", "она",
+        "был", "была", "были", "есть", "так", "все", "всё", "под", "над", "про",
+    }
+)
 
 
 class FreeNewsAPIError(RuntimeError):
