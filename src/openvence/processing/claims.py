@@ -84,11 +84,33 @@ def extract_claims(text: str, limit: int = MAX_CLAIMS) -> tuple[Claim, ...]:
 
 def _classify(text: str) -> Claim:
     if _OPINION.search(text):
-        return Claim(text, ClaimKind.OPINION, False, "Оценочное суждение; объективная проверка ограничена.")
+        return Claim(
+            text, ClaimKind.OPINION, False, "Оценочное суждение; объективная проверка ограничена."
+        )
     if _PREDICTION.search(text):
-        return Claim(text, ClaimKind.PREDICTION, False, "Прогноз; можно проверять предпосылки, но не будущий исход.")
+        return Claim(
+            text,
+            ClaimKind.PREDICTION,
+            False,
+            "Прогноз; можно проверять предпосылки, но не будущий исход.",
+        )
     if _CAUSAL.search(text):
-        return Claim(text, ClaimKind.CAUSAL, True, "Причинно-следственная связь требует отдельного доказательства.")
+        return Claim(
+            text,
+            ClaimKind.CAUSAL,
+            True,
+            "Причинно-следственная связь требует отдельного доказательства.",
+        )
     if _QUESTION_OR_REQUEST.search(text) or len(text.split()) < 3:
-        return Claim(text, ClaimKind.AMBIGUOUS, False, "Недостаточно контекста для выделения проверяемого утверждения.")
-    return Claim(text, ClaimKind.FACTUAL, True, "Кандидат на фактическую проверку; формулировка сохранена без изменений.")
+        return Claim(
+            text,
+            ClaimKind.AMBIGUOUS,
+            False,
+            "Недостаточно контекста для выделения проверяемого утверждения.",
+        )
+    return Claim(
+        text,
+        ClaimKind.FACTUAL,
+        True,
+        "Кандидат на фактическую проверку; формулировка сохранена без изменений.",
+    )
