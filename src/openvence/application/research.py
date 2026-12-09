@@ -292,6 +292,7 @@ def format_report(report: ResearchReport) -> str:
         lines.extend(["", "КАНДИДАТЫ В РЕЛЕВАНТНЫЕ ФРАГМЕНТЫ"])
         for index, passage in enumerate(report.candidate_passages, start=1):
             lines.append(f"{index}. {_one_line(passage.page_title, 120) or 'Без заголовка'}")
+            lines.append(f"Тезис: {_one_line(passage.claim_text, 180)}")
             if passage.publisher:
                 lines.append(f"Издатель: {_one_line(passage.publisher, 100)}")
             if passage.authors:
