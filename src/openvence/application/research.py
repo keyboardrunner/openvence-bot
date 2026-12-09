@@ -8,6 +8,7 @@ import httpx
 
 from openvence.processing.claims import Claim, extract_claims
 from openvence.processing.clustering import StoryGroup, group_related_stories
+from openvence.processing.query_planner import ClaimQueries, plan_claim_searches
 from openvence.processing.ranking import RankedSource, rank_sources
 from openvence.providers.search.freenewsapi import FreeNewsAPIError
 from openvence.providers.search.google_news import GoogleNewsError
@@ -31,12 +32,23 @@ class WebSearch(Protocol):
 
 
 @dataclass(frozen=True)
+class ClaimSearchTrace:
+    """Search outcomes for one query direction; results remain unassessed leads."""
+
+    claim_text: str
+    direction: str
+    query: str
+    sources: tuple[SearchResult, ...] = ()
+
+
+@dataclass(frozen=True)
 class ResearchReport:
     """Search leads, fetched pages, metadata, event groups, and local relevance ranks."""
 
     submitted_text: str
     status: str
     claims: tuple[Claim, ...] = ()
+    search_traces: tuple[ClaimSearchTrace, ...] = ()
     sources: tuple[SearchResult, ...] = ()
     pages: tuple[PageDocument, ...] = ()
     ranked_sources: tuple[RankedSource, ...] = ()
@@ -82,22 +94,46 @@ class ResearchService:
         ):
             return ResearchReport(submitted_text=text, status="search_unavailable", claims=claims)
 
-        query = text[:MAX_QUERY_CHARS]
+        plans = plan_claim_searches(claims)
+        query_jobs: list[tuple[str, str, str]] = []
+        for plan in plans:
+            query_jobs.append((plan.claim.text, "neutral", plan.neutral))
+            query_jobs.append((plan.claim.text, "counter", plan.counter))
+        if not query_jobs:
+            query_jobs.append(("", "general", text[:MAX_QUERY_CHARS]))
+
         results: list[SearchResult] = []
+        traces: list[ClaimSearchTrace] = []
         search_failed = False
-        for provider in (self._search, self._secondary_search, self._tertiary_search):
-            if provider is None:
-                continue
-            try:
-                results.extend(
-                    await provider.search(
-                        query,
-                        max_results=self._max_results,
-                        search_depth=self._search_depth,
+        providers = tuple(
+            provider
+            for provider in (self._search, self._secondary_search, self._tertiary_search)
+            if provider is not None
+        )
+        for claim_text, direction, query in query_jobs:
+            query_results: list[SearchResult] = []
+            for provider in providers:
+                try:
+                    query_results.extend(
+                        await provider.search(
+                            query,
+                            max_results=self._max_results,
+                            search_depth=self._search_depth,
+                        )
                     )
+                except (TavilyAPIError, FreeNewsAPIError, GoogleNewsError, httpx.HTTPError):
+                    search_failed = True
+            results.extend(query_results)
+            traces.append(
+                ClaimSearchTrace(
+                    claim_text=claim_text,
+                    direction=direction,
+                    query=query,
+                    sources=tuple(
+                        item for item in query_results if _is_public_http_url(item.url)
+                    ),
                 )
-            except (TavilyAPIError, FreeNewsAPIError, GoogleNewsError, httpx.HTTPError):
-                search_failed = True
+            )
 
         safe_results = _deduplicate_sources(
             [result for result in results if _is_public_http_url(result.url)]
@@ -108,6 +144,7 @@ class ResearchService:
                 submitted_text=text,
                 status=status,
                 claims=claims,
+                search_traces=tuple(traces),
                 query_was_truncated=len(text) > MAX_QUERY_CHARS,
             )
 
@@ -131,6 +168,7 @@ class ResearchService:
             submitted_text=text,
             status="sources_found",
             claims=claims,
+            search_traces=tuple(traces),
             sources=tuple(item.source for item in ranked),
             pages=tuple(pages),
             ranked_sources=tuple(ranked),
@@ -184,6 +222,19 @@ def format_report(report: ResearchReport) -> str:
     ]
     if report.query_was_truncated:
         lines.append("Поисковый запрос ограничен первыми 500 символами сообщения.")
+
+    if report.search_traces:
+        lines.extend(["", "ПОИСК ПО ТЕЗИСАМ"])
+        for trace in report.search_traces:
+            direction = {
+                "neutral": "нейтральный",
+                "counter": "поиск возможного опровержения",
+                "general": "общий",
+            }.get(trace.direction, trace.direction)
+            claim_label = f"Тезис: {_one_line(trace.claim_text, 140)}" if trace.claim_text else "Общий запрос"
+            lines.append(
+                f"• {claim_label}; {direction}; результатов: {len(trace.sources)}"
+            )
 
     if report.story_groups:
         lines.extend(["", "ВОЗМОЖНО ОДНИ И ТЕ ЖЕ СОБЫТИЯ"])
