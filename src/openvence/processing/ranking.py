@@ -155,9 +155,7 @@ def _tfidf(query: list[str], documents: list[list[str]]) -> list[float]:
     count = len(documents)
     frequencies = [Counter(document) for document in documents]
     document_frequency = Counter(
-        term for term in set(query)
-        for document in frequencies
-        if document[term] > 0
+        term for term in set(query) for document in frequencies if document[term] > 0
     )
     query_counts = Counter(query)
     query_weights = {
