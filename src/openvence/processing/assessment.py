@@ -104,9 +104,7 @@ def assess_passages(
             )
         else:
             label = AssessmentLabel.INCONCLUSIVE
-            rationale = (
-                "Недостаточно лексической связи с тезисом, чтобы определить роль фрагмента."
-            )
+            rationale = "Недостаточно лексической связи с тезисом, чтобы определить роль фрагмента."
         output.append(
             PassageAssessment(
                 claim_text=passage.claim_text,
