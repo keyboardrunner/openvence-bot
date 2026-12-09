@@ -220,13 +220,17 @@ def _json_ld_candidates(payload: object) -> list[dict[str, object]]:
         current = pending.pop()
         visited += 1
         if isinstance(current, list):
-            pending.extend(reversed(current[:1000]))
+            remaining = 1000 - visited - len(pending)
+            if remaining > 0:
+                pending.extend(reversed(current[:remaining]))
             continue
         if not isinstance(current, dict):
             continue
         graph = current.get("@graph")
         if isinstance(graph, list):
-            pending.extend(reversed(graph[:1000]))
+            remaining = 1000 - visited - len(pending)
+            if remaining > 0:
+                pending.extend(reversed(graph[:remaining]))
         candidates.append(current)
     return candidates
 
