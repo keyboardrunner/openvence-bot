@@ -11,7 +11,11 @@ Split statements into atomic claims when parts can be true or false independentl
 Example: “Country X banned all private cars last year because air pollution doubled.”
 Potential claims: a ban was introduced; it applies to all private cars; it took effect last year; pollution doubled; the ban was caused by the pollution increase. These require different evidence.
 
-## 3. Classify checkability
+## 3. First-pass claim extraction — implemented, heuristic
+
+Openvence currently splits submitted text into at most eight sentence/list segments, preserves the original wording, and labels each segment as factual candidate, causal, prediction, opinion, or ambiguous. It uses simple Russian/English phrase patterns and sentence boundaries; it does not understand context, resolve pronouns, detect every compound proposition, or reliably interpret sarcasm and nuance. A `checkable` flag is only a routing hint. It is not a truth judgment and must not suppress a potentially important claim without review. Long segments are bounded to 500 characters. This stage uses no model API and introduces no paid dependency.
+
+## 4. Classify checkability
 - Factual: potentially verifiable with evidence.
 - Opinion/value judgment: not objectively true or false.
 - Prediction: assess assumptions; do not present as an observed fact.
