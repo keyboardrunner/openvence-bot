@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     tavily_max_results: int = 5
     tavily_monthly_credit_budget: int = 900
     free_news_api_key: SecretStr | None = None
+    google_news_enabled: bool = True
+    google_news_language: str = "en-US"
+    google_news_country: str = "US"
 
 
 @lru_cache
