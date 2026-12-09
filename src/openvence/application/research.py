@@ -4,6 +4,8 @@ from dataclasses import dataclass
 from typing import Protocol
 from urllib.parse import urlsplit
 
+import httpx
+
 from openvence.providers.search.tavily import SearchResult, TavilyAPIError
 
 MAX_INPUT_CHARS = 2000
@@ -62,7 +64,7 @@ class ResearchService:
                 max_results=self._max_results,
                 search_depth=self._search_depth,
             )
-        except TavilyAPIError:
+        except (TavilyAPIError, httpx.HTTPError):
             return ResearchReport(submitted_text=text, status="search_failed")
 
         safe_results = tuple(result for result in results if _is_public_http_url(result.url))
@@ -103,7 +105,7 @@ def format_report(report: ResearchReport) -> str:
     for index, source in enumerate(report.sources, start=1):
         title = _one_line(source.title, 140) or "Без заголовка"
         snippet = _one_line(source.content, 260)
-        lines.extend(["", f"{index}. {title}", source.url])
+        lines.extend(["", f"{index}. {title}", _one_line(source.url, 500)])
         if snippet:
             lines.append(snippet)
     lines.extend(["", "Следующий этап: открыть источники, проверить контекст и сопоставить данные."])
