@@ -160,7 +160,7 @@ def format_report(report: ResearchReport) -> str:
         )
         if report.query_was_truncated:
             message += "\nПоисковый запрос ограничен первыми 500 символами сообщения."
-        return message
+        return _format_claims(report.claims) + message
 
     lines = [
         _format_claims(report.claims).rstrip(),
