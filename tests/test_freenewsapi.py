@@ -55,7 +55,7 @@ async def test_search_resolves_original_publisher_urls() -> None:
     assert results[0].provider == "FreeNewsAPI"
     assert results[0].publisher == "Example News"
     assert requests[0].headers["x-api-key"] == "test-key"
-    assert requests[0].url.params["in_title"] == "factual statement about climate policy"
+    assert requests[0].url.params["in_title"] == "factual statement climate policy"
 
 
 @pytest.mark.asyncio
