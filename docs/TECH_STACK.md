@@ -18,6 +18,7 @@
 | Schemas/config | Pydantic v2, pydantic-settings | Validation and settings |
 | Primary web search | Tavily Search API | Broad source discovery |
 | Secondary news discovery | FreeNewsAPI.io | Additional news discovery through title-only search |
+| Additional news discovery | Google News RSS | Keyless RSS search with configurable locale |
 | HTTP | httpx | Async provider calls and bounded public-page retrieval |
 | Tests | pytest, pytest-asyncio | Automated tests |
 | Quality | Ruff, mypy | Lint, format, types |
@@ -58,6 +59,19 @@ Official references:
 - https://freenewsapi.io/terms.php
 
 The provider's website advertises 5,000 requests/day and no paid tiers. Quotas, availability, coverage, and API behavior may change without notice. Its terms provide no uptime or completeness guarantees and state that article content remains owned by publishers. Do not republish full articles or use result counts as a measure of independent corroboration.
+
+## Search provider: Google News RSS
+
+Google News RSS is an optional, keyless news-discovery provider enabled by default.
+
+- No API key or paid account is required.
+- Configuration: GOOGLE_NEWS_ENABLED (default true), GOOGLE_NEWS_LANGUAGE (default en-US), and GOOGLE_NEWS_COUNTRY (default US).
+- Uses the public Google News RSS search endpoint and returns title, publisher, publication date, snippet, and Google News article URL.
+- Requests are bounded by timeout, a 1 MB response limit, and a maximum of 10 results. XML DTD/entity declarations are rejected; only HTTPS links hosted on news.google.com are accepted from the feed.
+- Google News URLs are discovery leads, not publisher evidence. The existing SafePageFetcher remains responsible for retrieval and redirect validation.
+- RSS availability, ranking, locale coverage, and URL resolution are controlled by Google and are not guaranteed. This provider may fail independently without preventing other providers from contributing results.
+
+Reference: https://news.google.com/
 
 ## Current research behavior
 
