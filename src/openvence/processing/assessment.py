@@ -192,8 +192,7 @@ def _negated_shared_terms(value: str, shared_terms: set[str]) -> set[str]:
     return {
         _normalize_polarity_token(tokens[index + 1])
         for index, token in enumerate(tokens[:-1])
-        if token in _NEGATORS
-        and _normalize_polarity_token(tokens[index + 1]) in normalized_shared
+        if token in _NEGATORS and _normalize_polarity_token(tokens[index + 1]) in normalized_shared
     }
 
 
