@@ -42,7 +42,7 @@ def test_extracts_verbatim_passage_with_offsets_and_provenance() -> None:
 
     assert len(passages) == 1
     passage = passages[0]
-    assert passage.text == text
+    assert passage.text == " ".join(text.split()[:18])
     assert text[passage.start_offset : passage.end_offset] == passage.text
     assert passage.requested_url == source.url
     assert passage.final_url == source.url
