@@ -89,3 +89,15 @@ async def test_search_validates_query_and_result_limit() -> None:
         await search.search(" ")
     with pytest.raises(ValueError, match="max_results"):
         await search.search("climate", max_results=11)
+
+@pytest.mark.asyncio
+async def test_search_stops_reading_oversized_feed() -> None:
+    from openvence.providers.search.google_news import MAX_FEED_BYTES
+
+    search = GoogleNewsSearch(
+        transport=httpx.MockTransport(
+            lambda _: httpx.Response(200, content=b"x" * (MAX_FEED_BYTES + 1))
+        )
+    )
+    with pytest.raises(GoogleNewsError, match="size limit"):
+        await search.search("climate")
