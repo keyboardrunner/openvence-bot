@@ -83,7 +83,7 @@ async def test_enforces_response_byte_limit() -> None:
     def handler(_: httpx.Request) -> httpx.Response:
         return httpx.Response(200, headers={"content-type": "text/plain"}, content=b"x" * 20)
 
-    fetcher = SafePageFetcher(max_bytes=10, resolver=resolver, transport=httpx.MockTransport(handler))
+    fetcher = SafePageFetcher(\n        max_bytes=10, resolver=resolver, transport=httpx.MockTransport(handler)\n    )
     with pytest.raises(PageFetchError, match="size limit"):
         await fetcher.fetch("https://example.org/large")
 
