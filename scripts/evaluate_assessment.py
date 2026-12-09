@@ -22,11 +22,7 @@ LABELS = tuple(label.value for label in AssessmentLabel)
 
 def load_cases(path: Path = CORPUS) -> list[dict[str, Any]]:
     """Load and validate the human-labeled JSONL corpus."""
-    cases = [
-        json.loads(line)
-        for line in path.read_text(encoding="utf-8").splitlines()
-        if line.strip()
-    ]
+    cases = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
     required = {
         "id",
         "language",
@@ -83,12 +79,8 @@ def metrics(cases: list[dict[str, Any]], predictions: list[str]) -> dict[str, An
     per_label: dict[str, dict[str, float]] = {}
     for label in LABELS:
         true_positive = confusion[label][label]
-        false_positive = sum(
-            confusion[gold][label] for gold in LABELS if gold != label
-        )
-        false_negative = sum(
-            confusion[label][pred] for pred in LABELS if pred != label
-        )
+        false_positive = sum(confusion[gold][label] for gold in LABELS if gold != label)
+        false_negative = sum(confusion[label][pred] for pred in LABELS if pred != label)
         precision = (
             true_positive / (true_positive + false_positive)
             if true_positive + false_positive
@@ -99,11 +91,7 @@ def metrics(cases: list[dict[str, Any]], predictions: list[str]) -> dict[str, An
             if true_positive + false_negative
             else 0.0
         )
-        f1 = (
-            2 * precision * recall / (precision + recall)
-            if precision + recall
-            else 0.0
-        )
+        f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
         per_label[label] = {
             "precision": round(precision, 3),
             "recall": round(recall, 3),
@@ -123,12 +111,8 @@ def metrics(cases: list[dict[str, Any]], predictions: list[str]) -> dict[str, An
         "macro_precision": round(
             sum(item["precision"] for item in per_label.values()) / len(LABELS), 3
         ),
-        "macro_recall": round(
-            sum(item["recall"] for item in per_label.values()) / len(LABELS), 3
-        ),
-        "macro_f1": round(
-            sum(item["f1"] for item in per_label.values()) / len(LABELS), 3
-        ),
+        "macro_recall": round(sum(item["recall"] for item in per_label.values()) / len(LABELS), 3),
+        "macro_f1": round(sum(item["f1"] for item in per_label.values()) / len(LABELS), 3),
         "per_label": per_label,
         "confusion_matrix_rows_gold_columns_prediction": confusion,
     }
