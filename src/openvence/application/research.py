@@ -1,4 +1,4 @@
-"""Search-first research use case that does not require an LLM."""
+"""Search-first research use case with bounded source-page retrieval."""
 
 from dataclasses import dataclass
 from typing import Protocol
@@ -7,6 +7,7 @@ from urllib.parse import urlsplit
 import httpx
 
 from openvence.providers.search.tavily import SearchResult, TavilyAPIError
+from openvence.providers.web.page_fetcher import PageDocument, PageFetchError, SafePageFetcher
 
 MAX_INPUT_CHARS = 2000
 MAX_QUERY_CHARS = 500
@@ -26,29 +27,33 @@ class WebSearch(Protocol):
 
 @dataclass(frozen=True)
 class ResearchReport:
-    """Honest search outcome; search results are leads, not verified evidence."""
+    """Search leads and successfully retrieved page documents."""
 
     submitted_text: str
     status: str
     sources: tuple[SearchResult, ...] = ()
+    pages: tuple[PageDocument, ...] = ()
+    pages_failed: int = 0
     query_was_truncated: bool = False
 
 
 class ResearchService:
-    """Run a bounded web search without pretending to perform fact verification."""
+    """Run bounded search and optional safe page retrieval without issuing a verdict."""
 
     def __init__(
         self,
         search: WebSearch | None,
         max_results: int = 5,
         search_depth: str = "basic",
+        page_fetcher: SafePageFetcher | None = None,
     ) -> None:
         self._search = search
         self._max_results = max_results
         self._search_depth = search_depth
+        self._page_fetcher = page_fetcher
 
     async def check(self, submitted_text: str) -> ResearchReport:
-        """Search for a submitted statement and return source leads with limitations."""
+        """Search a statement and retrieve a bounded set of candidate pages."""
         text = submitted_text.strip()
         if not text:
             raise ValueError("submitted text must not be empty")
@@ -68,16 +73,34 @@ class ResearchService:
             return ResearchReport(submitted_text=text, status="search_failed")
 
         safe_results = tuple(result for result in results if _is_public_http_url(result.url))
+        if not safe_results:
+            return ResearchReport(
+                submitted_text=text,
+                status="no_results",
+                query_was_truncated=len(text) > MAX_QUERY_CHARS,
+            )
+
+        pages: list[PageDocument] = []
+        pages_failed = 0
+        if self._page_fetcher is not None:
+            for source in safe_results:
+                try:
+                    pages.append(await self._page_fetcher.fetch(source.url))
+                except (PageFetchError, ValueError, httpx.HTTPError):
+                    pages_failed += 1
+
         return ResearchReport(
             submitted_text=text,
-            status="sources_found" if safe_results else "no_results",
+            status="sources_found",
             sources=safe_results,
+            pages=tuple(pages),
+            pages_failed=pages_failed,
             query_was_truncated=len(text) > MAX_QUERY_CHARS,
         )
 
 
 def format_report(report: ResearchReport) -> str:
-    """Render a concise Telegram-safe report without issuing a verdict."""
+    """Render a concise report without claiming evidence evaluation or a verdict."""
     if report.status == "search_unavailable":
         return (
             "Openvence пока не может выполнить веб-поиск: TAVILY_API_KEY не настроен.\n\n"
@@ -98,22 +121,30 @@ def format_report(report: ResearchReport) -> str:
         return message
 
     lines = [
-        f"Предварительный поиск: найдено источников-кандидатов — {len(report.sources)}.",
+        f"Поиск завершён: найдено источников-кандидатов — {len(report.sources)}.",
+        f"Страниц успешно загружено: {len(report.pages)}; не удалось загрузить: {report.pages_failed}.",
         "",
-        "Важно: это результаты поиска, а не подтверждённые доказательства. "
-        "Openvence пока не проверяет содержание страниц и не выносит вердикт.",
+        "Важно: загрузка страницы ещё не означает подтверждение утверждения. "
+        "Openvence пока не оценивает доказательства и не выносит вердикт.",
     ]
     if report.query_was_truncated:
         lines.append("Поисковый запрос ограничен первыми 500 символами сообщения.")
+    page_by_url = {page.requested_url: page for page in report.pages}
     for index, source in enumerate(report.sources, start=1):
-        title = _one_line(source.title, 140) or "Без заголовка"
-        snippet = _one_line(source.content, 260)
-        lines.extend(["", f"{index}. {title}", _one_line(source.url, 500)])
-        if snippet:
-            lines.append(snippet)
-    lines.extend(
-        ["", "Следующий этап: открыть источники, проверить контекст и сопоставить данные."]
-    )
+        title = _one_line(source.title, 120) or "Без заголовка"
+        lines.extend(["", f"{index}. {title}", _one_line(source.url, 400)])
+        page = page_by_url.get(source.url)
+        if page is not None:
+            if page.title:
+                lines.append(f"Заголовок страницы: {_one_line(page.title, 120)}")
+            excerpt = _one_line(page.text, 500)
+            if excerpt:
+                lines.append(f"Извлечённый текст: {excerpt}")
+        else:
+            snippet = _one_line(source.content, 220)
+            if snippet:
+                lines.append(f"Сниппет поиска (не проверен): {snippet}")
+    lines.extend(["", "Следующий этап: выделить проверяемые тезисы и сопоставить подтверждающие и опровергающие данные."])
     return "\n".join(lines)[:3900]
 
 
