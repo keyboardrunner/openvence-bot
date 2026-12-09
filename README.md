@@ -82,6 +82,14 @@ A successful run prints the bot's public username and numeric ID. It never print
 
 This workflow calls Telegram's getMe API only. It does not start polling and does not leave the bot running.
 
+### Verify the FreeNewsAPI key
+
+1. In **Actions**, select **FreeNewsAPI smoke test**.
+2. Tap **Run workflow** and confirm.
+3. A successful run reports that the API is reachable and how many article records it returned. It never prints the API key.
+
+This checks the GitHub secret and the provider endpoint; it does not start the Telegram bot.
+
 ## Run the Telegram prototype locally
 
 Requirements: Python 3.12+ and uv.
