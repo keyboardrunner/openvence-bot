@@ -99,6 +99,7 @@ async def test_research_rejects_empty_and_oversized_input() -> None:
     with pytest.raises(ValueError, match="at most 2000"):
         await service.check("x" * 2001)
 
+
 @pytest.mark.asyncio
 async def test_research_combines_google_news_as_third_provider() -> None:
     primary = FakeSearch([])
@@ -150,4 +151,3 @@ async def test_research_continues_when_google_news_fails() -> None:
     assert report.status == "sources_found"
     assert len(report.sources) == 1
     assert report.sources[0].provider == "Tavily"
-
