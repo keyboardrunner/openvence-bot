@@ -57,9 +57,9 @@ async def test_search_parses_rss_and_preserves_publisher_metadata() -> None:
 
 @pytest.mark.asyncio
 async def test_search_filters_non_google_urls_and_respects_result_limit() -> None:
-    search = GoogleNewsSearch(transport=httpx.MockTransport(
-        lambda _: httpx.Response(200, content=RSS)
-    ))
+    search = GoogleNewsSearch(
+        transport=httpx.MockTransport(lambda _: httpx.Response(200, content=RSS))
+    )
     results = await search.search("climate", max_results=1)
     assert len(results) == 1
     assert results[0].publisher == "Example Publisher"
@@ -68,18 +68,16 @@ async def test_search_filters_non_google_urls_and_respects_result_limit() -> Non
 @pytest.mark.asyncio
 async def test_search_rejects_doctype_payload() -> None:
     payload = b'<!DOCTYPE rss [<!ENTITY x "boom">]><rss><channel/></rss>'
-    search = GoogleNewsSearch(transport=httpx.MockTransport(
-        lambda _: httpx.Response(200, content=payload)
-    ))
+    search = GoogleNewsSearch(
+        transport=httpx.MockTransport(lambda _: httpx.Response(200, content=payload))
+    )
     with pytest.raises(GoogleNewsError, match="forbidden XML"):
         await search.search("climate")
 
 
 @pytest.mark.asyncio
 async def test_search_wraps_http_errors_without_exposing_request_details() -> None:
-    search = GoogleNewsSearch(transport=httpx.MockTransport(
-        lambda _: httpx.Response(503)
-    ))
+    search = GoogleNewsSearch(transport=httpx.MockTransport(lambda _: httpx.Response(503)))
     with pytest.raises(GoogleNewsError, match="request failed"):
         await search.search("climate")
 
