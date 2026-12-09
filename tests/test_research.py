@@ -58,7 +58,37 @@ async def test_research_uses_bounded_query() -> None:
 async def test_research_without_provider_does_not_fail() -> None:
     report = await ResearchService(None).check("A statement")
     assert report.status == "search_unavailable"
-    assert "TAVILY_API_KEY" in format_report(report)
+    assert "поисковый API key" in format_report(report)
+
+
+@pytest.mark.asyncio
+async def test_research_combines_and_deduplicates_secondary_sources() -> None:
+    primary = FakeSearch(
+        [SearchResult(title="Primary", url="https://example.org/story", content="Lead")]
+    )
+    secondary = FakeSearch(
+        [
+            SearchResult(
+                title="Duplicate",
+                url="https://example.org/story",
+                content="Other lead",
+                provider="FreeNewsAPI",
+            ),
+            SearchResult(
+                title="Additional",
+                url="https://news.example/story",
+                content="News lead",
+                provider="FreeNewsAPI",
+            ),
+        ]
+    )
+    report = await ResearchService(primary, secondary_search=secondary).check("A factual claim")
+
+    assert report.status == "sources_found"
+    assert len(report.sources) == 2
+    assert report.sources[0].provider == "Tavily"
+    assert report.sources[1].provider == "FreeNewsAPI"
+    assert "[FreeNewsAPI]" in format_report(report)
 
 
 @pytest.mark.asyncio
