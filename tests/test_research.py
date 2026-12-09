@@ -150,3 +150,4 @@ async def test_research_continues_when_google_news_fails() -> None:
     assert report.status == "sources_found"
     assert len(report.sources) == 1
     assert report.sources[0].provider == "Tavily"
+
