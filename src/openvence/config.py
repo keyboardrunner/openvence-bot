@@ -19,12 +19,7 @@ class Settings(BaseSettings):
     app_env: str = "development"
     log_level: str = "INFO"
 
-    # Provider credentials are optional until research is enabled.
-    groq_api_key: SecretStr | None = None
-    groq_model: str = "qwen/qwen3.8-27b"
-    groq_base_url: str = "https://api.groq.com/openai/v1"
-    groq_max_output_tokens: int = 2000
-
+    # Search is optional; the bot remains usable without external credentials.
     tavily_api_key: SecretStr | None = None
     tavily_search_depth: str = "basic"
     tavily_max_results: int = 5
