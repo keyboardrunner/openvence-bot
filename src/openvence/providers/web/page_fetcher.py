@@ -99,7 +99,7 @@ async def _resolve_public(host: str) -> list[str]:
     except ValueError:
         loop = asyncio.get_running_loop()
         records = await loop.getaddrinfo(host, None, type=socket.SOCK_STREAM)
-        addresses = list({record[4][0] for record in records})
+        addresses = list({str(record[4][0]) for record in records})
     if not addresses:
         raise UnsafeURL("Hostname did not resolve")
     for address in addresses:
