@@ -186,7 +186,9 @@ def _deduplicate_sources(results: list[SearchResult]) -> list[SearchResult]:
     seen: set[str] = set()
     for result in results:
         parsed = urlsplit(result.url)
-        key = f"{parsed.scheme.lower()}://{(parsed.hostname or '').lower()}{parsed.path.rstrip('/')}"
+        key = (
+            f"{parsed.scheme.lower()}://{(parsed.hostname or '').lower()}{parsed.path.rstrip('/')}"
+        )
         if key not in seen:
             seen.add(key)
             unique.append(result)
