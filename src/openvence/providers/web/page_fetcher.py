@@ -1,4 +1,4 @@
-"""Bounded public-page retrieval with conservative URL and DNS checks.
+"""Bounded public-page retrieval with structured article metadata extraction.
 
 DNS validation is performed immediately before each request, but httpx resolves
 the hostname again when connecting. This leaves a DNS-rebinding race; do not
@@ -8,6 +8,7 @@ to the validated addresses.
 
 import asyncio
 import ipaddress
+import json
 import socket
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -32,39 +33,200 @@ class PageFetchError(RuntimeError):
 
 @dataclass(frozen=True)
 class PageDocument:
+    """Fetched page text plus metadata extracted from publisher markup."""
+
     requested_url: str
     final_url: str
     status_code: int
     content_type: str
     title: str
     text: str
+    authors: tuple[str, ...] = ()
+    published_at: str | None = None
+    canonical_url: str | None = None
+    publisher: str | None = None
+    language: str | None = None
+    description: str | None = None
 
 
 class _TextExtractor(HTMLParser):
+    """Extract visible text and conservative metadata without executing markup."""
+
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.parts: list[str] = []
         self.title_parts: list[str] = []
         self.in_title = False
         self.skip_depth = 0
+        self.meta: dict[str, str] = {}
+        self.canonical_href: str | None = None
+        self.language: str | None = None
+        self.json_ld_blocks: list[str] = []
+        self._in_json_ld = False
+        self._json_ld_parts: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        if tag.lower() == "title":
+        tag = tag.lower()
+        attributes = {key.lower(): value for key, value in attrs if value is not None}
+        if tag == "html":
+            self.language = attributes.get("lang")
+        if tag == "meta":
+            key = (
+                attributes.get("property")
+                or attributes.get("name")
+                or attributes.get("itemprop")
+                or ""
+            ).casefold()
+            value = attributes.get("content", "").strip()
+            if key and value and len(value) <= 2000:
+                self.meta.setdefault(key, value)
+        if tag == "link" and "canonical" in attributes.get("rel", "").casefold().split():
+            self.canonical_href = attributes.get("href")
+        if tag == "title":
             self.in_title = True
-        if tag.lower() in {"script", "style", "noscript", "svg"}:
+        if tag == "script":
+            script_type = attributes.get("type", "").split(";", 1)[0].strip().lower()
+            self._in_json_ld = script_type == "application/ld+json"
+            if self._in_json_ld:
+                self._json_ld_parts = []
+        if tag in {"script", "style", "noscript", "svg"}:
             self.skip_depth += 1
 
     def handle_endtag(self, tag: str) -> None:
-        if tag.lower() == "title":
+        tag = tag.lower()
+        if tag == "title":
             self.in_title = False
-        if tag.lower() in {"script", "style", "noscript", "svg"} and self.skip_depth:
+        if tag == "script" and self._in_json_ld:
+            block = "".join(self._json_ld_parts).strip()
+            if block and len(block) <= 100_000 and len(self.json_ld_blocks) < 10:
+                self.json_ld_blocks.append(block)
+            self._in_json_ld = False
+            self._json_ld_parts = []
+        if tag in {"script", "style", "noscript", "svg"} and self.skip_depth:
             self.skip_depth -= 1
 
     def handle_data(self, data: str) -> None:
+        if self._in_json_ld:
+            self._json_ld_parts.append(data)
         if self.in_title:
             self.title_parts.append(data)
         if not self.skip_depth:
             self.parts.append(data)
+
+    def article_metadata(self, base_url: str) -> dict[str, object]:
+        """Resolve metadata from JSON-LD and common Open Graph/article tags."""
+        structured = _json_ld_metadata(self.json_ld_blocks)
+        authors = structured.get("authors") or _meta_authors(self.meta)
+        published_at = (
+            _string_value(structured.get("published_at"))
+            or _first_meta(self.meta, "article:published_time", "datepublished", "date")
+        )
+        publisher = (
+            _string_value(structured.get("publisher"))
+            or _first_meta(self.meta, "og:site_name", "application-name")
+        )
+        description = (
+            _string_value(structured.get("description"))
+            or _first_meta(self.meta, "og:description", "description", "twitter:description")
+        )
+        canonical_candidate = (
+            self.canonical_href
+            or _first_meta(self.meta, "og:url")
+            or base_url
+        )
+        canonical_url = _safe_absolute_http_url(urljoin(base_url, canonical_candidate))
+        return {
+            "authors": tuple(authors[:5]),
+            "published_at": published_at[:100] if published_at else None,
+            "canonical_url": canonical_url,
+            "publisher": publisher[:200] if publisher else None,
+            "language": (self.language or _first_meta(self.meta, "og:locale"))[:35]
+            if self.language or _first_meta(self.meta, "og:locale")
+            else None,
+            "description": description[:500] if description else None,
+        }
+
+
+def _string_value(value: object) -> str | None:
+    return value.strip() if isinstance(value, str) and value.strip() else None
+
+
+def _first_meta(meta: dict[str, str], *keys: str) -> str | None:
+    return next((meta[key] for key in keys if meta.get(key)), None)
+
+
+def _meta_authors(meta: dict[str, str]) -> list[str]:
+    value = _first_meta(meta, "author", "article:author", "parsely-author")
+    if not value:
+        return []
+    return [part.strip() for part in value.split(",") if part.strip()][:5]
+
+
+def _json_ld_metadata(blocks: list[str]) -> dict[str, object]:
+    """Read Article-like JSON-LD only; malformed or unrelated data is ignored."""
+    for block in blocks:
+        try:
+            payload = json.loads(block)
+        except (json.JSONDecodeError, RecursionError):
+            continue
+        candidates = _json_ld_candidates(payload)
+        for candidate in candidates:
+            types = candidate.get("@type", [])
+            if isinstance(types, str):
+                types = [types]
+            if not any(
+                isinstance(item, str)
+                and item.rsplit("/", 1)[-1].casefold()
+                in {"article", "newsarticle", "reportagearticle", "blogposting"}
+                for item in types
+            ):
+                continue
+            authors = _json_ld_names(candidate.get("author"))
+            publisher = _json_ld_name(candidate.get("publisher"))
+            return {
+                "authors": authors,
+                "published_at": candidate.get("datePublished"),
+                "publisher": publisher,
+                "description": candidate.get("description"),
+            }
+    return {}
+
+
+def _json_ld_candidates(payload: object) -> list[dict[str, object]]:
+    if isinstance(payload, list):
+        return [item for value in payload for item in _json_ld_candidates(value)]
+    if not isinstance(payload, dict):
+        return []
+    candidates: list[dict[str, object]] = []
+    graph = payload.get("@graph")
+    if isinstance(graph, list):
+        candidates.extend(_json_ld_candidates(graph))
+    candidates.append(payload)
+    return candidates
+
+
+def _json_ld_names(value: object) -> list[str]:
+    values = value if isinstance(value, list) else [value]
+    names = [_json_ld_name(item) for item in values]
+    return [name for name in names if name][:5]
+
+
+def _json_ld_name(value: object) -> str | None:
+    if isinstance(value, str):
+        return value.strip() or None
+    if isinstance(value, dict):
+        return _string_value(value.get("name"))
+    return None
+
+
+def _safe_absolute_http_url(value: str) -> str | None:
+    try:
+        parsed = urlsplit(value)
+        if parsed.scheme in {"http", "https"} and parsed.hostname and not parsed.username:
+            return value[:2000]
+    except ValueError:
+        pass
+    return None
 
 
 def _validate_url(url: str) -> tuple[str, str]:
@@ -176,11 +338,13 @@ class SafePageFetcher:
                         if media_type == "text/plain":
                             title = ""
                             text = decoded
+                            metadata: dict[str, object] = {}
                         else:
                             parser = _TextExtractor()
                             parser.feed(decoded)
                             title = " ".join(" ".join(parser.title_parts).split())[:300]
                             text = " ".join(" ".join(parser.parts).split())
+                            metadata = parser.article_metadata(str(response.url))
                         return PageDocument(
                             requested_url=requested_url,
                             final_url=str(response.url),
@@ -188,6 +352,7 @@ class SafePageFetcher:
                             content_type=media_type,
                             title=title,
                             text=text[:20_000],
+                            **metadata,
                         )
                 except (TimeoutError, httpx.HTTPError, OSError) as exc:
                     raise PageFetchError("Page request failed") from exc
