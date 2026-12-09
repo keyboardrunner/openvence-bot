@@ -38,3 +38,38 @@ Do not commit secrets. Use environment variables and a local untracked .env file
 
 ## License
 Not decided. Do not add a license without the maintainer's approval.
+
+
+## Run the Telegram prototype locally
+
+Requirements: Python 3.12+ and [uv](https://docs.astral.sh/uv/).
+
+1. Install dependencies:
+
+   ```bash
+   uv sync --extra dev
+   ```
+
+2. Create a local `.env` file (it is ignored by Git) and add your BotFather token:
+
+   ```dotenv
+   TELEGRAM_BOT_TOKEN=your_telegram_bot_token
+   APP_ENV=development
+   LOG_LEVEL=INFO
+   ```
+
+3. Start polling:
+
+   ```bash
+   uv run python -m openvence.bot
+   ```
+
+4. In Telegram, open your bot and send `/start`. In a group, reply to a message with `/check`.
+
+Run the test suite:
+
+```bash
+uv run pytest
+```
+
+This first vertical slice intentionally does not call OpenAI or use a database. Private text is acknowledged, and group checks require an explicit reply with `/check`. The bot does not monitor ordinary group messages.
