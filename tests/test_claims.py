@@ -30,8 +30,8 @@ def test_classifies_opinion_prediction_and_causality() -> None:
 
 def test_splits_bullets_and_deduplicates() -> None:
     claims = extract_claims(
-        "- Первый факт подтверждён документами.\\n"
-        "- Второй факт опубликован вчера.\\n"
+        "- Первый факт подтверждён документами.\n"
+        "- Второй факт опубликован вчера.\n"
         "- Первый факт подтверждён документами."
     )
     assert len(claims) == 2
