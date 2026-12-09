@@ -51,7 +51,7 @@ async def test_research_uses_bounded_query() -> None:
     report = await ResearchService(search).check("x" * 700)
     assert len(search.queries[0]) == 500
     assert report.query_was_truncated is True
-    assert "первые 500 символов" in format_report(report)
+    assert "ограничен первыми 500 символами" in format_report(report)
 
 
 @pytest.mark.asyncio
