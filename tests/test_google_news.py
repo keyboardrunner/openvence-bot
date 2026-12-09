@@ -10,7 +10,8 @@ RSS = b"""<?xml version="1.0" encoding="UTF-8"?>
   <item>
     <title>Example climate headline</title>
     <link>https://news.google.com/rss/articles/opaque-token</link>
-    <description><![CDATA[<a href="https://publisher.example">Publisher</a> reports new data.]]></description>
+    <description><![CDATA[<a href="https://publisher.example">Publisher</a>
+    reports new data.]]></description>
     <pubDate>Tue, 10 Dec 2026 10:00:00 GMT</pubDate>
     <source>Example Publisher</source>
   </item>
