@@ -98,3 +98,55 @@ async def test_research_rejects_empty_and_oversized_input() -> None:
         await service.check("  ")
     with pytest.raises(ValueError, match="at most 2000"):
         await service.check("x" * 2001)
+
+@pytest.mark.asyncio
+async def test_research_combines_google_news_as_third_provider() -> None:
+    primary = FakeSearch([])
+    secondary = FakeSearch([])
+    tertiary = FakeSearch(
+        [
+            SearchResult(
+                title="Google News lead",
+                url="https://news.google.com/rss/articles/story",
+                content="Publisher snippet",
+                provider="Google News",
+                publisher="Example Publisher",
+            )
+        ]
+    )
+    report = await ResearchService(
+        primary,
+        secondary_search=secondary,
+        tertiary_search=tertiary,
+    ).check("A factual claim")
+
+    assert report.status == "sources_found"
+    assert len(report.sources) == 1
+    assert report.sources[0].provider == "Google News"
+    assert "Example Publisher" in format_report(report)
+
+
+@pytest.mark.asyncio
+async def test_research_continues_when_google_news_fails() -> None:
+    from openvence.providers.search.google_news import GoogleNewsError
+
+    class BrokenSearch(FakeSearch):
+        async def search(
+            self,
+            query: str,
+            max_results: int = 5,
+            search_depth: str = "basic",
+        ) -> list[SearchResult]:
+            raise GoogleNewsError("offline")
+
+    primary = FakeSearch(
+        [SearchResult(title="Primary", url="https://example.org/primary", content="Lead")]
+    )
+    report = await ResearchService(
+        primary,
+        tertiary_search=BrokenSearch([]),
+    ).check("A factual claim")
+
+    assert report.status == "sources_found"
+    assert len(report.sources) == 1
+    assert report.sources[0].provider == "Tavily"
