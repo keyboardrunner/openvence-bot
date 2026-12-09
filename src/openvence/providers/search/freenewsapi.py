@@ -123,7 +123,9 @@ class FreeNewsApiSearch:
 def _title_query(query: str) -> str:
     """Select up to five meaningful, non-trivial words for title-only search."""
     tokens = TOKEN_PATTERN.findall(query.casefold())
-    unique_tokens = dict.fromkeys(token for token in tokens if len(token) > 2)
+    unique_tokens = dict.fromkeys(
+        token for token in tokens if len(token) > 2 and token not in STOPWORDS
+    )
     return " ".join(list(unique_tokens)[:5])
 
 
