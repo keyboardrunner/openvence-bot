@@ -3,36 +3,43 @@
 **Goal:** deliver a reliable text-and-URL fact-checking Telegram bot before adding media forensics.
 
 ## Phase 0 — Foundations
+- [x] Create Python project configuration and package layout.
+- [x] Add typed settings and .env.example.
+- [x] Add lint, format, type-check, and test commands.
+- [x] Add CI quality checks.
 - [ ] Confirm provisional product defaults and open questions with maintainer.
-- [ ] Create Python project configuration and package layout.
-- [ ] Add typed settings and .env.example.
-- [ ] Add Docker Compose for local PostgreSQL.
-- [ ] Add lint, format, type-check, and test commands.
-- [ ] Add CI quality checks after maintainer approval of workflow permissions.
+- [ ] Add Docker Compose for local PostgreSQL only when persistence is needed.
 
-Exit: app starts locally with validated configuration and passing tests.
+Exit: app starts with validated configuration and passing tests.
 
 ## Phase 1 — Telegram vertical slice
-- [ ] Create Telegram bot and configure token locally.
-- [ ] Implement private-chat text intake.
-- [ ] Implement /start and /help.
-- [ ] Implement group invocation through explicit mention/command and reply-to-message.
+- [x] Create Telegram bot and configure token.
+- [x] Implement private-chat text intake.
+- [x] Implement /start and /help.
+- [x] Implement group reply-to-message invocation.
+- [x] Verify Telegram bot token through the Telegram API.
 - [ ] Verify Telegram privacy-mode behavior with a test group.
 - [ ] Add length limits, safe formatting, and friendly errors.
 
 Exit: selected text reaches the same application use case in private and group contexts; unrelated group messages are ignored.
 
-## Phase 2 — Evidence-backed text research
+## Phase 2 — Free-tier research integration
+- [ ] Create Groq account and API key on the Free tier.
+- [ ] Create Tavily account and API key on the free Researcher tier.
+- [ ] Add GROQ_API_KEY and TAVILY_API_KEY as GitHub Actions/repository deployment secrets; never commit them.
+- [ ] Add optional typed settings and configurable model/search limits.
+- [ ] Implement provider adapters: GroqResearchModel and TavilyWebSearch.
+- [ ] Add mocked provider tests; CI must not require live provider credentials.
+- [ ] Add bounded usage accounting and a hard stop at configured quotas.
 - [ ] Implement claim extraction schemas.
 - [ ] Implement neutral research queries and counter-queries.
-- [ ] Integrate Responses API and web search behind adapters.
-- [ ] Normalize retrieved sources and preserve citations.
+- [ ] Retrieve and normalize public search results.
 - [ ] Implement evidence classification and claim-by-claim synthesis.
 - [ ] Implement citation integrity checks.
 - [ ] Render verdict, rationale, context, sources, caveats, and confidence.
 - [ ] Add golden evaluation cases and regression tests.
 
-Exit: clear claims are checked end-to-end; no unsupported citation is sent as verified evidence.
+Exit: clear claims are checked end-to-end; no unsupported citation is sent as verified evidence; no paid provider or paid fallback can be invoked.
 
 ## Phase 3 — Public URL intake
 - [ ] Implement URL validation and SSRF protections.
@@ -67,6 +74,7 @@ Exit: safe, observable pilot for a limited tester group.
 Exit: reports distinguish what is visible/audible from what external evidence verifies.
 
 ## First implementation issue
+
 Build the minimal runnable Telegram bot skeleton.
 
 Acceptance:
@@ -74,7 +82,7 @@ Acceptance:
 - Typed settings load from environment.
 - Startup fails clearly if TELEGRAM_BOT_TOKEN is missing.
 - /start and /help work in private chat.
-- No LLM or database integration yet.
+- No live LLM or database integration required for CI.
 - Unit tests cover settings and command handlers.
 - README includes local setup.
 
