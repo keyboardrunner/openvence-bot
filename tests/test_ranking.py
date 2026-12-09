@@ -12,7 +12,9 @@ def _source(title: str, content: str = "") -> SearchResult:
 def test_bm25_ranks_query_relevant_article_first() -> None:
     sources = [
         _source("Local sports results", "A football match ended yesterday."),
-        _source("Central bank raises interest rates", "The central bank announced a rate increase."),
+        _source(
+            "Central bank raises interest rates", "The central bank announced a rate increase."
+        ),
         _source("Weather forecast for tomorrow", "Rain and wind expected."),
     ]
     ranked = rank_sources("central bank interest rate", sources)
