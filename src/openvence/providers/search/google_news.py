@@ -74,18 +74,24 @@ class GoogleNewsSearch:
                 transport=self._transport,
                 follow_redirects=False,
             ) as client:
-                response = await client.get(RSS_URL, params=params)
-                response.raise_for_status()
+                async with client.stream("GET", RSS_URL, params=params) as response:
+                    response.raise_for_status()
+                    body = bytearray()
+                    async for chunk in response.aiter_bytes():
+                        body.extend(chunk)
+                        if len(body) > MAX_FEED_BYTES:
+                            raise GoogleNewsError(
+                                "Google News RSS response exceeded the size limit"
+                            )
         except httpx.HTTPError as exc:
             raise GoogleNewsError("Google News RSS request failed") from exc
 
-        if len(response.content) > MAX_FEED_BYTES:
-            raise GoogleNewsError("Google News RSS response exceeded the size limit")
-        if b"<!DOCTYPE" in response.content.upper() or b"<!ENTITY" in response.content.upper():
+        feed_content = bytes(body)
+        if b"<!DOCTYPE" in feed_content.upper() or b"<!ENTITY" in feed_content.upper():
             raise GoogleNewsError("Google News RSS contained a forbidden XML declaration")
 
         try:
-            root = ElementTree.fromstring(response.content)
+            root = ElementTree.fromstring(feed_content)
         except ElementTree.ParseError as exc:
             raise GoogleNewsError("Google News returned invalid RSS XML") from exc
 
