@@ -1,0 +1,48 @@
+name: FreeNewsAPI smoke test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify FreeNewsAPI credentials and endpoint
+        env:
+          FREE_NEWS_API_KEY: ${{ secrets.FREE_NEWS_API_KEY }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import sys
+          from urllib.error import HTTPError, URLError
+          from urllib.parse import urlencode
+          from urllib.request import Request, urlopen
+
+          api_key = os.environ.get("FREE_NEWS_API_KEY")
+          if not api_key:
+              print("FREE_NEWS_API_KEY secret is missing.")
+              sys.exit(1)
+
+          query = urlencode({"in_title": "climate policy", "order_by": "recent"})
+          request = Request(
+              f"https://api.freenewsapi.io/v1/news?{query}",
+              headers={"x-api-key": api_key},
+          )
+          try:
+              with urlopen(request, timeout=20) as response:
+                  payload = json.load(response)
+          except HTTPError as exc:
+              print(f"FreeNewsAPI returned HTTP {exc.code}.")
+              sys.exit(1)
+          except (URLError, TimeoutError, ValueError) as exc:
+              print(f"FreeNewsAPI request failed: {type(exc).__name__}.")
+              sys.exit(1)
+
+          records = payload.get("data")
+          if not isinstance(records, list):
+              print("FreeNewsAPI returned an unexpected response.")
+              sys.exit(1)
+
+          print(f"FreeNewsAPI is reachable. Returned {len(records)} article records.")
+          PY
