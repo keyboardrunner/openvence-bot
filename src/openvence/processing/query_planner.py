@@ -31,7 +31,7 @@ def build_claim_queries(claim: Claim) -> ClaimQueries | None:
         '"опровержение" OR "оспаривается" OR "ошибка" OR '
         '"correction" OR "disputed" OR "false claim"'
     )
-    counter = f'{text} ({counter_terms})'[:MAX_QUERY_CHARS]
+    counter = f"{text} ({counter_terms})"[:MAX_QUERY_CHARS]
     return ClaimQueries(claim=claim, neutral=text, counter=counter)
 
 
