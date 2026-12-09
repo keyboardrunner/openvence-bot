@@ -129,9 +129,7 @@ class ResearchService:
                     claim_text=claim_text,
                     direction=direction,
                     query=query,
-                    sources=tuple(
-                        item for item in query_results if _is_public_http_url(item.url)
-                    ),
+                    sources=tuple(item for item in query_results if _is_public_http_url(item.url)),
                 )
             )
 
@@ -231,10 +229,10 @@ def format_report(report: ResearchReport) -> str:
                 "counter": "поиск возможного опровержения",
                 "general": "общий",
             }.get(trace.direction, trace.direction)
-            claim_label = f"Тезис: {_one_line(trace.claim_text, 140)}" if trace.claim_text else "Общий запрос"
-            lines.append(
-                f"• {claim_label}; {direction}; результатов: {len(trace.sources)}"
+            claim_label = (
+                f"Тезис: {_one_line(trace.claim_text, 140)}" if trace.claim_text else "Общий запрос"
             )
+            lines.append(f"• {claim_label}; {direction}; результатов: {len(trace.sources)}")
 
     if report.story_groups:
         lines.extend(["", "ВОЗМОЖНО ОДНИ И ТЕ ЖЕ СОБЫТИЯ"])
