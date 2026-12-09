@@ -3,6 +3,7 @@
 Usage: uv run python scripts/evaluate_assessment.py
 This is an offline, deterministic evaluation; it makes no network/API calls.
 """
+
 from __future__ import annotations
 
 import json
@@ -20,10 +21,22 @@ LABELS = tuple(label.value for label in AssessmentLabel)
 
 
 def load_cases(path: Path = CORPUS) -> list[dict[str, Any]]:
-    cases = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    """Load and validate the human-labeled JSONL corpus."""
+    cases = [
+        json.loads(line)
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
     required = {
-        "id", "language", "claim_type", "claim", "passage", "gold_label",
-        "source_title", "source_url", "annotation_note",
+        "id",
+        "language",
+        "claim_type",
+        "claim",
+        "passage",
+        "gold_label",
+        "source_title",
+        "source_url",
+        "annotation_note",
     }
     for case in cases:
         missing = required - case.keys()
@@ -37,9 +50,11 @@ def load_cases(path: Path = CORPUS) -> list[dict[str, Any]]:
 
 
 def predict(case: dict[str, Any]) -> str:
+    """Run the production passage assessor against one annotated example."""
     claims = extract_claims(case["claim"])
     if len(claims) != 1 or not claims[0].checkable:
         return "not_assessed"
+
     passage_text = case["passage"]
     passage = CandidatePassage(
         claim_text=claims[0].text,
@@ -59,6 +74,7 @@ def predict(case: dict[str, Any]) -> str:
 
 
 def metrics(cases: list[dict[str, Any]], predictions: list[str]) -> dict[str, Any]:
+    """Calculate one-vs-rest metrics and a gold-row/prediction-column matrix."""
     confusion = {gold: {pred: 0 for pred in LABELS} for gold in LABELS}
     for case, prediction in zip(cases, predictions, strict=True):
         if prediction in LABELS:
@@ -66,23 +82,53 @@ def metrics(cases: list[dict[str, Any]], predictions: list[str]) -> dict[str, An
 
     per_label: dict[str, dict[str, float]] = {}
     for label in LABELS:
-        tp = confusion[label][label]
-        fp = sum(confusion[gold][label] for gold in LABELS if gold != label)
-        fn = sum(confusion[label][pred] for pred in LABELS if pred != label)
-        precision = tp / (tp + fp) if tp + fp else 0.0
-        recall = tp / (tp + fn) if tp + fn else 0.0
-        f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
-        per_label[label] = {"precision": round(precision, 3), "recall": round(recall, 3), "f1": round(f1, 3)}
+        true_positive = confusion[label][label]
+        false_positive = sum(
+            confusion[gold][label] for gold in LABELS if gold != label
+        )
+        false_negative = sum(
+            confusion[label][pred] for pred in LABELS if pred != label
+        )
+        precision = (
+            true_positive / (true_positive + false_positive)
+            if true_positive + false_positive
+            else 0.0
+        )
+        recall = (
+            true_positive / (true_positive + false_negative)
+            if true_positive + false_negative
+            else 0.0
+        )
+        f1 = (
+            2 * precision * recall / (precision + recall)
+            if precision + recall
+            else 0.0
+        )
+        per_label[label] = {
+            "precision": round(precision, 3),
+            "recall": round(recall, 3),
+            "f1": round(f1, 3),
+        }
+
     assessed = sum(prediction in LABELS for prediction in predictions)
-    correct = sum(case["gold_label"] == prediction for case, prediction in zip(cases, predictions, strict=True))
+    correct = sum(
+        case["gold_label"] == prediction
+        for case, prediction in zip(cases, predictions, strict=True)
+    )
     return {
         "cases": len(cases),
         "assessed": assessed,
         "not_assessed": len(cases) - assessed,
         "accuracy": round(correct / len(cases), 3),
-        "macro_precision": round(sum(item["precision"] for item in per_label.values()) / len(LABELS), 3),
-        "macro_recall": round(sum(item["recall"] for item in per_label.values()) / len(LABELS), 3),
-        "macro_f1": round(sum(item["f1"] for item in per_label.values()) / len(LABELS), 3),
+        "macro_precision": round(
+            sum(item["precision"] for item in per_label.values()) / len(LABELS), 3
+        ),
+        "macro_recall": round(
+            sum(item["recall"] for item in per_label.values()) / len(LABELS), 3
+        ),
+        "macro_f1": round(
+            sum(item["f1"] for item in per_label.values()) / len(LABELS), 3
+        ),
         "per_label": per_label,
         "confusion_matrix_rows_gold_columns_prediction": confusion,
     }
@@ -101,16 +147,23 @@ def main() -> None:
         for case, prediction in zip(cases, predictions, strict=True)
         if case["gold_label"] != prediction
     ]
+
     by_language: dict[str, list[int]] = defaultdict(list)
     for index, case in enumerate(cases):
         by_language[case["language"]].append(index)
 
     report = {
         "method": "deterministic_heuristic_v2",
-        "warning": "Small manually labeled corpus; descriptive diagnostics only, not a production accuracy estimate.",
+        "warning": (
+            "Small manually labeled corpus; descriptive diagnostics only, "
+            "not a production accuracy estimate."
+        ),
         "overall": metrics(cases, predictions),
         "by_language": {
-            language: metrics([cases[i] for i in indices], [predictions[i] for i in indices])
+            language: metrics(
+                [cases[index] for index in indices],
+                [predictions[index] for index in indices],
+            )
             for language, indices in sorted(by_language.items())
         },
         "mismatches": mismatches,
