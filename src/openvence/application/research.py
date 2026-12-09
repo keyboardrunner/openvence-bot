@@ -164,7 +164,7 @@ def format_report(report: ResearchReport) -> str:
         "",
         (
             f"Локальное ранжирование: "
-            f"{report.ranked_sources[0].method.upper() if report.ranked_sources else 'не применялось'}. "
+            f"{report.ranked_sources[0].method.upper() if report.ranked_sources else 'N/A'}. "
             "Оно оценивает текстовую релевантность, а не достоверность."
         ),
         (
