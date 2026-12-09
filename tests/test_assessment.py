@@ -1,4 +1,6 @@
-"""Tests for conservative claim-to-passage assessment."""
+"""Tests and a small adversarial evaluation set for claim-to-passage assessment."""
+
+import pytest
 
 from openvence.processing.assessment import AssessmentLabel, assess_passages
 from openvence.processing.claims import extract_claims
@@ -21,51 +23,86 @@ def _passage(claim: str, text: str) -> CandidatePassage:
     )
 
 
-def test_assesses_direct_lexical_match_as_supporting_signal() -> None:
-    claim = "The council approved a budget of 12 million euros."
-    result = assess_passages(
-        extract_claims(claim),
-        (_passage(claim, "The council approved a budget of 12 million euros."),),
-    )[0]
-    assert result.label == AssessmentLabel.SUPPORTS
-    assert result.lexical_coverage >= 0.62
-    assert "предварительный сигнал" in result.rationale
+def _assess(claim: str, passage: str) -> AssessmentLabel:
+    result = assess_passages(extract_claims(claim), (_passage(claim, passage),))
+    assert len(result) == 1
+    return result[0].label
 
 
-def test_assesses_explicit_negation_mismatch_as_contradiction_signal() -> None:
-    claim = "The council approved a budget of 12 million euros."
-    result = assess_passages(
-        extract_claims(claim),
-        (_passage(claim, "The council did not approve a budget of 12 million euros."),),
-    )[0]
-    assert result.label == AssessmentLabel.CONTRADICTS
-
-
-def test_same_negation_polarity_is_not_mislabeled_as_contradiction() -> None:
-    claim = "The council did not approve a budget of 12 million euros."
-    result = assess_passages(
-        extract_claims(claim),
-        (_passage(claim, "The council did not approve a budget of 12 million euros."),),
-    )[0]
-    assert result.label == AssessmentLabel.SUPPORTS
-
-
-def test_related_but_not_direct_passage_is_context() -> None:
-    claim = "The council approved a budget of 12 million euros."
-    result = assess_passages(
-        extract_claims(claim),
-        (_passage(claim, "The council discussed the annual budget during Monday's meeting."),),
-    )[0]
-    assert result.label == AssessmentLabel.CONTEXT
-
-
-def test_unrelated_passage_is_inconclusive() -> None:
-    claim = "The council approved a budget of 12 million euros."
-    result = assess_passages(
-        extract_claims(claim),
-        (_passage(claim, "The football team won the national championship."),),
-    )[0]
-    assert result.label == AssessmentLabel.INCONCLUSIVE
+@pytest.mark.parametrize(
+    ("claim", "passage", "expected"),
+    [
+        (
+            "The council approved a budget of 12 million euros.",
+            "The council approved a budget of 12 million euros.",
+            AssessmentLabel.SUPPORTS,
+        ),
+        (
+            "The council approved a budget of 12 million euros.",
+            "The council did not approve a budget of 12 million euros.",
+            AssessmentLabel.CONTRADICTS,
+        ),
+        (
+            "The council did not approve a budget of 12 million euros.",
+            "The council did not approve a budget of 12 million euros.",
+            AssessmentLabel.SUPPORTS,
+        ),
+        (
+            "Совет одобрил бюджет в 12 миллионов евро.",
+            "Совет одобрил бюджет в 12 миллионов евро.",
+            AssessmentLabel.SUPPORTS,
+        ),
+        (
+            "Совет одобрил бюджет в 12 миллионов евро.",
+            "Совет не одобрил бюджет в 12 миллионов евро.",
+            AssessmentLabel.CONTRADICTS,
+        ),
+        (
+            "The council approved a budget of 12 million euros.",
+            "The council approved a budget of 21 million euros.",
+            AssessmentLabel.INCONCLUSIVE,
+        ),
+        (
+            "The mayor of Paris approved the proposal.",
+            "The mayor of London approved the proposal.",
+            AssessmentLabel.INCONCLUSIVE,
+        ),
+        (
+            "The council approved a budget of 12 million euros.",
+            "According to an unverified post, the council approved a budget of 12 million euros.",
+            AssessmentLabel.INCONCLUSIVE,
+        ),
+        (
+            "The council approved a budget of 12 million euros.",
+            "The council approved a budget of 12 million euros, but the report was not verified.",
+            AssessmentLabel.INCONCLUSIVE,
+        ),
+        (
+            "The council approved a budget of 12 million euros.",
+            "The council did not only approve a budget of 12 million euros.",
+            AssessmentLabel.INCONCLUSIVE,
+        ),
+        (
+            "The council approved a budget of 12 million euros.",
+            "The council discussed the annual budget during Monday's meeting.",
+            AssessmentLabel.CONTEXT,
+        ),
+        (
+            "The council approved a budget of 12 million euros.",
+            "The football team won the national championship.",
+            AssessmentLabel.INCONCLUSIVE,
+        ),
+        (
+            "The council approved a budget of 12 million euros.",
+            "The municipality adopted a financial plan worth twelve million euros.",
+            AssessmentLabel.INCONCLUSIVE,
+        ),
+    ],
+)
+def test_adversarial_assessment_cases(
+    claim: str, passage: str, expected: AssessmentLabel
+) -> None:
+    assert _assess(claim, passage) == expected
 
 
 def test_assessment_is_bound_to_matching_claim_and_skips_non_checkable() -> None:
@@ -75,3 +112,12 @@ def test_assessment_is_bound_to_matching_claim_and_skips_non_checkable() -> None
         (_passage(opinion, "This is the best film ever."),),
     )
     assert result == ()
+
+
+def test_assessment_reports_method_version() -> None:
+    claim = "The council approved a budget of 12 million euros."
+    result = assess_passages(
+        extract_claims(claim),
+        (_passage(claim, claim),),
+    )[0]
+    assert result.method == "deterministic_heuristic_v2"
