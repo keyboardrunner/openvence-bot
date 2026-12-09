@@ -1,4 +1,4 @@
-"""Search-first research use case with bounded source-page retrieval."""
+"""Search, retrieve, enrich, group, and locally rank candidate sources."""
 
 from dataclasses import dataclass
 from typing import Protocol
@@ -6,6 +6,8 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from openvence.processing.clustering import StoryGroup, group_related_stories
+from openvence.processing.ranking import RankedSource, rank_sources
 from openvence.providers.search.freenewsapi import FreeNewsAPIError
 from openvence.providers.search.google_news import GoogleNewsError
 from openvence.providers.search.tavily import SearchResult, TavilyAPIError
@@ -29,18 +31,20 @@ class WebSearch(Protocol):
 
 @dataclass(frozen=True)
 class ResearchReport:
-    """Search leads and successfully retrieved page documents."""
+    """Search leads, fetched pages, metadata, event groups, and local relevance ranks."""
 
     submitted_text: str
     status: str
     sources: tuple[SearchResult, ...] = ()
     pages: tuple[PageDocument, ...] = ()
+    ranked_sources: tuple[RankedSource, ...] = ()
+    story_groups: tuple[StoryGroup, ...] = ()
     pages_failed: int = 0
     query_was_truncated: bool = False
 
 
 class ResearchService:
-    """Run primary and optional secondary search without issuing a verdict."""
+    """Run provider search and deterministic local processing without a verdict."""
 
     def __init__(
         self,
@@ -50,16 +54,20 @@ class ResearchService:
         page_fetcher: SafePageFetcher | None = None,
         secondary_search: WebSearch | None = None,
         tertiary_search: WebSearch | None = None,
+        ranking_method: str = "bm25",
     ) -> None:
+        if ranking_method not in {"bm25", "tfidf"}:
+            raise ValueError("ranking_method must be 'bm25' or 'tfidf'")
         self._search = search
         self._secondary_search = secondary_search
         self._tertiary_search = tertiary_search
         self._max_results = max_results
         self._search_depth = search_depth
         self._page_fetcher = page_fetcher
+        self._ranking_method = ranking_method
 
     async def check(self, submitted_text: str) -> ResearchReport:
-        """Search a statement and retrieve a bounded set of candidate pages."""
+        """Search a statement, fetch bounded pages, then enrich and rank candidates."""
         text = submitted_text.strip()
         if not text:
             raise ValueError("submitted text must not be empty")
@@ -108,18 +116,27 @@ class ResearchService:
                 except (PageFetchError, ValueError, httpx.HTTPError):
                     pages_failed += 1
 
+        ranked = rank_sources(
+            text,
+            safe_results,
+            pages,
+            method=self._ranking_method,
+        )
+        groups = group_related_stories(ranked)
         return ResearchReport(
             submitted_text=text,
             status="sources_found",
-            sources=tuple(safe_results),
+            sources=tuple(item.source for item in ranked),
             pages=tuple(pages),
+            ranked_sources=tuple(ranked),
+            story_groups=tuple(groups),
             pages_failed=pages_failed,
             query_was_truncated=len(text) > MAX_QUERY_CHARS,
         )
 
 
 def format_report(report: ResearchReport) -> str:
-    """Render a concise report without claiming evidence evaluation or a verdict."""
+    """Render enriched source leads while explicitly withholding truth judgments."""
     if report.status == "search_unavailable":
         return (
             "Openvence пока не может выполнить веб-поиск: не настроен ни один "
@@ -145,19 +162,40 @@ def format_report(report: ResearchReport) -> str:
         f"Страниц успешно загружено: {len(report.pages)}; "
         f"не удалось загрузить: {report.pages_failed}.",
         "",
+        f"Локальное ранжирование: {report.ranked_sources[0].method.upper() if report.ranked_sources else 'не применялось'}. "
+        "Оно оценивает текстовую релевантность, а не достоверность.",
+        "Группировка публикаций по заголовкам — эвристика, а не подтверждение общего первоисточника.",
+        "",
         "Важно: загрузка страницы ещё не означает подтверждение утверждения. "
         "Openvence пока не оценивает доказательства и не выносит вердикт.",
     ]
     if report.query_was_truncated:
         lines.append("Поисковый запрос ограничен первыми 500 символами сообщения.")
+
+    if report.story_groups:
+        lines.extend(["", "ВОЗМОЖНО ОДНИ И ТЕ ЖЕ СОБЫТИЯ"])
+        for group in report.story_groups:
+            if len(group.sources) < 2:
+                continue
+            lines.append(f"• {_one_line(group.label, 110)}")
+            for item in group.sources:
+                publisher = f" — {item.source.publisher}" if item.source.publisher else ""
+                lines.append(
+                    f"  · [{item.source.provider}] {_one_line(item.source.title, 100)}"
+                    f"{_one_line(publisher, 70)}"
+                )
+
     page_by_url = {page.requested_url: page for page in report.pages}
-    for index, source in enumerate(report.sources, start=1):
+    lines.extend(["", "ИСТОЧНИКИ ПО РЕЛЕВАНТНОСТИ"])
+    for index, item in enumerate(report.ranked_sources, start=1):
+        source = item.source
         title = _one_line(source.title, 120) or "Без заголовка"
         publisher = f" — {source.publisher}" if source.publisher else ""
         lines.extend(
             [
                 "",
                 f"{index}. [{source.provider}] {title}{_one_line(publisher, 100)}",
+                f"Релевантность ({item.method.upper()}): {item.score:.3f}",
                 _one_line(source.url, 400),
             ]
         )
@@ -165,7 +203,19 @@ def format_report(report: ResearchReport) -> str:
         if page is not None:
             if page.title:
                 lines.append(f"Заголовок страницы: {_one_line(page.title, 120)}")
-            excerpt = _one_line(page.text, 500)
+            if page.authors:
+                lines.append(f"Автор: {_one_line(', '.join(page.authors), 120)}")
+            if page.published_at:
+                lines.append(f"Дата публикации (метаданные): {_one_line(page.published_at, 80)}")
+            if page.publisher:
+                lines.append(f"Издатель (метаданные): {_one_line(page.publisher, 100)}")
+            if page.canonical_url and page.canonical_url != page.final_url:
+                lines.append(f"Canonical URL: {_one_line(page.canonical_url, 300)}")
+            if page.language:
+                lines.append(f"Язык страницы: {_one_line(page.language, 35)}")
+            if page.description:
+                lines.append(f"Описание: {_one_line(page.description, 180)}")
+            excerpt = _one_line(page.text, 400)
             if excerpt:
                 lines.append(f"Извлечённый текст: {excerpt}")
         else:
