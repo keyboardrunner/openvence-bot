@@ -31,7 +31,7 @@ async def test_research_returns_search_leads_without_verdict() -> None:
     assert report.status == "sources_found"
     assert len(report.sources) == 1
     rendered = format_report(report)
-    assert "не оценивает доказательства" in rendered
+    assert "предварительная эвристика" in rendered
     assert "вердикт" in rendered.lower()
     assert "https://example.org/data" in rendered
 
