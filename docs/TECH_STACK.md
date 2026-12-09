@@ -20,6 +20,9 @@
 | Secondary news discovery | FreeNewsAPI.io | Additional news discovery through title-only search |
 | Additional news discovery | Google News RSS | Keyless RSS search with configurable locale |
 | HTTP | httpx | Async provider calls and bounded public-page retrieval |
+| Article metadata | Python stdlib HTMLParser/json | Extract publisher metadata from already-fetched pages |
+| Local ranking | Pure Python BM25 / TF-IDF | Rank candidate pages by lexical relevance without another API |
+| Story grouping | Pure Python token overlap / SequenceMatcher | Tentatively group similar headlines while preserving article records |
 | Tests | pytest, pytest-asyncio | Automated tests |
 | Quality | Ruff, mypy | Lint, format, types |
 | Packaging | uv | Dependencies and environments |
@@ -77,7 +80,9 @@ Reference: https://news.google.com/
 
 The submitted text is limited to 2,000 characters and each provider receives a query bounded to the first 500 characters. Tavily receives the bounded claim text. FreeNewsAPI receives a title-keyword query derived from that text. Results are merged, filtered to HTTP(S) URLs, and deduplicated by normalized URL.
 
-The page fetcher retrieves only HTTP(S) pages whose host resolves to globally routable addresses, manually validates every redirect, limits redirects/time/bytes, and accepts only HTML/XHTML/plain text. It extracts text and title without executing scripts. DNS is validated before each request, but httpx performs its own connection-time resolution; DNS pinning remains an explicit security gap. Do not treat this as fully SSRF-proof.
+The page fetcher retrieves only HTTP(S) pages whose host resolves to globally routable addresses, manually validates every redirect, limits redirects/time/bytes, and accepts only HTML/XHTML/plain text. It extracts visible text without executing scripts and reads structured article metadata from JSON-LD, Open Graph, and common HTML metadata tags. Metadata is publisher-supplied and may be absent, stale, malformed, or misleading; it is displayed as metadata, not authenticated fact. Canonical URLs are recorded as metadata and are not followed automatically. DNS is validated before each request, but httpx performs its own connection-time resolution; DNS pinning remains an explicit security gap. Do not treat this as fully SSRF-proof.
+
+Each result is ranked locally with BM25 by default; TF-IDF is available as an alternate application setting. Both algorithms use lexical overlap between the submitted text and the title/snippet/retrieved page text. Scores are not probabilities, source-quality ratings, or truth judgments. Event grouping uses conservative headline token overlap/string similarity and complete-link matching. It is only a navigation aid: similar titles may describe separate events, and different titles may describe the same event. Group membership must never be used as evidence that publishers are independent or share a source. Every article record is retained.
 
 The report must say that these are search leads, not verified evidence. It must not issue Supported/False or any other factual verdict. Search snippets may be incomplete, misleading, stale, or adversarial. FreeNewsAPI title-only search can miss relevant material; a missing result is not evidence that a claim is false.
 
