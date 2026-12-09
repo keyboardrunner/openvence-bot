@@ -4,36 +4,48 @@ from aiogram import F, Router
 from aiogram.filters import Command
 from aiogram.types import Message
 
-router = Router(name="intake")
+from openvence.application.research import ResearchService, format_report
 
-PRIVATE_ACK = (
-    "Получил сообщение. Сейчас я умею только принимать текст — "
-    "проверка утверждений и поиск источников ещё в разработке."
-)
-GROUP_REPLY_ACK = "Получил сообщение для проверки. Исследовательский модуль пока в разработке."
 GROUP_USAGE = "В группе ответь командой /check на конкретное сообщение."
 
 
-@router.message(Command("check"))
-async def check_reply_handler(message: Message) -> None:
-    """Accept only the message explicitly selected with /check in a group."""
-    if message.chat.type == "private":
-        text = message.text or ""
-        payload = text.partition(" ")[2].strip()
-        if payload:
-            await message.answer(PRIVATE_ACK)
+def create_intake_router(research_service: ResearchService) -> Router:
+    """Create intake handlers bound to the configured research service."""
+    router = Router(name="intake")
+
+    async def run_check(message: Message, submitted_text: str) -> None:
+        try:
+            report = await research_service.check(submitted_text)
+        except ValueError as exc:
+            await message.answer(str(exc))
             return
-        await message.answer("Отправь /check текст или ответь /check на сообщение.")
-        return
+        await message.answer(format_report(report), disable_web_page_preview=True)
 
-    if message.reply_to_message is None:
-        await message.answer(GROUP_USAGE)
-        return
+    @router.message(Command("check"))
+    async def check_reply_handler(message: Message) -> None:
+        """Check only explicit text or the message selected by a reply."""
+        if message.chat.type == "private":
+            command_text = message.text or ""
+            payload = command_text.partition(" ")[2].strip()
+            if payload:
+                await run_check(message, payload)
+                return
+            await message.answer("Отправь /check текст или пришли текст обычным сообщением.")
+            return
 
-    await message.answer(GROUP_REPLY_ACK)
+        if message.reply_to_message is None:
+            await message.answer(GROUP_USAGE)
+            return
+        target_text = message.reply_to_message.text or message.reply_to_message.caption or ""
+        if not target_text.strip():
+            await message.answer("В выбранном сообщении нет текста для проверки.")
+            return
+        await run_check(message, target_text)
 
+    @router.message(F.chat.type == "private", F.text, ~F.text.startswith("/"))
+    async def private_text_handler(message: Message) -> None:
+        """Check ordinary text explicitly sent to the bot in a private chat."""
+        if message.text:
+            await run_check(message, message.text)
 
-@router.message(F.chat.type == "private", F.text, ~F.text.startswith("/"))
-async def private_text_handler(message: Message) -> None:
-    """Acknowledge ordinary text sent directly to the bot."""
-    await message.answer(PRIVATE_ACK)
+    return router
