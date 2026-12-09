@@ -35,6 +35,7 @@ The Telegram prototype has a deliberately limited research path:
 - Private text and explicit group replies are sent to the same application service.
 - Tavily is the primary web search provider when TAVILY_API_KEY is configured.
 - FreeNewsAPI.io is an optional secondary provider when FREE_NEWS_API_KEY is configured. Its current API supports title-only search, so Openvence extracts up to five meaningful words from the submitted text and uses them as title keywords. It resolves a small number of matching article records to original publisher URLs.
+- Google News RSS is an optional, keyless third discovery provider, enabled by default. It searches the public RSS endpoint with configurable language/country settings; it is best-effort and may return Google News redirect URLs rather than direct publisher URLs.
 - A failure or missing key for either provider does not prevent results from the other provider from being used.
 - Results are merged and deduplicated by normalized URL. Provider and publisher provenance are retained.
 - Search results are explicitly labelled as leads; the bot attempts bounded retrieval of public HTML/XHTML/plain-text pages and extracts text without executing scripts.
@@ -49,6 +50,7 @@ This is not yet a full fact-checker: it does not split text into atomic claims, 
 - **Telegram:** aiogram 3.x.
 - **Primary web search:** Tavily Search API, optional and bounded.
 - **Secondary news discovery:** FreeNewsAPI.io, optional and title-only in the currently documented API.
+- **Additional news discovery:** Google News RSS, keyless and enabled by default; configurable via GOOGLE_NEWS_ENABLED, GOOGLE_NEWS_LANGUAGE, and GOOGLE_NEWS_COUNTRY.
 - **HTTP:** httpx.
 - **Schemas/config:** Pydantic v2 and pydantic-settings.
 - **LLM:** deliberately deferred. No Gemini, Groq, OpenAI, or other model credentials are required now.
@@ -106,6 +108,9 @@ Requirements: Python 3.12+ and uv.
    TELEGRAM_BOT_TOKEN=your_telegram_bot_token
    TAVILY_API_KEY=your_tavily_api_key
    FREE_NEWS_API_KEY=your_freenewsapi_key
+   GOOGLE_NEWS_ENABLED=true
+   GOOGLE_NEWS_LANGUAGE=en-US
+   GOOGLE_NEWS_COUNTRY=US
    APP_ENV=development
    LOG_LEVEL=INFO
    ~~~
