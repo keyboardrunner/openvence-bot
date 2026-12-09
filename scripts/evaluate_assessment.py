@@ -73,16 +73,22 @@ def predict(case: dict[str, Any]) -> str:
 
 def metrics(cases: list[dict[str, Any]], predictions: list[str]) -> dict[str, Any]:
     """Calculate one-vs-rest metrics and a gold-row/prediction-column matrix."""
-    confusion = {gold: {pred: 0 for pred in LABELS} for gold in LABELS}
+    prediction_labels = (*LABELS, "not_assessed")
+    confusion = {
+        gold: {pred: 0 for pred in prediction_labels}
+        for gold in LABELS
+    }
     for case, prediction in zip(cases, predictions, strict=True):
-        if prediction in LABELS:
-            confusion[case["gold_label"]][prediction] += 1
+        normalized_prediction = prediction if prediction in LABELS else "not_assessed"
+        confusion[case["gold_label"]][normalized_prediction] += 1
 
     per_label: dict[str, dict[str, float]] = {}
     for label in LABELS:
         true_positive = confusion[label][label]
         false_positive = sum(confusion[gold][label] for gold in LABELS if gold != label)
-        false_negative = sum(confusion[label][pred] for pred in LABELS if pred != label)
+        false_negative = sum(
+            confusion[label][pred] for pred in prediction_labels if pred != label
+        )
         precision = (
             true_positive / (true_positive + false_positive)
             if true_positive + false_positive
@@ -135,8 +141,10 @@ def main() -> None:
     ]
 
     by_language: dict[str, list[int]] = defaultdict(list)
+    by_claim_type: dict[str, list[int]] = defaultdict(list)
     for index, case in enumerate(cases):
         by_language[case["language"]].append(index)
+        by_claim_type[case["claim_type"]].append(index)
 
     report = {
         "method": "deterministic_heuristic_v2",
@@ -151,6 +159,13 @@ def main() -> None:
                 [predictions[index] for index in indices],
             )
             for language, indices in sorted(by_language.items())
+        },
+        "by_claim_type": {
+            claim_type: metrics(
+                [cases[index] for index in indices],
+                [predictions[index] for index in indices],
+            )
+            for claim_type, indices in sorted(by_claim_type.items())
         },
         "mismatches": mismatches,
     }
