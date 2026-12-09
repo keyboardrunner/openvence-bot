@@ -35,11 +35,12 @@ The Telegram prototype now has a first, deliberately limited research path:
 - Private text and explicit group replies are sent to the same application service.
 - When TAVILY_API_KEY is configured, the bot searches the submitted text and returns a bounded list of source candidates.
 - When Tavily is not configured or unavailable, the bot reports that honestly.
-- Search results are explicitly labelled as leads, not verified evidence. No truth verdict is generated.
+- Search results are explicitly labelled as leads; the bot attempts bounded retrieval of public HTML/XHTML/plain-text pages and extracts text without executing scripts.
+- Retrieved pages are still unassessed material, not verified evidence. No truth verdict is generated.
 - Input is limited to 2,000 characters; the search query is limited to the first 500 characters.
 - CI checks formatting, lint, typing, and tests. The Telegram smoke test verifies the bot token but does not keep the bot online.
 
-This is not yet a full fact-checker: it does not fetch or inspect source pages, split text into atomic claims, evaluate evidence, or issue verdicts. Those steps must be implemented before the bot describes a claim as supported or false.
+This is not yet a full fact-checker: it does not split text into atomic claims, evaluate evidence, or issue verdicts. Page retrieval uses URL and DNS checks, manual redirect validation, timeouts, content-type allowlisting, and a response byte limit. DNS is checked before each request, but the HTTP client resolves the hostname again while connecting; DNS pinning is not yet implemented, so this is not a complete SSRF guarantee. Those steps must be implemented before the bot describes a claim as supported or false.
 
 ## Current low-cost stack
 
