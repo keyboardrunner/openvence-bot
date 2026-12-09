@@ -6,7 +6,7 @@ from openvence.processing.claims import ClaimKind, extract_claims
 
 
 def test_extracts_multiple_verbatim_claims() -> None:
-    claims = extract_claims("Москва — столица России. Население города превышает 13 миллионов человек.")
+    claims = extract_claims(\n        "Москва — столица России. Население города превышает 13 миллионов человек."\n    )
     assert len(claims) == 2
     assert claims[0].text == "Москва — столица России."
     assert claims[0].kind == ClaimKind.FACTUAL
