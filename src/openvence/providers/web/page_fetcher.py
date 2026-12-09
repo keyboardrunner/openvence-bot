@@ -241,7 +241,7 @@ def _json_ld_name(value: object) -> str | None:
 def _safe_absolute_http_url(value: str) -> str | None:
     try:
         parsed = urlsplit(value)
-        if parsed.scheme in {"http", "https"} and parsed.hostname and not parsed.username:
+        if (\n            parsed.scheme in {"http", "https"}\n            and parsed.hostname\n            and parsed.username is None\n            and parsed.password is None\n        ):
             return value[:2000]
     except ValueError:
         pass
