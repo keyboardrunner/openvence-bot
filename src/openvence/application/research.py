@@ -7,6 +7,7 @@ from urllib.parse import urlsplit
 import httpx
 
 from openvence.processing.claims import Claim, extract_claims
+from openvence.processing.assessment import PassageAssessment, assess_passages
 from openvence.processing.clustering import StoryGroup, group_related_stories
 from openvence.processing.evidence import CandidatePassage, extract_candidate_passages
 from openvence.processing.query_planner import plan_claim_searches
@@ -55,6 +56,7 @@ class ResearchReport:
     ranked_sources: tuple[RankedSource, ...] = ()
     story_groups: tuple[StoryGroup, ...] = ()
     candidate_passages: tuple[CandidatePassage, ...] = ()
+    passage_assessments: tuple[PassageAssessment, ...] = ()
     pages_failed: int = 0
     query_was_truncated: bool = False
 
@@ -165,6 +167,7 @@ class ResearchService:
         )
         groups = group_related_stories(ranked)
         passages = extract_candidate_passages(claims, ranked, pages)
+        assessments = assess_passages(claims, passages)
         return ResearchReport(
             submitted_text=text,
             status="sources_found",
@@ -175,6 +178,7 @@ class ResearchService:
             ranked_sources=tuple(ranked),
             story_groups=tuple(groups),
             candidate_passages=passages,
+            passage_assessments=assessments,
             pages_failed=pages_failed,
             query_was_truncated=len(text) > MAX_QUERY_CHARS,
         )
@@ -219,8 +223,8 @@ def format_report(report: ResearchReport) -> str:
             "общего первоисточника."
         ),
         "",
-        "Важно: загрузка страницы ещё не означает подтверждение утверждения. "
-        "Openvence пока не оценивает доказательства и не выносит вердикт.",
+        "Важно: автоматическая классификация фрагментов — предварительная эвристика, "
+        "а не проверка фактической истинности. Общий вердикт пока не выносится.",
     ]
     if report.query_was_truncated:
         lines.append("Поисковый запрос ограничен первыми 500 символами сообщения.")
@@ -288,11 +292,21 @@ def format_report(report: ResearchReport) -> str:
             snippet = _one_line(source.content, 220)
             if snippet:
                 lines.append(f"Сниппет поиска (не проверен): {snippet}")
-    if report.candidate_passages:
-        lines.extend(["", "КАНДИДАТЫ В РЕЛЕВАНТНЫЕ ФРАГМЕНТЫ"])
-        for index, passage in enumerate(report.candidate_passages, start=1):
-            lines.append(f"{index}. {_one_line(passage.page_title, 120) or 'Без заголовка'}")
-            lines.append(f"Тезис: {_one_line(passage.claim_text, 180)}")
+    if report.passage_assessments:
+        labels = {
+            "supports": "ПОДДЕРЖИВАЕТ",
+            "contradicts": "ПРОТИВОРЕЧИТ",
+            "context": "КОНТЕКСТ",
+            "inconclusive": "НЕДОСТАТОЧНО ДАННЫХ",
+        }
+        lines.extend(["", "ОЦЕНКА ФРАГМЕНТОВ ПО ТЕЗИСАМ"])
+        for index, assessment in enumerate(report.passage_assessments, start=1):
+            passage = assessment.passage
+            lines.append(
+                f"{index}. [{labels[assessment.label.value]}] "
+                f"{_one_line(passage.page_title, 120) or 'Без заголовка'}"
+            )
+            lines.append(f"Тезис: {_one_line(assessment.claim_text, 180)}")
             if passage.publisher:
                 lines.append(f"Издатель: {_one_line(passage.publisher, 100)}")
             if passage.authors:
@@ -301,20 +315,19 @@ def format_report(report: ResearchReport) -> str:
                 lines.append(f"Дата (метаданные): {_one_line(passage.published_at, 80)}")
             lines.append(f"Фрагмент: «{_one_line(passage.text, 700)}»")
             lines.append(
-                f"Позиция в тексте: {passage.start_offset}–{passage.end_offset}; "
-                f"лексическая релевантность: {passage.relevance_score:.3f}"
+                f"Лексическое покрытие тезиса: {assessment.lexical_coverage:.2f}; "
+                f"метод: {assessment.method}"
             )
+            lines.append(f"Почему так: {_one_line(assessment.rationale, 500)}")
             lines.append(_one_line(passage.final_url, 400))
-            lines.append(
-                "Статус фрагмента: не классифицирован (поддержка/опровержение не установлены)."
-            )
+
 
     lines.extend(
         [
             "",
-            "Результаты поиска и найденные фрагменты — кандидаты для дальнейшей оценки, "
-            "а не доказательства сами по себе. Следующий этап — проверка связи "
-            "фрагмента с тезисом.",
+            "Классификация фрагментов — узкая эвристика по лексическому совпадению "
+            "и явному отрицанию. Она не понимает смысл на уровне человека, не проверяет "
+            "источники и не формирует общий вердикт.",
         ]
     )
     return "\n".join(lines)[:3900]
