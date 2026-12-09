@@ -151,3 +151,61 @@ async def test_research_continues_when_google_news_fails() -> None:
     assert report.status == "sources_found"
     assert len(report.sources) == 1
     assert report.sources[0].provider == "Tavily"
+
+
+@pytest.mark.asyncio
+async def test_research_ranks_sources_and_groups_related_publications() -> None:
+    primary = FakeSearch(
+        [
+            SearchResult(
+                title="Central bank raises interest rates by 0.5 percent",
+                url="https://example.org/rates-a",
+                content="Central bank announces interest rate increase.",
+                publisher="Publisher A",
+            ),
+            SearchResult(
+                title="Central bank raises interest rates by half a percentage point",
+                url="https://news.example/rates-b",
+                content="The central bank increased rates.",
+                publisher="Publisher B",
+            ),
+            SearchResult(
+                title="National team wins the football championship",
+                url="https://sports.example/final",
+                content="A football final took place.",
+            ),
+        ]
+    )
+    report = await ResearchService(primary).check("Central bank interest rate increase")
+
+    assert len(report.ranked_sources) == 3
+    assert report.ranked_sources[0].method == "bm25"
+    assert len(report.story_groups) == 2
+    assert sorted(len(group.sources) for group in report.story_groups) == [1, 2]
+    rendered = format_report(report)
+    assert "ВОЗМОЖНО ОДНИ И ТЕ ЖЕ СОБЫТИЯ" in rendered
+    assert "Релевантность (BM25)" in rendered
+    assert "а не достоверность" in rendered
+
+
+@pytest.mark.asyncio
+async def test_research_supports_tfidf_ranking_mode() -> None:
+    primary = FakeSearch(
+        [
+            SearchResult(
+                title="Election commission publishes results",
+                url="https://example.org/election",
+                content="Official election results",
+            ),
+            SearchResult(
+                title="Film festival announces lineup",
+                url="https://example.org/film",
+                content="Cinema news",
+            ),
+        ]
+    )
+    report = await ResearchService(primary, ranking_method="tfidf").check(
+        "election commission results"
+    )
+    assert report.ranked_sources[0].method == "tfidf"
+    assert "TFIDF" in format_report(report)
