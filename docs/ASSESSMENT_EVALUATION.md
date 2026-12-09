@@ -38,6 +38,24 @@ The report includes accuracy, macro precision/recall/F1, per-label metrics, a co
 
 Metrics from this initial sample are descriptive diagnostics only. Do not use them to claim production accuracy or to calibrate a public confidence score. Expand the corpus and independently review annotations before changing thresholds or using passage labels in user-facing verdicts.
 
+## Initial baseline (heuristic v2)
+
+The first CI evaluation run on the seven-case corpus produced:
+
+| Metric | Result |
+| --- | ---: |
+| Correct passage labels | 6 / 7 |
+| Accuracy | 0.857 |
+| Macro precision | 0.875 |
+| Macro recall | 0.917 |
+| Macro F1 | 0.867 |
+| English subset | 5 / 5 |
+| Russian subset | 1 / 2 |
+
+The single mismatch is `un-ru-paris-01`: the gold label is `supports`, while the assessor returns `context`. The source uses the noun form `вступление`, while the claim uses the verb form `вступило`; the current lexical matcher does not normalize this morphological relationship. This is a useful diagnostic, not sufficient evidence to add a Russian stemmer or lemmatizer: first expand the Russian evaluation set with more inflection, paraphrase, negation, and entity cases.
+
+The sample is too small and unevenly distributed to interpret the English 5/5 or Russian 1/2 scores as language-level performance.
+
 ## Regression dimensions
 
 | Dimension | Expected behavior |
