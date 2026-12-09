@@ -1,4 +1,4 @@
-""""Explicit text intake for private chats and group replies."""
+"""Explicit text intake for private chats and group replies."""
 
 from aiogram import F, Router
 from aiogram.filters import Command
