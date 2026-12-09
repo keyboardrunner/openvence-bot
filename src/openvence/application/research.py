@@ -7,6 +7,7 @@ from urllib.parse import urlsplit
 import httpx
 
 from openvence.providers.search.freenewsapi import FreeNewsAPIError
+from openvence.providers.search.google_news import GoogleNewsError
 from openvence.providers.search.tavily import SearchResult, TavilyAPIError
 from openvence.providers.web.page_fetcher import PageDocument, PageFetchError, SafePageFetcher
 
@@ -48,9 +49,11 @@ class ResearchService:
         search_depth: str = "basic",
         page_fetcher: SafePageFetcher | None = None,
         secondary_search: WebSearch | None = None,
+        tertiary_search: WebSearch | None = None,
     ) -> None:
         self._search = search
         self._secondary_search = secondary_search
+        self._tertiary_search = tertiary_search
         self._max_results = max_results
         self._search_depth = search_depth
         self._page_fetcher = page_fetcher
@@ -62,13 +65,15 @@ class ResearchService:
             raise ValueError("submitted text must not be empty")
         if len(text) > MAX_INPUT_CHARS:
             raise ValueError(f"submitted text must be at most {MAX_INPUT_CHARS} characters")
-        if self._search is None and self._secondary_search is None:
+        if all(provider is None for provider in (
+            self._search, self._secondary_search, self._tertiary_search
+        )):
             return ResearchReport(submitted_text=text, status="search_unavailable")
 
         query = text[:MAX_QUERY_CHARS]
         results: list[SearchResult] = []
         search_failed = False
-        for provider in (self._search, self._secondary_search):
+        for provider in (self._search, self._secondary_search, self._tertiary_search):
             if provider is None:
                 continue
             try:
@@ -79,7 +84,7 @@ class ResearchService:
                         search_depth=self._search_depth,
                     )
                 )
-            except (TavilyAPIError, FreeNewsAPIError, httpx.HTTPError):
+            except (TavilyAPIError, FreeNewsAPIError, GoogleNewsError, httpx.HTTPError):
                 search_failed = True
 
         safe_results = _deduplicate_sources(
