@@ -255,6 +255,35 @@ def format_report(report: ResearchReport) -> str:
                     f"{_one_line(publisher, 70)}"
                 )
 
+    if report.passage_assessments:
+        labels = {
+            "supports": "ПОДДЕРЖИВАЕТ",
+            "contradicts": "ПРОТИВОРЕЧИТ",
+            "context": "КОНТЕКСТ",
+            "inconclusive": "НЕДОСТАТОЧНО ДАННЫХ",
+        }
+        lines.extend(["", "ОЦЕНКА ФРАГМЕНТОВ ПО ТЕЗИСАМ"])
+        for index, assessment in enumerate(report.passage_assessments, start=1):
+            passage = assessment.passage
+            lines.append(
+                f"{index}. [{labels[assessment.label.value]}] "
+                f"{_one_line(passage.page_title, 120) or 'Без заголовка'}"
+            )
+            lines.append(f"Тезис: {_one_line(assessment.claim_text, 180)}")
+            if passage.publisher:
+                lines.append(f"Издатель: {_one_line(passage.publisher, 100)}")
+            if passage.authors:
+                lines.append(f"Автор: {_one_line(', '.join(passage.authors), 120)}")
+            if passage.published_at:
+                lines.append(f"Дата (метаданные): {_one_line(passage.published_at, 80)}")
+            lines.append(f"Фрагмент: «{_one_line(passage.text, 700)}»")
+            lines.append(
+                f"Лексическое покрытие тезиса: {assessment.lexical_coverage:.2f}; "
+                f"метод: {assessment.method}"
+            )
+            lines.append(f"Почему так: {_one_line(assessment.rationale, 500)}")
+            lines.append(_one_line(passage.final_url, 400))
+
     page_by_url = {page.requested_url: page for page in report.pages}
     lines.extend(["", "ИСТОЧНИКИ ПО РЕЛЕВАНТНОСТИ"])
     for index, item in enumerate(report.ranked_sources, start=1):
@@ -292,34 +321,6 @@ def format_report(report: ResearchReport) -> str:
             snippet = _one_line(source.content, 220)
             if snippet:
                 lines.append(f"Сниппет поиска (не проверен): {snippet}")
-    if report.passage_assessments:
-        labels = {
-            "supports": "ПОДДЕРЖИВАЕТ",
-            "contradicts": "ПРОТИВОРЕЧИТ",
-            "context": "КОНТЕКСТ",
-            "inconclusive": "НЕДОСТАТОЧНО ДАННЫХ",
-        }
-        lines.extend(["", "ОЦЕНКА ФРАГМЕНТОВ ПО ТЕЗИСАМ"])
-        for index, assessment in enumerate(report.passage_assessments, start=1):
-            passage = assessment.passage
-            lines.append(
-                f"{index}. [{labels[assessment.label.value]}] "
-                f"{_one_line(passage.page_title, 120) or 'Без заголовка'}"
-            )
-            lines.append(f"Тезис: {_one_line(assessment.claim_text, 180)}")
-            if passage.publisher:
-                lines.append(f"Издатель: {_one_line(passage.publisher, 100)}")
-            if passage.authors:
-                lines.append(f"Автор: {_one_line(', '.join(passage.authors), 120)}")
-            if passage.published_at:
-                lines.append(f"Дата (метаданные): {_one_line(passage.published_at, 80)}")
-            lines.append(f"Фрагмент: «{_one_line(passage.text, 700)}»")
-            lines.append(
-                f"Лексическое покрытие тезиса: {assessment.lexical_coverage:.2f}; "
-                f"метод: {assessment.method}"
-            )
-            lines.append(f"Почему так: {_one_line(assessment.rationale, 500)}")
-            lines.append(_one_line(passage.final_url, 400))
 
     lines.extend(
         [
