@@ -23,7 +23,14 @@ Openvence currently splits submitted text into at most eight sentence/list segme
 - Satire/joke: do not interpret literally without context.
 - Ambiguous: clarify or state the interpretation used.
 
-## 4. Search strategy
+## 4. Search strategy — first query planner implemented
+
+For up to three checkable factual/causal candidate claims per message, Openvence currently runs two deterministic query variants through each configured provider:
+- Neutral: the claim wording as submitted.
+- Counter-oriented: the same wording with terms such as “опровержение”, “оспаривается”, “ошибка”, “correction”, “disputed”, and “false claim”.
+
+Opinion, prediction, and ambiguous segments are not automatically searched. If no checkable claim is extracted, the service falls back to one bounded general query. The query planner does not assert that a claim has been debunked; counter-oriented terms are only a retrieval tactic. Search results remain leads, not supporting/contradicting evidence. This first version is language-agnostic but uses a mixed Russian/English counter-term set; multilingual query expansion and claim-specific search strategies remain future work.
+
 For each factual claim:
 1. Create neutral queries that do not presuppose truth.
 2. Create counter-queries designed to find disconfirming evidence.
