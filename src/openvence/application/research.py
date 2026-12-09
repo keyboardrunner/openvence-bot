@@ -6,6 +6,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from openvence.processing.claims import Claim, extract_claims
 from openvence.processing.clustering import StoryGroup, group_related_stories
 from openvence.processing.ranking import RankedSource, rank_sources
 from openvence.providers.search.freenewsapi import FreeNewsAPIError
@@ -35,6 +36,7 @@ class ResearchReport:
 
     submitted_text: str
     status: str
+    claims: tuple[Claim, ...] = ()
     sources: tuple[SearchResult, ...] = ()
     pages: tuple[PageDocument, ...] = ()
     ranked_sources: tuple[RankedSource, ...] = ()
@@ -73,11 +75,12 @@ class ResearchService:
             raise ValueError("submitted text must not be empty")
         if len(text) > MAX_INPUT_CHARS:
             raise ValueError(f"submitted text must be at most {MAX_INPUT_CHARS} characters")
+        claims = extract_claims(text)
         if all(
             provider is None
             for provider in (self._search, self._secondary_search, self._tertiary_search)
         ):
-            return ResearchReport(submitted_text=text, status="search_unavailable")
+            return ResearchReport(submitted_text=text, status="search_unavailable", claims=claims)
 
         query = text[:MAX_QUERY_CHARS]
         results: list[SearchResult] = []
@@ -104,6 +107,7 @@ class ResearchService:
             return ResearchReport(
                 submitted_text=text,
                 status=status,
+                claims=claims,
                 query_was_truncated=len(text) > MAX_QUERY_CHARS,
             )
 
@@ -126,6 +130,7 @@ class ResearchService:
         return ResearchReport(
             submitted_text=text,
             status="sources_found",
+            claims=claims,
             sources=tuple(item.source for item in ranked),
             pages=tuple(pages),
             ranked_sources=tuple(ranked),
@@ -138,13 +143,13 @@ class ResearchService:
 def format_report(report: ResearchReport) -> str:
     """Render enriched source leads while explicitly withholding truth judgments."""
     if report.status == "search_unavailable":
-        return (
+        return _format_claims(report.claims) + (
             "Openvence пока не может выполнить веб-поиск: не настроен ни один "
             "поисковый API key.\n\n"
             "Текст получен, но никаких выводов о его достоверности не сделано."
         )
     if report.status == "search_failed":
-        return (
+        return _format_claims(report.claims) + (
             "Не удалось выполнить поиск в открытом вебе. Попробуй позже.\n\n"
             "Вердикт не вынесен; источники не проверены."
         )
@@ -158,6 +163,8 @@ def format_report(report: ResearchReport) -> str:
         return message
 
     lines = [
+        _format_claims(report.claims).rstrip(),
+        "",
         f"Поиск завершён: найдено источников-кандидатов — {len(report.sources)}.",
         f"Страниц успешно загружено: {len(report.pages)}; "
         f"не удалось загрузить: {report.pages_failed}.",
@@ -261,3 +268,18 @@ def _deduplicate_sources(results: list[SearchResult]) -> list[SearchResult]:
 def _one_line(value: str, limit: int) -> str:
     normalized = " ".join(value.split())
     return normalized[:limit] + ("…" if len(normalized) > limit else "")
+
+
+def _format_claims(claims: tuple[Claim, ...]) -> str:
+    """Render extracted segments as tentative analysis, never as validated facts."""
+    if not claims:
+        return "Проверяемые утверждения не выделены автоматически.\\n\\n"
+    lines = [
+        "ПРЕДВАРИТЕЛЬНО ВЫДЕЛЕННЫЕ ТЕЗИСЫ",
+        "Это черновое разбиение текста, а не подтверждение его содержания.",
+    ]
+    for index, claim in enumerate(claims, start=1):
+        marker = "кандидат на проверку" if claim.checkable else "нужна интерпретация"
+        lines.append(f"{index}. [{claim.kind.value}; {marker}] {claim.text}")
+        lines.append(f"   {claim.note}")
+    return "\\n".join(lines) + "\\n\\n"
