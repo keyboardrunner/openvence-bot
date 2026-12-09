@@ -23,4 +23,5 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     """Return cached application settings."""
-    return Settings()
+    # pydantic-settings populates required fields from the environment at runtime.
+    return Settings()  # type: ignore[call-arg]
