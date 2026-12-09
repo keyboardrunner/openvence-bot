@@ -18,7 +18,7 @@ flowchart TD
     RENDER --> TGOUT
 ~~~
 
-This slice discovers sources and attempts bounded retrieval of candidate pages. It does not extract atomic claims, evaluate evidence, or issue truth verdicts. DNS is checked before each request and each redirect, but connection-time DNS is resolved again by httpx; DNS pinning remains a known SSRF-hardening gap.
+This slice discovers sources, attempts bounded retrieval of candidate pages, and performs a first-pass deterministic decomposition of submitted text into tentative candidate claims. It does not evaluate evidence or issue truth verdicts. The claim splitter is deliberately conservative and heuristic, not an LLM or a semantic parser. DNS is checked before each request and each redirect, but connection-time DNS is resolved again by httpx; DNS pinning remains a known SSRF-hardening gap.
 
 ## 2. Current source layout
 
