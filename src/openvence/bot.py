@@ -10,6 +10,7 @@ from openvence.config import get_settings
 from openvence.handlers import commands
 from openvence.handlers.intake import create_intake_router
 from openvence.providers.search.tavily import TavilyWebSearch
+from openvence.providers.web.page_fetcher import SafePageFetcher
 
 
 def create_dispatcher(research_service: ResearchService | None = None) -> Dispatcher:
@@ -36,6 +37,7 @@ async def main() -> None:
         search=search,
         max_results=settings.tavily_max_results,
         search_depth=settings.tavily_search_depth,
+        page_fetcher=SafePageFetcher(),
     )
     bot = Bot(token=settings.telegram_bot_token.get_secret_value())
     dispatcher = create_dispatcher(research_service)
