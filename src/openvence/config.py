@@ -21,7 +21,7 @@ class Settings(BaseSettings):
 
     # Provider credentials are optional until research is enabled.
     groq_api_key: SecretStr | None = None
-    groq_model: str = "openai/gpt-oss-120b"
+    groq_model: str = "qwen/qwen3.8-27b"
     groq_base_url: str = "https://api.groq.com/openai/v1"
     groq_max_output_tokens: int = 2000
 
