@@ -16,7 +16,8 @@
 | Runtime | Python 3.12+ | Application runtime |
 | Telegram | aiogram 3.x | Telegram Bot API |
 | Schemas/config | Pydantic v2, pydantic-settings | Validation and settings |
-| Web search | Tavily Search API | Bounded source discovery |
+| Primary web search | Tavily Search API | Broad source discovery |
+| Secondary news discovery | FreeNewsAPI.io | Additional news discovery through title-only search |
 | HTTP | httpx | Async provider calls and bounded public-page retrieval |
 | Tests | pytest, pytest-asyncio | Automated tests |
 | Quality | Ruff, mypy | Lint, format, types |
@@ -26,24 +27,45 @@
 
 ## Search provider: Tavily
 
-Tavily is used only to discover candidate sources. It is not a fact-checking engine and its snippets are not treated as verified evidence.
+Tavily is the primary source-discovery provider. It is not a fact-checking engine and its snippets are not treated as verified evidence.
 
 - Secret: TAVILY_API_KEY (optional).
 - Search depth: basic by default.
 - Maximum results: configured, default 5.
 - Monthly local budget setting: 900 credits; usage accounting and a hard stop must be implemented before public pilot.
-- If the key is absent or the API is unavailable, the bot reports that search could not be performed.
+- If the key is absent or the API is unavailable, the secondary provider can still contribute results.
 - No paid plan, pay-as-you-go, or paid fallback may be enabled automatically.
 
 Official references:
 - https://www.tavily.com/pricing
 - https://docs.tavily.com/
 
+## Search provider: FreeNewsAPI.io
+
+FreeNewsAPI.io is an optional secondary source-discovery provider.
+
+- Secret: FREE_NEWS_API_KEY (optional).
+- Endpoint: GET https://api.freenewsapi.io/v1/news with in_title and order_by=recent.
+- The current API documentation explicitly removes q, in_subtitle, and in_body; only title search is supported.
+- Openvence selects up to five distinct words longer than two characters from the submitted claim. It resolves at most three article records per check through /v1/details to obtain the original publisher URL.
+- Requests to the details endpoint are spaced to stay below the provider's published 2 requests/second limit within one search operation.
+- A provider error is isolated; Tavily results remain usable.
+- Publisher name and provider provenance are retained. Results are deduplicated by URL, with Tavily preferred when both providers return the same URL.
+- Full article bodies returned by the API are not copied into the report; Openvence fetches the original publisher page through its bounded page fetcher instead.
+
+Official references:
+- https://freenewsapi.io/docs/
+- https://freenewsapi.io/terms.php
+
+The provider's website advertises 5,000 requests/day and no paid tiers. Quotas, availability, coverage, and API behavior may change without notice. Its terms provide no uptime or completeness guarantees and state that article content remains owned by publishers. Do not republish full articles or use result counts as a measure of independent corroboration.
+
 ## Current research behavior
 
-The first research slice sends the submitted text to Tavily as one bounded query (first 500 characters). It accepts up to the configured number of results, filters non-HTTP(S) URLs, and renders title, URL, and a short snippet. The entire input is limited to 2,000 characters.
+The submitted text is limited to 2,000 characters and each provider receives a query bounded to the first 500 characters. Tavily receives the bounded claim text. FreeNewsAPI receives a title-keyword query derived from that text. Results are merged, filtered to HTTP(S) URLs, and deduplicated by normalized URL.
 
-The report must say that these are search leads, not verified evidence. It must not issue Supported/False or any other factual verdict. Search snippets may be incomplete, misleading, stale, or adversarial. The page fetcher retrieves only HTTP(S) pages whose host resolves to globally routable addresses, manually validates every redirect, limits redirects/time/bytes, and accepts only HTML/XHTML/plain text. It extracts text and title without executing scripts. DNS is validated before each request, but httpx performs its own connection-time resolution; DNS pinning remains an explicit security gap. Do not treat this as fully SSRF-proof.\n\nThe next stages are provenance capture, claim extraction, neutral and counter-query planning, evidence evaluation, and citation checks.
+The page fetcher retrieves only HTTP(S) pages whose host resolves to globally routable addresses, manually validates every redirect, limits redirects/time/bytes, and accepts only HTML/XHTML/plain text. It extracts text and title without executing scripts. DNS is validated before each request, but httpx performs its own connection-time resolution; DNS pinning remains an explicit security gap. Do not treat this as fully SSRF-proof.
+
+The report must say that these are search leads, not verified evidence. It must not issue Supported/False or any other factual verdict. Search snippets may be incomplete, misleading, stale, or adversarial. FreeNewsAPI title-only search can miss relevant material; a missing result is not evidence that a claim is false.
 
 ## LLM integration — deferred
 
@@ -74,4 +96,4 @@ A provider's free tier is a quota, not a guarantee of permanent free availabilit
 
 ## Deferred decisions
 
-LLM provider, safe public-page extraction, persistence, hosting provider/region, secondary search provider, durable queue, media storage, observability vendor, license, and public release model.
+LLM provider, provenance persistence, claim extraction, evidence evaluation, DNS pinning, durable queue, hosting provider/region, primary/secondary search tuning, observability vendor, license, and public release model.
