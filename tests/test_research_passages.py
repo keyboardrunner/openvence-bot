@@ -1,6 +1,6 @@
 """Integration tests for passage extraction in the research service."""
 
-from openvence.application.research import ResearchService
+from openvence.application.research import ResearchService, format_report
 from openvence.providers.search.tavily import SearchResult
 from openvence.providers.web.page_fetcher import PageDocument, SafePageFetcher
 
@@ -54,6 +54,4 @@ async def test_research_report_contains_candidate_passages() -> None:
     passage = report.candidate_passages[0]
     assert "12 million euros" in passage.text
     assert passage.authors == ("Jane Doe",)
-    assert "не классифицирован" in __import__(
-        "openvence.application.research", fromlist=["format_report"]
-    ).format_report(report)
+    assert "не классифицирован" in format_report(report)
