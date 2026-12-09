@@ -1,0 +1,54 @@
+name: Telegram bot smoke test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  telegram-api:
+    name: Verify Telegram token and API access
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install project dependencies
+        run: uv sync
+
+      - name: Verify bot identity through Telegram API
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ]; then
+            echo "::error::GitHub Actions secret TELEGRAM_BOT_TOKEN is missing or empty."
+            exit 1
+          fi
+
+          uv run python - <<'PY'
+          import asyncio
+          import os
+
+          from aiogram import Bot
+
+          async def main() -> None:
+              bot = Bot(token=os.environ["TELEGRAM_BOT_TOKEN"])
+              try:
+                  me = await bot.get_me()
+                  print(f"Telegram API connection successful.")
+                  print(f"Bot username: @{me.username}")
+                  print(f"Bot ID: {me.id}")
+              finally:
+                  await bot.session.close()
+
+          asyncio.run(main())
+          PY
