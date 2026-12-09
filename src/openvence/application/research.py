@@ -6,8 +6,8 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from openvence.processing.claims import Claim, extract_claims
 from openvence.processing.assessment import PassageAssessment, assess_passages
+from openvence.processing.claims import Claim, extract_claims
 from openvence.processing.clustering import StoryGroup, group_related_stories
 from openvence.processing.evidence import CandidatePassage, extract_candidate_passages
 from openvence.processing.query_planner import plan_claim_searches
@@ -320,7 +320,6 @@ def format_report(report: ResearchReport) -> str:
             )
             lines.append(f"Почему так: {_one_line(assessment.rationale, 500)}")
             lines.append(_one_line(passage.final_url, 400))
-
 
     lines.extend(
         [
