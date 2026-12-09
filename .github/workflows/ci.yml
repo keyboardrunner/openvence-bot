@@ -40,3 +40,6 @@ jobs:
 
       - name: Run tests
         run: uv run pytest
+
+      - name: Evaluate manually labeled passage corpus
+        run: uv run python scripts/evaluate_assessment.py
