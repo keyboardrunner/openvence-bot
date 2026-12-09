@@ -69,11 +69,14 @@ def test_skips_non_checkable_claims_and_unrelated_pages() -> None:
         text="Rain is expected tomorrow in the northern region.",
     )
 
-    assert extract_candidate_passages(
-        (claim,),
-        (RankedSource(source=source, score=0.0, method="bm25"),),
-        (page,),
-    ) == ()
+    assert (
+        extract_candidate_passages(
+            (claim,),
+            (RankedSource(source=source, score=0.0, method="bm25"),),
+            (page,),
+        )
+        == ()
+    )
 
 
 def test_includes_neighboring_context_around_matching_sentence() -> None:
