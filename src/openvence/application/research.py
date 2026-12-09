@@ -144,7 +144,7 @@ def format_report(report: ResearchReport) -> str:
             snippet = _one_line(source.content, 220)
             if snippet:
                 lines.append(f"Сниппет поиска (не проверен): {snippet}")
-    lines.extend(["", "Следующий этап: выделить проверяемые тезисы и сопоставить подтверждающие и опровергающие данные."])
+    lines.extend(\n        [\n            "",\n            "Следующий этап: выделить проверяемые тезисы и сопоставить подтверждающие и опровергающие данные.",\n        ]\n    )
     return "\n".join(lines)[:3900]
 
 
