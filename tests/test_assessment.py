@@ -99,9 +99,7 @@ def _assess(claim: str, passage: str) -> AssessmentLabel:
         ),
     ],
 )
-def test_adversarial_assessment_cases(
-    claim: str, passage: str, expected: AssessmentLabel
-) -> None:
+def test_adversarial_assessment_cases(claim: str, passage: str, expected: AssessmentLabel) -> None:
     assert _assess(claim, passage) == expected
 
 
