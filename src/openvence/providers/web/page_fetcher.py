@@ -234,6 +234,7 @@ def _json_ld_candidates(payload: object) -> list[dict[str, object]]:
         candidates.append(current)
     return candidates
 
+
 def _json_ld_names(value: object) -> list[str]:
     values = value if isinstance(value, list) else [value]
     names = [_json_ld_name(item) for item in values]
