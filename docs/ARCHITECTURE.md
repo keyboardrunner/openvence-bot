@@ -18,7 +18,7 @@ flowchart TD
     RENDER --> TGOUT
 ~~~
 
-This slice discovers sources, attempts bounded retrieval of candidate pages, and performs a first-pass deterministic decomposition of submitted text into tentative candidate claims. It does not evaluate evidence or issue truth verdicts. The claim splitter is deliberately conservative and heuristic, not an LLM or a semantic parser. DNS is checked before each request and each redirect, but connection-time DNS is resolved again by httpx; DNS pinning remains a known SSRF-hardening gap.
+This slice discovers sources, retrieves bounded candidate pages, extracts tentative claims and provenance-rich passages, then applies a narrow deterministic first-pass classification to each passage/claim pair: Supports, Contradicts, Context, or Inconclusive. The classifier relies on lexical overlap and explicit negation cues; it is a triage heuristic, not semantic reasoning, source authentication, or a truth verdict. The claim splitter is also conservative and heuristic, not an LLM or a semantic parser. DNS is checked before each request and each redirect, but connection-time DNS is resolved again by httpx; DNS pinning remains a known SSRF-hardening gap.
 
 ## 2. Current source layout
 
@@ -65,7 +65,7 @@ format_report() labels returned records as candidate sources and states that the
 9. Local ranking: BM25 by default or TF-IDF as a lexical relevance heuristic; scores do not represent truth or credibility.
 10. Story grouping: conservative title-similarity clusters for navigation only; never infer independent corroboration from group membership.
 9. Evidence extraction: retain exact relevant excerpts and source locations.
-10. Evaluation: assess relevance, source quality, independence, date, scope, methodology, and conflicts.
+10. First-pass passage assessment: deterministic lexical/polarity heuristic returns Supports, Contradicts, Context, or Inconclusive for each passage/claim pair; source quality, independence, date, scope, methodology, and conflicts remain to be assessed in a later stage.
 11. Synthesis: assess claims separately and abstain when evidence is insufficient.
 12. Quality gate: verify report statements against evidence and citations.
 13. Rendering: produce concise Telegram-safe output with sources and limitations.
@@ -91,7 +91,7 @@ Private:
 - Search results are discovery leads, not evidence assessments.
 - Every displayed URL must come from the provider result set and use HTTP(S).
 - Do not invent titles, excerpts, dates, or sources.
-- Do not assign Supported/False or confidence labels until pages have been retrieved and evidence evaluated.
+- Passage labels are preliminary triage only. Do not assign Supported/False or confidence labels until source quality, independence, date, scope, methodology, and conflicting evidence have been assessed.
 - If the search provider is unavailable, state that no search was performed.
 
 ## 8. Security and cost boundaries
