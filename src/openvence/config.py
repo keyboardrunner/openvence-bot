@@ -19,11 +19,12 @@ class Settings(BaseSettings):
     app_env: str = "development"
     log_level: str = "INFO"
 
-    # Search is optional; the bot remains usable without external credentials.
+    # Search providers are optional; the bot remains usable without credentials.
     tavily_api_key: SecretStr | None = None
     tavily_search_depth: str = "basic"
     tavily_max_results: int = 5
     tavily_monthly_credit_budget: int = 900
+    free_news_api_key: SecretStr | None = None
 
 
 @lru_cache
