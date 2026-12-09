@@ -17,7 +17,7 @@
 | Telegram | aiogram 3.x | Telegram Bot API |
 | Schemas/config | Pydantic v2, pydantic-settings | Validation and settings |
 | Web search | Tavily Search API | Bounded source discovery |
-| HTTP | httpx | Async provider calls |
+| HTTP | httpx | Async provider calls and bounded public-page retrieval |
 | Tests | pytest, pytest-asyncio | Automated tests |
 | Quality | Ruff, mypy | Lint, format, types |
 | Packaging | uv | Dependencies and environments |
@@ -43,7 +43,7 @@ Official references:
 
 The first research slice sends the submitted text to Tavily as one bounded query (first 500 characters). It accepts up to the configured number of results, filters non-HTTP(S) URLs, and renders title, URL, and a short snippet. The entire input is limited to 2,000 characters.
 
-The report must say that these are search leads, not verified evidence. It must not issue Supported/False or any other factual verdict. Search snippets may be incomplete, misleading, stale, or adversarial. The next stages are safe page retrieval, provenance capture, claim extraction, neutral and counter-query planning, evidence evaluation, and citation checks.
+The report must say that these are search leads, not verified evidence. It must not issue Supported/False or any other factual verdict. Search snippets may be incomplete, misleading, stale, or adversarial. The page fetcher retrieves only HTTP(S) pages whose host resolves to globally routable addresses, manually validates every redirect, limits redirects/time/bytes, and accepts only HTML/XHTML/plain text. It extracts text and title without executing scripts. DNS is validated before each request, but httpx performs its own connection-time resolution; DNS pinning remains an explicit security gap. Do not treat this as fully SSRF-proof.\n\nThe next stages are provenance capture, claim extraction, neutral and counter-query planning, evidence evaluation, and citation checks.
 
 ## LLM integration — deferred
 
