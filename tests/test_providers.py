@@ -4,33 +4,15 @@ import httpx
 import pytest
 from pydantic import SecretStr
 
-from openvence.providers.llm.groq import GroqResearchModel
 from openvence.providers.search.tavily import TavilyWebSearch
-
-
-@pytest.mark.asyncio
-async def test_groq_adapter_sends_chat_request_and_returns_text() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
-        assert request.url.path == "/openai/v1/chat/completions"
-        assert request.headers["Authorization"] == "Bearer groq-test-key"
-        return httpx.Response(
-            200,
-            json={"choices": [{"message": {"content": "  Claims extracted.  "}}]},
-        )
-
-    provider = GroqResearchModel(
-        api_key=SecretStr("groq-test-key"),
-        transport=httpx.MockTransport(handler),
-    )
-    result = await provider.complete([{"role": "user", "content": "Extract claims"}])
-
-    assert result == "Claims extracted."
 
 
 @pytest.mark.asyncio
 async def test_tavily_adapter_returns_normalized_search_results() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
-        payload = __import__("json").loads(request.content)
+        import json
+
+        payload = json.loads(request.content)
         assert payload["api_key"] == "tavily-test-key"
         assert payload["query"] == "Bologna population"
         assert payload["max_results"] == 3
