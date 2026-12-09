@@ -25,6 +25,7 @@ Openvence is a Telegram-first fact-checking and open-source research assistant. 
 - Technical Stack: docs/TECH_STACK.md
 - Architecture: docs/ARCHITECTURE.md
 - Research Methodology: docs/RESEARCH_METHODOLOGY.md
+- Passage Assessment Evaluation: docs/ASSESSMENT_EVALUATION.md
 - MVP Plan: docs/MVP_PLAN.md
 - Coding-agent instructions: AGENTS.md
 
