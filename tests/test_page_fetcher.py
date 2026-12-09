@@ -44,7 +44,10 @@ async def test_extracts_text_and_title_and_ignores_scripts() -> None:
         return httpx.Response(
             200,
             headers={"content-type": "text/html; charset=utf-8"},
-            text=(\n                "<html><title>Example headline</title><script>ignore me</script>"\n                "<p>Useful evidence</p></html>"\n            ),
+            text=(
+                "<html><title>Example headline</title>"
+                "<script>ignore me</script><p>Useful evidence</p></html>"
+            )
         )
 
     fetcher = SafePageFetcher(resolver=resolver, transport=httpx.MockTransport(handler))
