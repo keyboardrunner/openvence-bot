@@ -104,3 +104,78 @@ async def test_rejects_non_html_content_type() -> None:
     fetcher = SafePageFetcher(resolver=resolver, transport=httpx.MockTransport(handler))
     with pytest.raises(PageFetchError, match="content type"):
         await fetcher.fetch("https://example.org/file.pdf")
+
+
+@pytest.mark.asyncio
+async def test_extracts_article_metadata_from_json_ld_and_open_graph() -> None:
+    async def resolver(_: str) -> list[str]:
+        return ["93.184.216.34"]
+
+    html = """<html lang="ru">
+      <head>
+        <title>Статья о бюджете</title>
+        <meta property="og:site_name" content="Example News">
+        <meta property="og:description" content="Краткое описание публикации">
+        <link rel="canonical" href="https://example.org/canonical-story">
+        <script type="application/ld+json">
+          {
+            "@context": "https://schema.org",
+            "@type": "NewsArticle",
+            "headline": "Статья о бюджете",
+            "datePublished": "2026-12-10T09:30:00+03:00",
+            "author": [{"@type": "Person", "name": "Иван Иванов"}],
+            "publisher": {"@type": "Organization", "name": "Example News"}
+          }
+        </script>
+      </head>
+      <body><p>Текст публикации.</p></body>
+    </html>"""
+
+    fetcher = SafePageFetcher(
+        resolver=resolver,
+        transport=httpx.MockTransport(
+            lambda _: httpx.Response(
+                200,
+                headers={"content-type": "text/html; charset=utf-8"},
+                text=html,
+            )
+        ),
+    )
+    page = await fetcher.fetch("https://example.org/story")
+
+    assert page.authors == ("Иван Иванов",)
+    assert page.published_at == "2026-12-10T09:30:00+03:00"
+    assert page.publisher == "Example News"
+    assert page.canonical_url == "https://example.org/canonical-story"
+    assert page.language == "ru"
+    assert page.description == "Краткое описание публикации"
+    assert "Текст публикации." in page.text
+
+
+@pytest.mark.asyncio
+async def test_article_metadata_falls_back_to_common_meta_tags() -> None:
+    async def resolver(_: str) -> list[str]:
+        return ["93.184.216.34"]
+
+    html = """<html><head>
+      <meta name="author" content="Jane Doe, John Smith">
+      <meta property="article:published_time" content="2026-12-09">
+      <meta property="og:url" content="https://example.org/story-canonical">
+      <meta property="og:locale" content="en_US">
+    </head><body><p>Article body</p></body></html>"""
+    fetcher = SafePageFetcher(
+        resolver=resolver,
+        transport=httpx.MockTransport(
+            lambda _: httpx.Response(
+                200,
+                headers={"content-type": "text/html"},
+                text=html,
+            )
+        ),
+    )
+    page = await fetcher.fetch("https://example.org/story")
+
+    assert page.authors == ("Jane Doe", "John Smith")
+    assert page.published_at == "2026-12-09"
+    assert page.canonical_url == "https://example.org/story-canonical"
+    assert page.language == "en_US"
