@@ -13,12 +13,56 @@ from openvence.providers.web.page_fetcher import PageDocument
 TOKEN_RE = re.compile(r"[^\W_]+", re.UNICODE)
 STOPWORDS = frozenset(
     {
-        "the", "and", "for", "with", "from", "that", "this", "was", "were",
-        "are", "has", "have", "had", "into", "about", "after", "before",
-        "over", "under", "что", "это", "для", "при", "или", "его", "её",
-        "они", "она", "был", "была", "были", "есть", "так", "все", "всё",
-        "под", "над", "про", "как", "когда", "где", "который", "которая",
-        "которые", "этот", "эта", "эти", "его", "их", "мы", "вы", "они",
+        "the",
+        "and",
+        "for",
+        "with",
+        "from",
+        "that",
+        "this",
+        "was",
+        "were",
+        "are",
+        "has",
+        "have",
+        "had",
+        "into",
+        "about",
+        "after",
+        "before",
+        "over",
+        "under",
+        "что",
+        "это",
+        "для",
+        "при",
+        "или",
+        "его",
+        "её",
+        "они",
+        "она",
+        "был",
+        "была",
+        "были",
+        "есть",
+        "так",
+        "все",
+        "всё",
+        "под",
+        "над",
+        "про",
+        "как",
+        "когда",
+        "где",
+        "который",
+        "которая",
+        "которые",
+        "этот",
+        "эта",
+        "эти",
+        "их",
+        "мы",
+        "вы",
     }
 )
 
@@ -85,9 +129,7 @@ def _bm25(query: list[str], documents: list[list[str]]) -> list[float]:
     lengths = [len(document) for document in documents]
     average_length = sum(lengths) / len(lengths) if lengths else 0.0
     document_frequency = Counter(
-        term for term in set(query)
-        for document in frequencies
-        if document[term] > 0
+        term for term in set(query) for document in frequencies if document[term] > 0
     )
     scores: list[float] = []
     k1 = 1.5
@@ -101,9 +143,7 @@ def _bm25(query: list[str], documents: list[list[str]]) -> list[float]:
                 continue
             df = document_frequency[term]
             inverse_frequency = math.log(1 + (count - df + 0.5) / (df + 0.5))
-            denominator = tf + k1 * (
-                1 - b + b * length / average_length if average_length else 1
-            )
+            denominator = tf + k1 * (1 - b + b * length / average_length if average_length else 1)
             score += inverse_frequency * tf * (k1 + 1) / denominator
         scores.append(score)
     return scores
