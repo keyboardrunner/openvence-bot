@@ -46,7 +46,7 @@ The Telegram prototype has a deliberately limited research path:
 - Input is limited to 2,000 characters; the search query is limited to the first 500 characters.
 - CI checks formatting, lint, typing, and tests. The Telegram smoke test verifies the bot token but does not keep the bot online.
 
-This is not yet a full fact-checker: it does not split text into atomic claims, evaluate evidence, or issue verdicts. Page retrieval uses URL and DNS checks, manual redirect validation, timeouts, content-type allowlisting, and a response byte limit. DNS is checked before each request, but the HTTP client resolves the hostname again while connecting; DNS pinning is not yet implemented, so this is not a complete SSRF guarantee. Those steps must be implemented before the bot describes a claim as supported or false.
+This is not yet a full fact-checker: its claim splitting is heuristic and has not yet been validated against a broad benchmark; it does not evaluate evidence or issue verdicts. Page retrieval uses URL and DNS checks, manual redirect validation, timeouts, content-type allowlisting, and a response byte limit. DNS is checked before each request, but the HTTP client resolves the hostname again while connecting; DNS pinning is not yet implemented, so this is not a complete SSRF guarantee. Those steps must be implemented before the bot describes a claim as supported or false.
 
 ## Current low-cost stack
 
