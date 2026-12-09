@@ -210,8 +210,6 @@ async def test_research_supports_tfidf_ranking_mode() -> None:
     assert report.ranked_sources[0].method == "tfidf"
     assert "TFIDF" in format_report(report)
 
-
-
 @pytest.mark.asyncio
 async def test_research_report_includes_tentative_claims_without_verdict() -> None:
     search = FakeSearch([])
