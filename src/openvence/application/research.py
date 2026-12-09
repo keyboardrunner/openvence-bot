@@ -116,7 +116,8 @@ def format_report(report: ResearchReport) -> str:
     """Render a concise report without claiming evidence evaluation or a verdict."""
     if report.status == "search_unavailable":
         return (
-            "Openvence пока не может выполнить веб-поиск: не настроен ни один поисковый API key.\n\n"
+            "Openvence пока не может выполнить веб-поиск: не настроен ни один "
+            "поисковый API key.\n\n"
             "Текст получен, но никаких выводов о его достоверности не сделано."
         )
     if report.status == "search_failed":
