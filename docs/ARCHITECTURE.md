@@ -45,21 +45,25 @@ ResearchService.check(submitted_text):
 - rejects empty input and input longer than 2,000 characters;
 - uses at most the first 500 characters as one search query;
 - returns a clear unavailable/failed/no-results/sources-found status;
-- filters result links to HTTP(S);\n- optionally retrieves bounded public pages, manually validates redirects, and extracts HTML/plain text;
-- never turns search ranking or snippets into a verdict.
+- filters result links to HTTP(S);\n- optionally retrieves bounded public pages, manually validates redirects, and extracts visible text plus publisher-supplied article metadata;
+- ranks candidate sources locally with BM25 by default (TF-IDF is available);
+- groups strongly similar headlines as tentative event clusters while retaining every article;
+- never treats ranking scores, metadata, or story groups as proof, source credibility, or a verdict.
 
 format_report() labels returned records as candidate sources and states that their content has not been verified.
 
-## 4. Target pipeline (not implemented yet)
+## 4. Target pipeline (partially implemented)
 
 1. Intake: identify the exact selected message or submitted text/URL.
 2. Safety: validate length, URL scheme, DNS, redirect targets, response size, and content type.
-3. Extraction: retrieve accessible text and record provenance/status.
+3. Extraction: retrieve accessible text and record provenance/status; basic JSON-LD/Open Graph/HTML article metadata extraction is implemented.
 4. Claim extraction: split the input into atomic, checkable claims while preserving qualifiers.
 5. Planning: create neutral and counter-hypothesis queries.
 6. Search: retrieve a bounded set of relevant results.
 7. Normalization: canonicalize URLs and group copied/syndicated sources.
 8. Retrieval: fetch public pages through the bounded fetcher; complete DNS pinning is still required before describing the fetch path as fully SSRF-protected; snippets alone are not full-source evidence.
+9. Local ranking: BM25 by default or TF-IDF as a lexical relevance heuristic; scores do not represent truth or credibility.
+10. Story grouping: conservative title-similarity clusters for navigation only; never infer independent corroboration from group membership.
 9. Evidence extraction: retain exact relevant excerpts and source locations.
 10. Evaluation: assess relevance, source quality, independence, date, scope, methodology, and conflicts.
 11. Synthesis: assess claims separately and abstain when evidence is insufficient.
