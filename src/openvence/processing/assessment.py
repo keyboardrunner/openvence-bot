@@ -96,6 +96,9 @@ def assess_passages(
                 best_sentence = sentence
                 best_coverage = coverage
 
+        claim_numbers = set(_NUMBER_RE.findall(claim.text))
+        passage_numbers = set(_NUMBER_RE.findall(best_sentence))
+        missing_numeric_detail = bool(claim_numbers) and not passage_numbers
         reason = _critical_mismatch(claim.text, best_sentence)
         if reason is None and _NON_LITERAL_NEGATION.search(claim.text + " " + best_sentence):
             reason = (
@@ -110,6 +113,11 @@ def assess_passages(
         if reason is not None:
             label = AssessmentLabel.INCONCLUSIVE
             rationale = reason
+        elif missing_numeric_detail and best_coverage >= _CONTEXT_COVERAGE:
+            label = AssessmentLabel.CONTEXT
+            rationale = (
+                "Фрагмент связан с тезисом, но не содержит указанного в нём числового значения."
+            )
         elif best_coverage >= _DIRECT_COVERAGE:
             claim_negation = _negated_shared_terms(claim.text, claim_terms)
             passage_negation = _negated_shared_terms(best_sentence, claim_terms)
@@ -150,10 +158,10 @@ def assess_passages(
 def _critical_mismatch(claim: str, sentence: str) -> str | None:
     claim_numbers = set(_NUMBER_RE.findall(claim))
     passage_numbers = set(_NUMBER_RE.findall(sentence))
-    if claim_numbers != passage_numbers and (claim_numbers or passage_numbers):
+    if claim_numbers and passage_numbers and claim_numbers != passage_numbers:
         return (
-            "Числа или числовые значения в тезисе и фрагменте различаются "
-            "либо представлены не полностью; автоматическая оценка воздерживается."
+            "Числовые значения в тезисе и фрагменте различаются; автоматическая оценка "
+            "воздерживается, чтобы не принять другое число за подтверждение."
         )
 
     claim_names = _proper_names(claim)
@@ -180,8 +188,22 @@ def _proper_names(value: str) -> set[str]:
 
 def _negated_shared_terms(value: str, shared_terms: set[str]) -> set[str]:
     tokens = [token.casefold() for token in _TOKEN_RE.findall(value)]
+    normalized_shared = {_normalize_polarity_token(term) for term in shared_terms}
     return {
-        tokens[index + 1]
+        _normalize_polarity_token(tokens[index + 1])
         for index, token in enumerate(tokens[:-1])
-        if token in _NEGATORS and tokens[index + 1] in shared_terms
+        if token in _NEGATORS
+        and _normalize_polarity_token(tokens[index + 1]) in normalized_shared
     }
+
+
+def _normalize_polarity_token(value: str) -> str:
+    """Apply a tiny English suffix normalization for direct negation matching."""
+    token = value.casefold()
+    for suffix in ("ing", "ed", "es", "s"):
+        if token.endswith(suffix) and len(token) > len(suffix) + 3:
+            token = token[: -len(suffix)]
+            break
+    if token.endswith("e") and len(token) > 4:
+        token = token[:-1]
+    return token
