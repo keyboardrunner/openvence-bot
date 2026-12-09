@@ -2,7 +2,7 @@
 
 **OPEN THE EVIDENCE.**
 
-Openvence is a Telegram-first fact-checking and open-source research assistant. It accepts claims, selected chat messages, and public links; investigates them using public sources; and returns a traceable assessment with context, caveats, and citations.
+Openvence is a Telegram-first fact-checking and open-source research assistant. It accepts claims and explicitly selected chat messages, searches public sources, and is being built to return traceable assessments with context, caveats, and citations.
 
 > Claims are easy. Evidence matters.
 
@@ -16,8 +16,8 @@ Openvence is a Telegram-first fact-checking and open-source research assistant. 
 
 ## Primary use cases
 1. In a Telegram group, a user replies to a message and invokes the bot to check that exact message.
-2. In a private chat, a user sends text or a public URL for fact-checking and context.
-3. Later: video/audio transcription, key-frame analysis, and source tracing.
+2. In a private chat, a user sends text for research.
+3. Later: public URL extraction, claim-by-claim evidence evaluation, and media forensics.
 
 ## Documentation
 - Product Brief: docs/PRODUCT_BRIEF.md
@@ -30,31 +30,31 @@ Openvence is a Telegram-first fact-checking and open-source research assistant. 
 
 ## Current implementation status
 
-The first Telegram prototype is in place:
-- /start and /help command handlers.
-- Private messages are acknowledged.
-- In groups, /check only accepts a reply to a specific message.
-- Automated CI checks formatting, lint, typing, and tests.
-- A manual Telegram smoke test verifies the bot token and Telegram API connection.
+The Telegram prototype now has a first, deliberately limited research path:
+- /start and /help explain the current capability.
+- Private text and explicit group replies are sent to the same application service.
+- When TAVILY_API_KEY is configured, the bot searches the submitted text and returns a bounded list of source candidates.
+- When Tavily is not configured or unavailable, the bot reports that honestly.
+- Search results are explicitly labelled as leads, not verified evidence. No truth verdict is generated.
+- Input is limited to 2,000 characters; the search query is limited to the first 500 characters.
+- CI checks formatting, lint, typing, and tests. The Telegram smoke test verifies the bot token but does not keep the bot online.
 
-The fact-checking and web-research pipeline is not connected yet. The smoke test does **not** keep the bot online; it only makes a short API request. A persistent deployment will be added separately.
+This is not yet a full fact-checker: it does not fetch or inspect source pages, split text into atomic claims, evaluate evidence, or issue verdicts. Those steps must be implemented before the bot describes a claim as supported or false.
 
-## Planned low-cost research stack
+## Current low-cost stack
 
-- **LLM:** Groq API, initially model qwen/qwen3.8-27b. The application will use Groq's API endpoint; it will not call OpenAI services.
-- **Web search:** Tavily Search API free tier, with a hard monthly usage budget.
-- **HTTP:** httpx for provider calls and carefully validated public-page retrieval.
-- **Storage:** no database in the first research prototype; persistence is a later milestone.
+- **Telegram:** aiogram 3.x.
+- **Web search:** Tavily Search API, optional and bounded.
+- **HTTP:** httpx.
+- **Schemas/config:** Pydantic v2 and pydantic-settings.
+- **LLM:** deliberately deferred. No Gemini, Groq, OpenAI, or other model credentials are required now.
+- **Storage:** no database in the current vertical slice.
 
-Both providers sit behind internal interfaces so either can be replaced without changing the research pipeline. Free tiers have rate/usage limits and can change. Openvence must stop cleanly when a limit is reached; it must never silently switch to a paid provider or upgrade an account.
-
-See docs/TECH_STACK.md for provider choices, limits, and safety requirements.
+Tavily search results are discovery leads, not a fact-checking engine. The current prototype never treats snippets as proof. Free-tier limits can change; stop when the configured allowance is exhausted. No paid fallback, auto-upgrade, or pay-as-you-go is allowed.
 
 ## Cost and secret policy
 
-The MVP must be usable without OpenAI API credentials. Do not add OPENAI_API_KEY or any OpenAI billing dependency.
-
-Use GitHub Actions Secrets for hosted workflows and environment variables for local development. Never commit real tokens or API keys. Provider keys are optional until the research integration is enabled.
+The current prototype needs only TELEGRAM_BOT_TOKEN to run. Add TAVILY_API_KEY as a GitHub Actions/repository deployment secret to enable search. Never commit real tokens or API keys. No LLM API key or OpenAI billing dependency is required.
 
 ## Run checks from GitHub on a phone
 
@@ -88,10 +88,11 @@ Requirements: Python 3.12+ and uv.
    uv sync --extra dev
    ~~~
 
-2. Create a local .env file (it is ignored by Git) and add your BotFather token:
+2. Create a local .env file (it is ignored by Git) and add your BotFather token. Add TAVILY_API_KEY if web search is enabled:
 
    ~~~dotenv
    TELEGRAM_BOT_TOKEN=your_telegram_bot_token
+   TAVILY_API_KEY=your_tavily_api_key
    APP_ENV=development
    LOG_LEVEL=INFO
    ~~~
@@ -109,8 +110,6 @@ Run the test suite:
 ~~~bash
 uv run pytest
 ~~~
-
-This first vertical slice intentionally does not call an LLM or use a database. Private text is acknowledged, and group checks require an explicit reply with /check. The bot does not monitor ordinary group messages.
 
 ## License
 Not decided. Do not add a license without the maintainer's approval.
