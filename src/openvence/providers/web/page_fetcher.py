@@ -212,17 +212,23 @@ def _json_ld_metadata(blocks: list[str]) -> StructuredArticleMetadata:
 
 
 def _json_ld_candidates(payload: object) -> list[dict[str, object]]:
-    if isinstance(payload, list):
-        return [item for value in payload for item in _json_ld_candidates(value)]
-    if not isinstance(payload, dict):
-        return []
+    """Walk JSON-LD graphs iteratively with a hard node cap."""
+    pending = [payload]
     candidates: list[dict[str, object]] = []
-    graph = payload.get("@graph")
-    if isinstance(graph, list):
-        candidates.extend(_json_ld_candidates(graph))
-    candidates.append(payload)
+    visited = 0
+    while pending and visited < 1000:
+        current = pending.pop()
+        visited += 1
+        if isinstance(current, list):
+            pending.extend(reversed(current[:1000]))
+            continue
+        if not isinstance(current, dict):
+            continue
+        graph = current.get("@graph")
+        if isinstance(graph, list):
+            pending.extend(reversed(graph[:1000]))
+        candidates.append(current)
     return candidates
-
 
 def _json_ld_names(value: object) -> list[str]:
     values = value if isinstance(value, list) else [value]
