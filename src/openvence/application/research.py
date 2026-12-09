@@ -65,9 +65,10 @@ class ResearchService:
             raise ValueError("submitted text must not be empty")
         if len(text) > MAX_INPUT_CHARS:
             raise ValueError(f"submitted text must be at most {MAX_INPUT_CHARS} characters")
-        if all(provider is None for provider in (
-            self._search, self._secondary_search, self._tertiary_search
-        )):
+        if all(
+            provider is None
+            for provider in (self._search, self._secondary_search, self._tertiary_search)
+        ):
             return ResearchReport(submitted_text=text, status="search_unavailable")
 
         query = text[:MAX_QUERY_CHARS]
