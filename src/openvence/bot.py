@@ -5,15 +5,18 @@ import logging
 
 from aiogram import Bot, Dispatcher
 
+from openvence.application.research import ResearchService
 from openvence.config import get_settings
-from openvence.handlers import commands, intake
+from openvence.handlers import commands
+from openvence.handlers.intake import create_intake_router
+from openvence.providers.search.tavily import TavilyWebSearch
 
 
-def create_dispatcher() -> Dispatcher:
+def create_dispatcher(research_service: ResearchService | None = None) -> Dispatcher:
     """Create and configure the Telegram dispatcher."""
     dispatcher = Dispatcher()
     dispatcher.include_router(commands.router)
-    dispatcher.include_router(intake.router)
+    dispatcher.include_router(create_intake_router(research_service or ResearchService(None)))
     return dispatcher
 
 
@@ -24,8 +27,18 @@ async def main() -> None:
         level=settings.log_level.upper(),
         format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
     )
+    search = (
+        TavilyWebSearch(api_key=settings.tavily_api_key)
+        if settings.tavily_api_key is not None
+        else None
+    )
+    research_service = ResearchService(
+        search=search,
+        max_results=settings.tavily_max_results,
+        search_depth=settings.tavily_search_depth,
+    )
     bot = Bot(token=settings.telegram_bot_token.get_secret_value())
-    dispatcher = create_dispatcher()
+    dispatcher = create_dispatcher(research_service)
     try:
         await dispatcher.start_polling(bot)
     finally:
