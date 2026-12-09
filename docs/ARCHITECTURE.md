@@ -13,12 +13,12 @@ flowchart TD
     APP -->|No key| OFF[Search unavailable response]
     APP -->|Tavily configured| SEARCH[Tavily Search]
     SEARCH --> FILTER[Keep HTTP(S) source URLs]
-    FILTER --> RENDER[Search-leads report]
+    FILTER --> FETCH[Validate URL + DNS; bounded page fetch]\n    FETCH --> EXTRACT[Extract title and text]\n    EXTRACT --> RENDER[Search leads + retrieved page text]
     OFF --> TGOUT[Telegram response]
     RENDER --> TGOUT
 ~~~
 
-This slice discovers sources only. It does not fetch pages, extract atomic claims, evaluate evidence, or issue truth verdicts.
+This slice discovers sources and attempts bounded retrieval of candidate pages. It does not extract atomic claims, evaluate evidence, or issue truth verdicts. DNS is checked before each request and each redirect, but connection-time DNS is resolved again by httpx; DNS pinning remains a known SSRF-hardening gap.
 
 ## 2. Current source layout
 
@@ -45,7 +45,7 @@ ResearchService.check(submitted_text):
 - rejects empty input and input longer than 2,000 characters;
 - uses at most the first 500 characters as one search query;
 - returns a clear unavailable/failed/no-results/sources-found status;
-- filters result links to HTTP(S);
+- filters result links to HTTP(S);\n- optionally retrieves bounded public pages, manually validates redirects, and extracts HTML/plain text;
 - never turns search ranking or snippets into a verdict.
 
 format_report() labels returned records as candidate sources and states that their content has not been verified.
@@ -59,7 +59,7 @@ format_report() labels returned records as candidate sources and states that the
 5. Planning: create neutral and counter-hypothesis queries.
 6. Search: retrieve a bounded set of relevant results.
 7. Normalization: canonicalize URLs and group copied/syndicated sources.
-8. Retrieval: fetch public pages only through an SSRF-protected application fetcher; snippets alone are not full-source evidence.
+8. Retrieval: fetch public pages through the bounded fetcher; complete DNS pinning is still required before describing the fetch path as fully SSRF-protected; snippets alone are not full-source evidence.
 9. Evidence extraction: retain exact relevant excerpts and source locations.
 10. Evaluation: assess relevance, source quality, independence, date, scope, methodology, and conflicts.
 11. Synthesis: assess claims separately and abstain when evidence is insufficient.
