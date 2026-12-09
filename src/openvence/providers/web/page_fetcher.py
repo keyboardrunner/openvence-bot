@@ -117,23 +117,16 @@ class _TextExtractor(HTMLParser):
         """Resolve metadata from JSON-LD and common Open Graph/article tags."""
         structured = _json_ld_metadata(self.json_ld_blocks)
         authors = structured.get("authors") or _meta_authors(self.meta)
-        published_at = (
-            _string_value(structured.get("published_at"))
-            or _first_meta(self.meta, "article:published_time", "datepublished", "date")
+        published_at = _string_value(structured.get("published_at")) or _first_meta(
+            self.meta, "article:published_time", "datepublished", "date"
         )
-        publisher = (
-            _string_value(structured.get("publisher"))
-            or _first_meta(self.meta, "og:site_name", "application-name")
+        publisher = _string_value(structured.get("publisher")) or _first_meta(
+            self.meta, "og:site_name", "application-name"
         )
-        description = (
-            _string_value(structured.get("description"))
-            or _first_meta(self.meta, "og:description", "description", "twitter:description")
+        description = _string_value(structured.get("description")) or _first_meta(
+            self.meta, "og:description", "description", "twitter:description"
         )
-        canonical_candidate = (
-            self.canonical_href
-            or _first_meta(self.meta, "og:url")
-            or base_url
-        )
+        canonical_candidate = self.canonical_href or _first_meta(self.meta, "og:url") or base_url
         canonical_url = _safe_absolute_http_url(urljoin(base_url, canonical_candidate))
         return {
             "authors": tuple(authors[:5]),
