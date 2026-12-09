@@ -143,7 +143,7 @@ class SafePageFetcher:
                 host, _ = _validate_url(current_url)
                 try:
                     await asyncio.wait_for(self._resolver(host), timeout=5.0)
-                except (OSError, asyncio.TimeoutError) as exc:
+                except (OSError, TimeoutError) as exc:
                     raise PageFetchError("DNS resolution failed or timed out") from exc
                 try:
                     async with client.stream("GET", current_url) as response:
