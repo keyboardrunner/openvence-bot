@@ -10,6 +10,7 @@ from openvence.config import get_settings
 from openvence.handlers import commands
 from openvence.handlers.intake import create_intake_router
 from openvence.providers.search.freenewsapi import FreeNewsApiSearch
+from openvence.providers.search.google_news import GoogleNewsSearch
 from openvence.providers.search.tavily import TavilyWebSearch
 from openvence.providers.web.page_fetcher import SafePageFetcher
 
@@ -39,9 +40,18 @@ async def main() -> None:
         if settings.free_news_api_key is not None
         else None
     )
+    google_news_search = (
+        GoogleNewsSearch(
+            language=settings.google_news_language,
+            country=settings.google_news_country,
+        )
+        if settings.google_news_enabled
+        else None
+    )
     research_service = ResearchService(
         search=search,
         secondary_search=secondary_search,
+        tertiary_search=google_news_search,
         max_results=settings.tavily_max_results,
         search_depth=settings.tavily_search_depth,
         page_fetcher=SafePageFetcher(),
