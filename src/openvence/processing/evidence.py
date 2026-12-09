@@ -10,8 +10,7 @@ import re
 from dataclasses import dataclass
 
 from openvence.processing.claims import Claim
-from openvence.processing.ranking import tokenize
-from openvence.processing.ranking import RankedSource
+from openvence.processing.ranking import RankedSource, tokenize
 from openvence.providers.web.page_fetcher import PageDocument
 
 MAX_PASSAGES_PER_CLAIM = 3
