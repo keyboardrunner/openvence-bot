@@ -509,9 +509,7 @@ def format_report(report: ResearchReport) -> str:
             if classification.signals:
                 lines.append("Сигналы: " + ", ".join(classification.signals))
             source_fits = [
-                fit
-                for fit in report.claim_source_fits
-                if fit.source_url == page.final_url
+                fit for fit in report.claim_source_fits if fit.source_url == page.final_url
             ]
             if source_fits:
                 role_labels = {
