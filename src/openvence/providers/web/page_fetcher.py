@@ -72,6 +72,7 @@ class _TextExtractor(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.parts: list[str] = []
+        self.primary_parts: list[str] = []
         self.title_parts: list[str] = []
         self.in_title = False
         self.skip_depth = 0
@@ -191,6 +192,11 @@ class _TextExtractor(HTMLParser):
             self.title_parts.append(data)
         if not self.skip_depth and not any(blocked for _, blocked in self._element_stack):
             self.parts.append(data)
+            if any(
+                tag in {"article", "main"} and not blocked
+                for tag, blocked in self._element_stack
+            ):
+                self.primary_parts.append(data)
 
     def article_metadata(self, base_url: str) -> ArticleMetadata:
         """Resolve metadata from JSON-LD and common Open Graph/article tags."""
@@ -447,7 +453,11 @@ class SafePageFetcher:
                             parser = _TextExtractor()
                             parser.feed(decoded)
                             title = " ".join(" ".join(parser.title_parts).split())[:300]
-                            text = " ".join(" ".join(parser.parts).split())
+                            primary_text = " ".join(" ".join(parser.primary_parts).split())
+                            fallback_text = " ".join(" ".join(parser.parts).split())
+                            # Prefer semantic article/main regions when substantial text exists.
+                            # Some pages use these tags only for shells, so retain the fallback.
+                            text = primary_text if len(primary_text) >= 200 else fallback_text
                             metadata = parser.article_metadata(str(response.url))
                         return PageDocument(
                             requested_url=requested_url,
