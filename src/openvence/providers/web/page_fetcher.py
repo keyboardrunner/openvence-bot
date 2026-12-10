@@ -97,8 +97,10 @@ class _TextExtractor(HTMLParser):
             "site-footer",
         }
         class_tokens = set(
-            (attributes.get("class", "") + " " + attributes.get("id", "")).casefold()
-            .replace("_", "-").split()
+            (attributes.get("class", "") + " " + attributes.get("id", ""))
+            .casefold()
+            .replace("_", "-")
+            .split()
         )
         blocked = (
             tag in {"nav", "header", "footer", "aside", "form"}
@@ -106,8 +108,20 @@ class _TextExtractor(HTMLParser):
             or bool(class_tokens & chrome_tokens)
         )
         void_tags = {
-            "area", "base", "br", "col", "embed", "hr", "img", "input",
-            "link", "meta", "param", "source", "track", "wbr",
+            "area",
+            "base",
+            "br",
+            "col",
+            "embed",
+            "hr",
+            "img",
+            "input",
+            "link",
+            "meta",
+            "param",
+            "source",
+            "track",
+            "wbr",
         }
         if tag not in void_tags:
             self._element_stack.append((tag, blocked))
