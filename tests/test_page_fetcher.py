@@ -25,8 +25,6 @@ from openvence.providers.web.page_fetcher import (
         "http://example.org:99999/",
     ],
 )
-
-
 def test_rejects_unsafe_urls(url: str) -> None:
     with pytest.raises(UnsafeURL):
         _validate_url(url)
@@ -37,8 +35,6 @@ def test_accepts_public_https_url() -> None:
 
 
 @pytest.mark.asyncio
-
-
 async def test_extracts_text_and_title_and_ignores_scripts() -> None:
     async def resolver(host: str) -> list[str]:
         assert host == "example.org"
