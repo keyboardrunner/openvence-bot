@@ -71,7 +71,7 @@ Tavily and FreeNewsAPI are discovery sources, not fact-checking engines. Their s
 
 ## Cost and secret policy
 
-The current prototype needs only TELEGRAM_BOT_TOKEN to run. Add TAVILY_API_KEY and/or FREE_NEWS_API_KEY as GitHub Actions/repository deployment secrets to enable the respective search providers. Never commit real tokens or API keys. No LLM API key or OpenAI billing dependency is required.
+The current prototype needs only TELEGRAM_BOT_TOKEN to run. Add TAVILY_API_KEY and/or FREE_NEWS_API_KEY to enable search providers, and optionally POLZA_API_KEY to enable future AI-assisted research stages. Never commit real tokens or API keys. Polza is optional; no OpenAI API key or billing dependency is used.
 
 ## Optional Polza.ai provider
 
