@@ -12,7 +12,6 @@ from openvence.processing.clustering import StoryGroup, group_related_stories
 from openvence.processing.evidence import CandidatePassage, extract_candidate_passages
 from openvence.processing.query_planner import plan_claim_searches
 from openvence.processing.ranking import RankedSource, rank_sources
-from openvence.providers.llm.claim_analyzer import ClaimAnalysisError
 from openvence.providers.search.freenewsapi import FreeNewsAPIError
 from openvence.providers.search.google_news import GoogleNewsError
 from openvence.providers.search.publisher_rss import PublisherRSSError
@@ -168,7 +167,13 @@ class ResearchService:
             if provider is not None
         )
         if not providers and direct_page is None:
-            return ResearchReport(submitted_text=text, status="search_unavailable", claims=claims)
+            return ResearchReport(
+                submitted_text=text,
+                status="search_unavailable",
+                claims=claims,
+                ai_claim_analysis_used=ai_claim_analysis_used,
+                ai_claim_analysis_fallback=ai_claim_analysis_fallback,
+            )
 
         plans = plan_claim_searches(claims)
         query_jobs: list[tuple[str, str, str]] = []
