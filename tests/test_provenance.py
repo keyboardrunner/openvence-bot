@@ -7,10 +7,8 @@ from openvence.processing.provenance import (
 from openvence.providers.search.tavily import SearchResult
 from openvence.providers.web.page_fetcher import ArticleCitation, PageDocument
 
-
 def _source(url: str, publisher: str | None = None) -> SearchResult:
     return SearchResult(title="Story", url=url, content="Search snippet", publisher=publisher)
-
 
 def _page(
     url: str,
@@ -32,7 +30,6 @@ def _page(
         citations=citations,
     )
 
-
 def test_normalizes_tracking_parameters_and_fragments_but_keeps_meaningful_query() -> None:
     assert normalize_source_url("https://www.example.org/story/?utm_source=x&ref=home#top") == (
         "example.org/story?ref=home"
@@ -40,7 +37,6 @@ def test_normalizes_tracking_parameters_and_fragments_but_keeps_meaningful_query
     assert normalize_source_url("https://example.org/video?id=42&utm_campaign=x") == (
         "example.org/video?id=42"
     )
-
 
 def test_detects_same_canonical_url_across_different_domains() -> None:
     left = "https://publisher-a.example/story"
@@ -56,7 +52,6 @@ def test_detects_same_canonical_url_across_different_domains() -> None:
     assert len(report.links) == 1
     assert report.links[0].relation == "same_url_or_canonical"
     assert report.unlinked_source_urls == ()
-
 
 def test_detects_near_duplicate_article_but_does_not_infer_direction() -> None:
     article = " ".join(
@@ -75,7 +70,6 @@ def test_detects_near_duplicate_article_but_does_not_infer_direction() -> None:
     assert report.links[0].relation == "near_duplicate_content"
     assert "возможна перепечатка" in report.links[0].explanation
 
-
 def test_same_publisher_is_weak_signal_not_syndication() -> None:
     report = analyze_source_provenance(
         [
@@ -88,7 +82,6 @@ def test_same_publisher_is_weak_signal_not_syndication() -> None:
     assert report.links[0].relation == "same_publisher"
     assert "не доказывает перепечатку" in report.links[0].explanation
 
-
 def test_different_domains_without_evidence_remain_unknown() -> None:
     report = analyze_source_provenance(
         [_source("https://one.example/a"), _source("https://two.example/b")],
@@ -97,7 +90,6 @@ def test_different_domains_without_evidence_remain_unknown() -> None:
 
     assert report.links == ()
     assert len(report.unlinked_source_urls) == 2
-
 
 def test_duplicate_normalized_source_urls_are_counted_once() -> None:
     report = analyze_source_provenance(
@@ -130,7 +122,6 @@ def test_detects_shared_cited_url_without_claiming_primary_source() -> None:
 
     assert report.links[0].relation == "shared_cited_url"
     assert "не доказательство его первичности" in report.links[0].explanation
-
 
 def test_detects_article_linking_to_another_retrieved_page() -> None:
     article = "https://publisher.example/story"
