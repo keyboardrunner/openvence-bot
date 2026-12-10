@@ -137,13 +137,17 @@ def _build_records(
     pages: tuple[PageDocument, ...] | list[PageDocument],
 ) -> list[_SourceRecord]:
     page_aliases: list[tuple[frozenset[str], PageDocument]] = []
-    for page in pages:
-        aliases = frozenset(
+    for page_document in pages:
+        page_keys = frozenset(
             key
-            for value in (page.requested_url, page.final_url, page.canonical_url or "")
+            for value in (
+                page_document.requested_url,
+                page_document.final_url,
+                page_document.canonical_url or "",
+            )
             if (key := normalize_source_url(value)) is not None
         )
-        page_aliases.append((aliases, page))
+        page_aliases.append((page_keys, page_document))
 
     records: list[_SourceRecord] = []
     seen: set[str] = set()
@@ -152,17 +156,28 @@ def _build_records(
         if key is None or key in seen:
             continue
         seen.add(key)
-        page = next((candidate for aliases, candidate in page_aliases if key in aliases), None)
-        aliases = {key}
-        if page is not None:
-            aliases.update(
+        matched_page = next(
+            (candidate for page_keys, candidate in page_aliases if key in page_keys),
+            None,
+        )
+        source_aliases = {key}
+        if matched_page is not None:
+            source_aliases.update(
                 normalized
-                for value in (page.requested_url, page.final_url, page.canonical_url or "")
+                for value in (
+                    matched_page.requested_url,
+                    matched_page.final_url,
+                    matched_page.canonical_url or "",
+                )
                 if (normalized := normalize_source_url(value)) is not None
             )
-        publisher = page.publisher if page and page.publisher else source.publisher
+        publisher = (
+            matched_page.publisher
+            if matched_page and matched_page.publisher
+            else source.publisher
+        )
         publisher_key = _normalize_publisher(publisher)
-        text = page.text if page else ""
+        text = matched_page.text if matched_page else ""
         tokens = _WORDS.findall(text.casefold())
         shingles = frozenset(
             tuple(tokens[offset : offset + SHINGLE_SIZE])
@@ -171,7 +186,7 @@ def _build_records(
         records.append(
             _SourceRecord(
                 url=source.url,
-                aliases=frozenset(aliases),
+                aliases=frozenset(source_aliases),
                 publisher_key=publisher_key,
                 text=text,
                 shingles=shingles,
