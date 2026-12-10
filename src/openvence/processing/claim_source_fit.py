@@ -98,7 +98,8 @@ def assess_claim_source_fit(
                 role = "research_evidence_candidate"
                 explanation = (
                     "Есть тематически подходящий исследовательский материал, "
-                    "но причинность требует оценки дизайна, методологии и альтернативных объяснений."
+                    "но причинность требует оценки дизайна, методологии "
+                    "и альтернативных объяснений."
                 )
             elif category in _PRIMARY_TYPES and coverage >= 0.62 and numeric_match:
                 role = "potential_primary_record"
