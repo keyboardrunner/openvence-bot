@@ -12,6 +12,7 @@ from openvence.processing.clustering import StoryGroup, group_related_stories
 from openvence.processing.evidence import CandidatePassage, extract_candidate_passages
 from openvence.processing.query_planner import plan_claim_searches
 from openvence.processing.ranking import RankedSource, rank_sources
+from openvence.providers.llm.claim_analyzer import ClaimAnalysisError
 from openvence.providers.search.freenewsapi import FreeNewsAPIError
 from openvence.providers.search.google_news import GoogleNewsError
 from openvence.providers.search.publisher_rss import PublisherRSSError
@@ -27,6 +28,13 @@ class PageFetcher(Protocol):
 
     async def fetch(self, url: str) -> PageDocument:
         """Fetch one public page and return extracted text plus provenance."""
+
+
+class ClaimAnalyzer(Protocol):
+    """Optional AI-assisted claim extraction contract."""
+
+    async def analyze(self, source_text: str) -> tuple[Claim, ...]:
+        """Return source-grounded candidate claims."""
 
 
 class WebSearch(Protocol):
@@ -68,6 +76,8 @@ class ResearchReport:
     pages_failed: int = 0
     query_was_truncated: bool = False
     input_url: str | None = None
+    ai_claim_analysis_used: bool = False
+    ai_claim_analysis_fallback: bool = False
 
 
 class ResearchService:
@@ -83,6 +93,7 @@ class ResearchService:
         tertiary_search: WebSearch | None = None,
         quaternary_search: WebSearch | None = None,
         ranking_method: str = "bm25",
+        claim_analyzer: ClaimAnalyzer | None = None,
     ) -> None:
         if ranking_method not in {"bm25", "tfidf"}:
             raise ValueError("ranking_method must be 'bm25' or 'tfidf'")
@@ -94,6 +105,7 @@ class ResearchService:
         self._search_depth = search_depth
         self._page_fetcher = page_fetcher
         self._ranking_method = ranking_method
+        self._claim_analyzer = claim_analyzer
 
     async def check(self, submitted_text: str) -> ResearchReport:
         """Search a statement, fetch bounded pages, then enrich and rank candidates."""
@@ -131,6 +143,20 @@ class ResearchService:
                 )
 
         claims = extract_claims(analysis_text)
+        ai_claim_analysis_used = False
+        ai_claim_analysis_fallback = False
+        if self._claim_analyzer is not None:
+            try:
+                ai_claims = await self._claim_analyzer.analyze(analysis_text)
+                if ai_claims:
+                    claims = ai_claims
+                    ai_claim_analysis_used = True
+                else:
+                    ai_claim_analysis_fallback = True
+            except Exception:
+                # Search and deterministic extraction continue if the optional
+                # model provider is unavailable or returns an invalid response.
+                ai_claim_analysis_fallback = True
         providers = tuple(
             provider
             for provider in (
@@ -208,6 +234,8 @@ class ResearchService:
                 search_traces=tuple(traces),
                 query_was_truncated=len(analysis_text) > MAX_QUERY_CHARS,
                 input_url=input_url,
+                ai_claim_analysis_used=ai_claim_analysis_used,
+                ai_claim_analysis_fallback=ai_claim_analysis_fallback,
             )
 
         pages: list[PageDocument] = [direct_page] if direct_page is not None else []
@@ -245,6 +273,8 @@ class ResearchService:
             pages_failed=pages_failed,
             query_was_truncated=len(analysis_text) > MAX_QUERY_CHARS,
             input_url=input_url,
+            ai_claim_analysis_used=ai_claim_analysis_used,
+            ai_claim_analysis_fallback=ai_claim_analysis_fallback,
         )
 
 
