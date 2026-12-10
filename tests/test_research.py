@@ -3,6 +3,8 @@
 import pytest
 
 from openvence.application.research import ResearchService, format_report
+from openvence.processing.evidence import CandidatePassage
+from openvence.processing.semantic_assessment import SemanticLabel, SemanticPassageAssessment
 from openvence.providers.search.tavily import SearchResult
 from openvence.providers.web.page_fetcher import ArticleCitation, PageDocument, PageFetchError
 
@@ -535,12 +537,9 @@ class FakeSemanticAssessor:
         self.error = error
         self.calls: list[tuple[str, object]] = []
 
-    async def assess(self, claim_text, passage):
-        from openvence.processing.semantic_assessment import (
-            SemanticLabel,
-            SemanticPassageAssessment,
-        )
-
+    async def assess(
+        self, claim_text: str, passage: CandidatePassage
+    ) -> SemanticPassageAssessment:
         self.calls.append((claim_text, passage))
         if self.error is not None:
             raise self.error
