@@ -135,7 +135,14 @@ class PublisherRSSSearch:
                     try:
                         body = await _safe_get(client, feed.url)
                         results.extend(_parse_feed(body, feed))
-                    except (httpx.HTTPError, OSError, TimeoutError, ValueError, RuntimeError):
+                    except (
+                        httpx.HTTPError,
+                        OSError,
+                        TimeoutError,
+                        ValueError,
+                        RuntimeError,
+                        ElementTree.ParseError,
+                    ):
                         failures += 1
 
             if failures == len(self._feeds) or not results and failures:
