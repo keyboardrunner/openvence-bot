@@ -348,9 +348,7 @@ async def test_standalone_public_url_is_fetched_and_its_text_is_analyzed() -> No
 @pytest.mark.asyncio
 async def test_standalone_url_reports_fetch_failure_without_searching() -> None:
     fetcher = FakePageFetcher(error=PageFetchError("blocked"))
-    report = await ResearchService(None, page_fetcher=fetcher).check(
-        "https://example.org/private"
-    )
+    report = await ResearchService(None, page_fetcher=fetcher).check("https://example.org/private")
 
     assert report.status == "url_fetch_failed"
     assert report.pages_failed == 1
