@@ -106,13 +106,13 @@ def summarize_claim_evidence(
                 quote = chosen[3]
                 rationale = chosen[4]
             title = next((entry[0] for entry in entries if entry[0]), "")
-            publisher = next((entry[1] for entry in entries if entry[1]), "") or None
+            publisher_value = next((entry[1] for entry in entries if entry[1]), "") or None
             signals.append(
                 EvidenceSignal(
                     claim_text=claim.text,
                     source_url=url,
                     source_title=title,
-                    publisher=publisher,
+                    publisher=publisher_value,
                     label=label,
                     quote=quote,
                     rationale=rationale,
