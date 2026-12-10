@@ -38,23 +38,43 @@ The report includes accuracy, macro precision/recall/F1, per-label metrics, a co
 
 Metrics from this initial sample are descriptive diagnostics only. Do not use them to claim production accuracy or to calibrate a public confidence score. Expand the corpus and independently review annotations before changing thresholds or using passage labels in user-facing verdicts.
 
-## Initial baseline (heuristic v2)
+## Expanded corpus baseline (heuristic v2)
 
-The first CI evaluation run on the seven-case corpus produced:
+The corpus now contains **39 manually annotated claim–passage pairs**:
+
+| Dimension | Cases |
+| --- | ---: |
+| English | 22 |
+| Russian | 17 |
+| Supports | 18 |
+| Contradicts | 9 |
+| Context | 7 |
+| Inconclusive | 5 |
+
+The examples currently come from WHO, the United Nations, and NASA. The corpus is larger, but still narrow in publisher diversity and topic coverage.
+
+The first CI run on all 39 cases produced:
 
 | Metric | Result |
 | --- | ---: |
-| Correct passage labels | 6 / 7 |
-| Accuracy | 0.857 |
-| Macro precision | 0.875 |
-| Macro recall | 0.917 |
-| Macro F1 | 0.867 |
-| English subset | 5 / 5 |
-| Russian subset | 1 / 2 |
+| Accuracy | 0.615 (24 / 39) |
+| Macro precision | 0.648 |
+| Macro recall | 0.635 |
+| Macro F1 | 0.601 |
+| English accuracy | 0.727 (16 / 22) |
+| Russian accuracy | 0.471 (8 / 17) |
 
-The single mismatch is `un-ru-paris-01`: the gold label is `supports`, while the assessor returns `context`. The source uses the noun form `вступление`, while the claim uses the verb form `вступило`; the current lexical matcher does not normalize this morphological relationship. This is a useful diagnostic, not sufficient evidence to add a Russian stemmer or lemmatizer: first expand the Russian evaluation set with more inflection, paraphrase, negation, and entity cases.
+These figures are diagnostics for this deliberately small, non-random sample. They are not estimates of production accuracy. The English/Russian subsets also differ in composition, so the gap cannot be attributed to language alone.
 
-The sample is too small and unevenly distributed to interpret the English 5/5 or Russian 1/2 scores as language-level performance.
+### What the errors show
+
+- **Russian morphology and lexical variation:** `вступило` vs `вступление`, `ООН` vs `Организация`, and related inflected forms are often not matched.
+- **Negation scope:** constructions such as “is not the fourth planet” and “не была основана” place an auxiliary or article between the negator and the shared content word. The current local negation detector misses these and can invert a contradiction into Supports or Context.
+- **Numeric strictness:** a passage can contain the correct figure plus other unrelated numbers (for example, a year and a numbered vaccine dose). The current exact-set comparison abstains even when the relevant number matches. Decimal comma vs decimal point is another mismatch.
+- **Semantic paraphrase:** “effective against” vs “do not work against” expresses a contradiction without reusing the same predicate. Lexical matching does not understand that relation.
+- **Context boundaries:** a passage about the same institution can be merely topical rather than relevant evidence for the specific proposition. The current lexical threshold sometimes calls such passages Context.
+
+Do not tune the algorithm to this tiny corpus or optimize for its headline accuracy. The next engineering step is to add publisher/topic diversity and focused examples for these failure modes, review every gold label, then compare candidate fixes against both this corpus and the existing adversarial regression suite.
 
 ## Regression dimensions
 
