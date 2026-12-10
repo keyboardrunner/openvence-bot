@@ -119,6 +119,7 @@ Requirements: Python 3.12+ and uv.
    GOOGLE_NEWS_ENABLED=true
    GOOGLE_NEWS_LANGUAGE=en-US
    GOOGLE_NEWS_COUNTRY=US
+PUBLISHER_RSS_ENABLED=true
    APP_ENV=development
    LOG_LEVEL=INFO
    ~~~
