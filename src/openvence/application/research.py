@@ -18,8 +18,8 @@ from openvence.processing.provenance import (
 )
 from openvence.processing.ranking import RankedSource, rank_sources
 from openvence.processing.research_engine import SearchTrace, run_independent_search
-from openvence.processing.source_types import classify_source, select_citation_followups
 from openvence.processing.semantic_assessment import SemanticAssessor, SemanticPassageAssessment
+from openvence.processing.source_types import classify_source, select_citation_followups
 from openvence.providers.search.tavily import SearchResult
 from openvence.providers.web.page_fetcher import PageDocument, PageFetchError
 
