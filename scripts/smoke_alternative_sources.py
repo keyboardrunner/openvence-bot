@@ -143,6 +143,7 @@ def _parse_feed(body: bytes) -> dict[str, Any]:
                     )[:100],
                     "description_chars": str(len(clean_description)),
                     "description_preview": clean_description[:180],
+                "source": _child_text(entry, "source")[:120],
                 }
             )
     return {
@@ -192,13 +193,23 @@ async def _probe_url(client: httpx.AsyncClient, url: str, kind: str) -> dict[str
             try:
                 root = ElementTree.fromstring(body)
                 urls = [
-                    "".join(child.itertext()).strip()
-                    for child in root
-                    if _local(child.tag) == "loc"
+                    "".join(element.itertext()).strip()
+                    for element in root.iter()
+                    if _local(element.tag) == "loc"
                 ]
-                result["url_count"] = len(urls)
-                result["url_samples"] = urls[:5]
-                result["status"] = "ok" if urls else "empty"
+                if urls:
+                    result["url_count"] = len(urls)
+                    result["url_samples"] = urls[:5]
+                    result["status"] = "ok"
+                else:
+                    try:
+                        feed = _parse_feed(body)
+                    except (ElementTree.ParseError, ValueError):
+                        result["url_count"] = 0
+                        result["status"] = "empty"
+                    else:
+                        result.update(feed)
+                        result["status"] = "ok" if feed["items_found"] else "empty"
             except ElementTree.ParseError as exc:
                 result["status"] = "not_valid_xml"
                 result["parse_error"] = str(exc)[:200]
@@ -235,13 +246,19 @@ async def main() -> None:
         results: list[dict[str, Any]] = []
         for publisher, config in PUBLISHERS.items():
             domain = str(config["domain"])
+
+            async def add_probe(url: str, kind: str) -> dict[str, Any]:
+                item = await _probe_url(client, url, kind)
+                item["publisher"] = publisher
+                results.append(item)
+                return item
+
             for feed_url in config["feeds"]:
                 kind = "official_feed" if len(config["feeds"]) == 1 else "feed_candidate"
-                results.append(await _probe_url(client, feed_url, kind))
+                await add_probe(feed_url, kind)
 
             robots_url = f"https://{domain}/robots.txt"
-            robots_result = await _probe_url(client, robots_url, "robots")
-            results.append(robots_result)
+            robots_result = await add_probe(robots_url, "robots")
             sitemap_urls = list(robots_result.get("sitemaps", []))
             if not sitemap_urls:
                 sitemap_urls = [
@@ -249,15 +266,19 @@ async def main() -> None:
                     f"https://{domain}/sitemap_index.xml",
                 ]
             for sitemap_url in sitemap_urls[:2]:
-                results.append(await _probe_url(client, sitemap_url, "sitemap"))
+                await add_probe(sitemap_url, "sitemap")
 
             google_url = "https://news.google.com/rss/search?" + urlencode(
                 {"q": f"site:{domain}", "hl": "ru", "gl": "RU", "ceid": "RU:ru"}
             )
-            results.append(await _probe_url(client, google_url, "google_news_rss"))
+            await add_probe(google_url, "google_news_rss")
 
             rssamp_url = "https://rssamp.com/api/search?" + urlencode({"q": domain})
-            results.append(await _probe_url(client, rssamp_url, "rssamp_index"))
+            await add_probe(rssamp_url, "rssamp_index")
+            if publisher == "Verstka":
+                await add_probe("https://rssamp.com/verstka-media", "rssamp_archive")
+                for suffix in ("rss", "atom", "json", "md"):
+                    await add_probe(f"https://rssamp.com/verstka-media.{suffix}", "rssamp_feed")
 
     report = {
         "test": "Openvence alternative publisher source probes",
@@ -275,10 +296,13 @@ async def main() -> None:
     lines = ["## Alternative publisher source probes", ""]
     for publisher, config in PUBLISHERS.items():
         domain = str(config["domain"])
-        publisher_results = [item for item in results if domain in item["url"]]
+        publisher_results = [item for item in results if item.get("publisher") == publisher]
         lines.append(f"### {publisher}")
         for item in publisher_results:
-            detail = item.get("items_found", item.get("url_count", item.get("http_status", "")))
+            detail = item.get(
+                "items_found",
+                item.get("url_count", item.get("result_count", item.get("http_status", ""))),
+            )
             lines.append(
                 f"- {item['kind']}: **{item['status']}**"
                 + (f" — {detail}" if detail != "" else "")
