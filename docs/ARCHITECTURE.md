@@ -45,21 +45,21 @@ Expand the structure only when the next vertical slice requires it.
 ResearchService.check(submitted_text):
 - trims and validates submitted text;
 - rejects empty input and input longer than 2,000 characters;
-- detects a standalone public HTTP(S) URL and fetches it directly through SafePageFetcher;\n- extracts candidate claims from the fetched page text, never from the URL string;\n- otherwise uses the submitted text and at most the first 500 characters as a fallback search query;
+- detects a standalone public HTTP(S) URL and fetches it directly through SafePageFetcher;\n- extracts candidate claims from the fetched page text, never from the URL string;\n- otherwise uses the submitted text and at most the first 500 characters as a fallback search query;\n- optionally calls the AI claim analyzer only when explicitly enabled and configured;
 - returns a clear unavailable/failed/no-results/sources-found status;
 - filters result links to HTTP(S);\n- optionally retrieves bounded public pages, manually validates redirects, and extracts visible text plus publisher-supplied article metadata;
 - ranks candidate sources locally with BM25 by default (TF-IDF is available);
 - groups strongly similar headlines as tentative event clusters while retaining every article;
 - never treats ranking scores, metadata, or story groups as proof, source credibility, or a verdict.
 
-format_report() labels returned records as candidate sources and states that their content has not been verified.
+Polza claim analysis is disabled by default via `POLZA_CLAIM_ANALYSIS_ENABLED=false`. When enabled, it uses the fast configured model for claim extraction only; it does not search, assess evidence, or issue verdicts.\n\nformat_report() labels returned records as candidate sources and states that their content has not been verified.
 
 ## 4. Target pipeline (partially implemented)
 
 1. Intake: identify the exact selected message or submitted text/URL.
 2. Safety: validate length, URL scheme, DNS, redirect targets, response size, and content type.
 3. Extraction: retrieve accessible text and record provenance/status; basic JSON-LD/Open Graph/HTML article metadata extraction is implemented.
-4. Claim extraction: split the input into atomic, checkable claims while preserving qualifiers.
+4. Claim extraction: use deterministic splitting by default; an explicitly enabled Polza analyzer may propose atomic, verbatim source spans. Model output is schema-validated and discarded unless every claim is an exact substring of the submitted material. Checkability is derived locally from the validated claim kind. Any provider/parse failure falls back to deterministic extraction.
 5. Planning: create neutral and counter-hypothesis queries.
 6. Search: retrieve a bounded set of relevant results.
 7. Normalization: canonicalize URLs and group copied/syndicated sources.

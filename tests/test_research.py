@@ -362,3 +362,62 @@ async def test_standalone_url_without_fetcher_is_not_sent_as_search_query() -> N
 
     assert report.status == "url_fetch_unavailable"
     assert search.queries == []
+
+
+class FakeClaimAnalyzer:
+    def __init__(self, claims=None, error: Exception | None = None) -> None:
+        self.claims = claims or ()
+        self.error = error
+        self.inputs: list[str] = []
+
+    async def analyze(self, source_text: str):
+        self.inputs.append(source_text)
+        if self.error is not None:
+            raise self.error
+        return self.claims
+
+
+@pytest.mark.asyncio
+async def test_research_uses_ai_claims_to_plan_search_queries() -> None:
+    from openvence.processing.claims import Claim, ClaimKind
+
+    ai_claim = Claim(
+        text="The central bank raised rates yesterday.",
+        kind=ClaimKind.FACTUAL,
+        checkable=True,
+        note="AI candidate.",
+    )
+    analyzer = FakeClaimAnalyzer((ai_claim,))
+    search = FakeSearch([])
+    report = await ResearchService(search, claim_analyzer=analyzer).check(
+        "Long source text that the model will inspect."
+    )
+
+    assert analyzer.inputs == ["Long source text that the model will inspect."]
+    assert report.claims == (ai_claim,)
+    assert report.ai_claim_analysis_used is True
+    assert report.ai_claim_analysis_fallback is False
+    assert search.queries[0] == ai_claim.text
+
+
+@pytest.mark.asyncio
+async def test_research_falls_back_to_deterministic_claims_when_ai_fails() -> None:
+    analyzer = FakeClaimAnalyzer(error=RuntimeError("provider unavailable"))
+    search = FakeSearch([])
+    source = "The city council approved the transport plan yesterday."
+    report = await ResearchService(search, claim_analyzer=analyzer).check(source)
+
+    assert report.claims[0].text == source
+    assert report.ai_claim_analysis_used is False
+    assert report.ai_claim_analysis_fallback is True
+    assert search.queries[0] == source
+
+
+@pytest.mark.asyncio
+async def test_research_does_not_call_ai_when_analyzer_is_not_configured() -> None:
+    search = FakeSearch([])
+    report = await ResearchService(search).check("The city council approved a plan.")
+
+    assert report.ai_claim_analysis_used is False
+    assert report.ai_claim_analysis_fallback is False
+    assert len(search.queries) == 2

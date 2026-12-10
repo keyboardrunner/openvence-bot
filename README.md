@@ -13,7 +13,7 @@ Openvence is a Telegram-first fact-checking and open-source research assistant. 
 - Uncertainty is a valid result. Never force a true/false answer.
 - Investigate independently; do not assume the submitter or claim author is right.
 - Privacy by default: process only explicitly submitted content.
-- AI assists research and evidence analysis; it never replaces source discovery or becomes evidence itself.
+- AI assists research and evidence analysis; it never replaces source discovery or becomes evidence itself.\n- AI claim extraction is opt-in and disabled by default; deterministic extraction remains available without paid model calls.
 
 ## Primary use cases
 1. In a Telegram group, a user replies to a message and invokes the bot to check that exact message.
