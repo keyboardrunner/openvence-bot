@@ -68,10 +68,10 @@ DEFAULT_FEEDS = (
     ),
     # Italy
     FeedSource("ANSA", "https://www.ansa.it/sito/notizie/topnews/topnews_rss.xml", ("ansa.it",)),
-    # Hong Kong / China and regional Asia-Pacific coverage
-    FeedSource("South China Morning Post", "https://www.scmp.com/rss/91/feed/", ("scmp.com",)),
     # India
-    FeedSource("NDTV", "https://feeds.feedburner.com/ndtvnews-top-stories", ("ndtv.com",)),
+    FeedSource("The Hindu", "https://www.thehindu.com/feeder/default.rss", ("thehindu.com",)),
+    # Ukraine
+    FeedSource("The Kyiv Independent", "https://kyivindependent.com/news-archive/rss/", ("kyivindependent.com",)),
 )
 
 
