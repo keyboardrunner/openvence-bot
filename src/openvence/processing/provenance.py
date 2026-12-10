@@ -73,7 +73,8 @@ def normalize_source_url(value: str) -> str | None:
             return None
         host = parsed.hostname.rstrip(".").lower().removeprefix("www.")
         port = parsed.port
-        if port and port not in {80, 443}:
+        is_default_port = port == (80 if parsed.scheme.lower() == "http" else 443)
+        if port and not is_default_port:
             host = f"{host}:{port}"
         path = parsed.path or "/"
         if path != "/":
@@ -84,7 +85,9 @@ def normalize_source_url(value: str) -> str | None:
             if not _is_tracking_parameter(key)
         ]
         query.sort()
-        return urlunsplit(("", host, path, urlencode(query, doseq=True), ""))
+        normalized = f"{host}{path}"
+        encoded_query = urlencode(query, doseq=True)
+        return f"{normalized}?{encoded_query}" if encoded_query else normalized
     except ValueError:
         return None
 
