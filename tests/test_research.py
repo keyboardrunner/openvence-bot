@@ -4,6 +4,7 @@ import pytest
 
 from openvence.application.research import ResearchService, format_report
 from openvence.providers.search.tavily import SearchResult
+from openvence.providers.web.page_fetcher import PageDocument, PageFetchError
 
 
 class FakeSearch:
@@ -304,3 +305,62 @@ async def test_research_continues_when_publisher_rss_fails() -> None:
     assert report.status == "sources_found"
     assert len(report.sources) == 1
     assert report.sources[0].provider == "Tavily"
+
+
+class FakePageFetcher:
+    def __init__(self, page: PageDocument | None = None, error: Exception | None = None) -> None:
+        self.page = page
+        self.error = error
+        self.urls: list[str] = []
+
+    async def fetch(self, url: str) -> PageDocument:
+        self.urls.append(url)
+        if self.error is not None:
+            raise self.error
+        assert self.page is not None
+        return self.page
+
+
+@pytest.mark.asyncio
+async def test_standalone_public_url_is_fetched_and_its_text_is_analyzed() -> None:
+    url = "https://example.org/article"
+    page = PageDocument(
+        requested_url=url,
+        final_url=url,
+        status_code=200,
+        content_type="text/html",
+        title="Article title",
+        text="The city council approved the new transport plan yesterday.",
+        publisher="Example News",
+    )
+    fetcher = FakePageFetcher(page=page)
+    report = await ResearchService(None, page_fetcher=fetcher).check(url)
+
+    assert report.status == "sources_found"
+    assert fetcher.urls == [url]
+    assert report.input_url == url
+    assert report.claims[0].text == "The city council approved the new transport plan yesterday."
+    assert report.sources[0].provider == "Submitted URL"
+    assert report.pages == (page,)
+    assert "не выносится" in format_report(report)
+
+
+@pytest.mark.asyncio
+async def test_standalone_url_reports_fetch_failure_without_searching() -> None:
+    fetcher = FakePageFetcher(error=PageFetchError("blocked"))
+    report = await ResearchService(None, page_fetcher=fetcher).check(
+        "https://example.org/private"
+    )
+
+    assert report.status == "url_fetch_failed"
+    assert report.pages_failed == 1
+    assert "не анализировал" in format_report(report)
+
+
+@pytest.mark.asyncio
+async def test_standalone_url_without_fetcher_is_not_sent_as_search_query() -> None:
+    search = FakeSearch([])
+    report = await ResearchService(search).check("https://example.org/article")
+
+    assert report.status == "url_fetch_unavailable"
+    assert search.queries == []
