@@ -8,8 +8,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Protocol
-from openvence.processing.provenance import normalize_source_url
+from urllib.parse import urlsplit
+
 from openvence.processing.claims import Claim
+from openvence.processing.provenance import normalize_source_url
 from openvence.processing.query_planner import plan_claim_searches
 from openvence.providers.search.tavily import SearchResult
 
