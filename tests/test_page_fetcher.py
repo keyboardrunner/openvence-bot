@@ -230,7 +230,9 @@ async def test_prefers_semantic_article_content_over_page_chrome() -> None:
     async def resolver(_: str) -> list[str]:
         return ["93.184.216.34"]
 
-    article_text = " ".join(["The report documents the central finding and supporting evidence."] * 8)
+    article_text = " ".join(
+        ["The report documents the central finding and supporting evidence."] * 8
+    )
     html = f"""<html><body>
       <div>Publisher warning: legal information and site introduction.</div>
       <nav>Главная Новости Подписаться</nav>
