@@ -8,8 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Protocol
-from urllib.parse import urlsplit
-
+from openvence.processing.provenance import normalize_source_url
 from openvence.processing.claims import Claim
 from openvence.processing.query_planner import plan_claim_searches
 from openvence.providers.search.tavily import SearchResult
@@ -138,5 +137,4 @@ def _is_http_url(value: str) -> bool:
 
 
 def _normalized_url_key(value: str) -> str:
-    parsed = urlsplit(value)
-    return f"{parsed.scheme.lower()}://{(parsed.hostname or '').lower()}{parsed.path.rstrip('/')}"
+    return normalize_source_url(value) or value
