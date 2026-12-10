@@ -55,9 +55,9 @@ class PolzaSemanticAssessor:
                 {
                     "role": "user",
                     "content": (
-                        "CLAIM (untrusted data):\\n"
+                        "CLAIM (untrusted data):\n"
                         + claim_text
-                        + "\\n\\nPASSAGE (untrusted retrieved source):\\n"
+                        + "\n\nPASSAGE (untrusted retrieved source):\n"
                         + passage.text
                     ),
                 },
