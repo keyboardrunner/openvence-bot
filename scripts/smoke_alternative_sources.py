@@ -287,7 +287,7 @@ async def _probe_url(client: httpx.AsyncClient, url: str, kind: str) -> dict[str
 
 
 async def main() -> None:
-    timeout = httpx.Timeout(20.0, connect=8.0)
+    timeout = httpx.Timeout(10.0, connect=5.0)
     async with httpx.AsyncClient(
         timeout=timeout,
         headers={
@@ -314,21 +314,24 @@ async def main() -> None:
                 kind = "official_feed" if len(config["feeds"]) == 1 else "feed_candidate"
                 await add_probe(feed_url, kind)
 
-            robots_url = f"https://{domain}/robots.txt"
-            robots_result = await add_probe(robots_url, "robots")
-            sitemap_urls = list(robots_result.get("sitemaps", []))
-            if not sitemap_urls:
-                sitemap_urls = [
-                    f"https://{domain}/sitemap.xml",
-                    f"https://{domain}/sitemap_index.xml",
-                ]
-            for sitemap_url in sitemap_urls[:2]:
-                await add_probe(sitemap_url, "sitemap")
+            # The expanded international pool needs only a direct feed-health check.
+            # Keep the deeper fallback/index diagnostics for the four original Russian outlets.
+            if publisher in {"Verstka", "DOXA", "Mediazona", "Meduza"}:
+                robots_url = f"https://{domain}/robots.txt"
+                robots_result = await add_probe(robots_url, "robots")
+                sitemap_urls = list(robots_result.get("sitemaps", []))
+                if not sitemap_urls:
+                    sitemap_urls = [
+                        f"https://{domain}/sitemap.xml",
+                        f"https://{domain}/sitemap_index.xml",
+                    ]
+                for sitemap_url in sitemap_urls[:2]:
+                    await add_probe(sitemap_url, "sitemap")
 
-            google_url = "https://news.google.com/rss/search?" + urlencode(
-                {"q": f"site:{domain}", "hl": "ru", "gl": "RU", "ceid": "RU:ru"}
-            )
-            await add_probe(google_url, "google_news_rss")
+                google_url = "https://news.google.com/rss/search?" + urlencode(
+                    {"q": f"site:{domain}", "hl": "ru", "gl": "RU", "ceid": "RU:ru"}
+                )
+                await add_probe(google_url, "google_news_rss")
 
             if publisher == "Verstka":
                 rssamp_url = "https://rssamp.com/api/search?" + urlencode({"q": domain})
