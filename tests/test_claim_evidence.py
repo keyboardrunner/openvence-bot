@@ -1,8 +1,8 @@
 from openvence.processing.assessment import AssessmentLabel, PassageAssessment
 from openvence.processing.claim_evidence import summarize_claim_evidence
-from openvence.processing.provenance import ProvenanceLink
 from openvence.processing.claims import Claim, ClaimKind
 from openvence.processing.evidence import CandidatePassage
+from openvence.processing.provenance import ProvenanceLink
 from openvence.processing.semantic_assessment import SemanticLabel, SemanticPassageAssessment
 
 
@@ -95,7 +95,6 @@ def test_semantic_assessment_replaces_heuristic_for_same_passage() -> None:
 def test_non_checkable_claims_are_not_summarized() -> None:
     claim = Claim("I love this city.", ClaimKind.OPINION, False, "opinion")
     assert summarize_claim_evidence((claim,), ()) == ()
-
 
 
 def test_near_duplicate_urls_collapse_to_one_origin_group() -> None:
