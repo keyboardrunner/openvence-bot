@@ -4,6 +4,7 @@ This is diagnostic only: publisher-side blocks and transient outages are recorde
 not treated as proof that the parser is broken.
 Run: uv run python scripts/smoke_live_publishers.py
 """
+
 from __future__ import annotations
 
 import asyncio
