@@ -40,7 +40,7 @@ src/openvence/
   providers/
     search/                  # Tavily, FreeNewsAPI, Google News, RSS
     web/                     # безопасное получение страниц
-    llm/                     # необязательные AI-провайдеры
+    llm/                     # необязательные AI-провайдеры\n      semantic_assessor.py   # Polza-адаптер семантической оценки
 ```
 
 ## 3. Research Engine
