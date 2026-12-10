@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     # Polza is optional. No AI request is made unless its secret is configured
     # and an application use case explicitly invokes the provider.
     polza_api_key: SecretStr | None = None
+    polza_claim_analysis_enabled: bool = False
     polza_base_url: str = "https://polza.ai/api/v1"
     polza_timeout_seconds: float = 45.0
     polza_analysis_model: str = "anthropic/claude-sonnet-5.5"

@@ -1,0 +1,88 @@
+"""Tests for schema-validated AI-assisted claim extraction."""
+
+import json
+
+import httpx
+import pytest
+from pydantic import SecretStr
+
+from openvence.processing.claims import ClaimKind
+from openvence.providers.llm.claim_analyzer import ClaimAnalysisError, PolzaClaimAnalyzer
+from openvence.providers.llm.polza import PolzaClient
+
+
+def _analyzer(content: str) -> PolzaClaimAnalyzer:
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        assert request.url.path == "/api/v1/chat/completions"
+        assert body["model"] == "deepseek/deepseek-v4.1-flash"
+        assert body["max_tokens"] == 1200
+        assert "untrusted" in body["messages"][0]["content"].lower()
+        return httpx.Response(
+            200,
+            json={
+                "model": "deepseek/deepseek-v4.1-flash",
+                "choices": [{"message": {"content": content}}],
+            },
+        )
+
+    client = PolzaClient(
+        api_key=SecretStr("test-secret"),
+        transport=httpx.MockTransport(handler),
+    )
+    return PolzaClaimAnalyzer(client, "deepseek/deepseek-v4.1-flash")
+
+
+@pytest.mark.asyncio
+async def test_analyzer_returns_only_verbatim_claim_spans_and_owns_checkability() -> None:
+    source = "The city council approved the plan. I think it is excellent."
+    analyzer = _analyzer(
+        json.dumps(
+            {
+                "claims": [
+                    {"text": "The city council approved the plan.", "kind": "factual"},
+                    {"text": "I think it is excellent.", "kind": "opinion"},
+                ]
+            }
+        )
+    )
+
+    claims = await analyzer.analyze(source)
+
+    assert [claim.text for claim in claims] == [
+        "The city council approved the plan.",
+        "I think it is excellent.",
+    ]
+    assert [claim.kind for claim in claims] == [ClaimKind.FACTUAL, ClaimKind.OPINION]
+    assert [claim.checkable for claim in claims] == [True, False]
+
+
+@pytest.mark.asyncio
+async def test_analyzer_discards_paraphrases_and_unknown_claim_kinds() -> None:
+    source = "The city council approved the plan."
+    analyzer = _analyzer(
+        json.dumps(
+            {
+                "claims": [
+                    {"text": "The council approved a plan.", "kind": "factual"},
+                    {"text": source, "kind": "made_up"},
+                ]
+            }
+        )
+    )
+
+    with pytest.raises(ClaimAnalysisError, match="no verifiable source spans"):
+        await analyzer.analyze(source)
+
+
+@pytest.mark.asyncio
+async def test_analyzer_rejects_non_json_model_output() -> None:
+    with pytest.raises(ClaimAnalysisError, match="valid JSON"):
+        await _analyzer("Here are the claims").analyze("A factual statement happened.")
+
+
+@pytest.mark.asyncio
+async def test_analyzer_rejects_oversized_source_instead_of_silently_truncating() -> None:
+    analyzer = _analyzer('{"claims": []}')
+    with pytest.raises(ClaimAnalysisError, match="exceeds the 2000-character AI analysis limit"):
+        await analyzer.analyze("x" * 2_001)

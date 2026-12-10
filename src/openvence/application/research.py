@@ -29,6 +29,13 @@ class PageFetcher(Protocol):
         """Fetch one public page and return extracted text plus provenance."""
 
 
+class ClaimAnalyzer(Protocol):
+    """Optional AI-assisted claim extraction contract."""
+
+    async def analyze(self, source_text: str) -> tuple[Claim, ...]:
+        """Return source-grounded candidate claims."""
+
+
 class WebSearch(Protocol):
     """Minimal search-provider contract used by the application layer."""
 
@@ -68,6 +75,8 @@ class ResearchReport:
     pages_failed: int = 0
     query_was_truncated: bool = False
     input_url: str | None = None
+    ai_claim_analysis_used: bool = False
+    ai_claim_analysis_fallback: bool = False
 
 
 class ResearchService:
@@ -83,6 +92,7 @@ class ResearchService:
         tertiary_search: WebSearch | None = None,
         quaternary_search: WebSearch | None = None,
         ranking_method: str = "bm25",
+        claim_analyzer: ClaimAnalyzer | None = None,
     ) -> None:
         if ranking_method not in {"bm25", "tfidf"}:
             raise ValueError("ranking_method must be 'bm25' or 'tfidf'")
@@ -94,6 +104,7 @@ class ResearchService:
         self._search_depth = search_depth
         self._page_fetcher = page_fetcher
         self._ranking_method = ranking_method
+        self._claim_analyzer = claim_analyzer
 
     async def check(self, submitted_text: str) -> ResearchReport:
         """Search a statement, fetch bounded pages, then enrich and rank candidates."""
@@ -131,6 +142,20 @@ class ResearchService:
                 )
 
         claims = extract_claims(analysis_text)
+        ai_claim_analysis_used = False
+        ai_claim_analysis_fallback = False
+        if self._claim_analyzer is not None:
+            try:
+                ai_claims = await self._claim_analyzer.analyze(analysis_text)
+                if ai_claims:
+                    claims = ai_claims
+                    ai_claim_analysis_used = True
+                else:
+                    ai_claim_analysis_fallback = True
+            except Exception:
+                # Search and deterministic extraction continue if the optional
+                # model provider is unavailable or returns an invalid response.
+                ai_claim_analysis_fallback = True
         providers = tuple(
             provider
             for provider in (
@@ -142,7 +167,13 @@ class ResearchService:
             if provider is not None
         )
         if not providers and direct_page is None:
-            return ResearchReport(submitted_text=text, status="search_unavailable", claims=claims)
+            return ResearchReport(
+                submitted_text=text,
+                status="search_unavailable",
+                claims=claims,
+                ai_claim_analysis_used=ai_claim_analysis_used,
+                ai_claim_analysis_fallback=ai_claim_analysis_fallback,
+            )
 
         plans = plan_claim_searches(claims)
         query_jobs: list[tuple[str, str, str]] = []
@@ -208,6 +239,8 @@ class ResearchService:
                 search_traces=tuple(traces),
                 query_was_truncated=len(analysis_text) > MAX_QUERY_CHARS,
                 input_url=input_url,
+                ai_claim_analysis_used=ai_claim_analysis_used,
+                ai_claim_analysis_fallback=ai_claim_analysis_fallback,
             )
 
         pages: list[PageDocument] = [direct_page] if direct_page is not None else []
@@ -245,16 +278,36 @@ class ResearchService:
             pages_failed=pages_failed,
             query_was_truncated=len(analysis_text) > MAX_QUERY_CHARS,
             input_url=input_url,
+            ai_claim_analysis_used=ai_claim_analysis_used,
+            ai_claim_analysis_fallback=ai_claim_analysis_fallback,
         )
+
+
+def _claim_analysis_note(report: ResearchReport) -> str:
+    if report.ai_claim_analysis_used:
+        return (
+            "Выделение тезисов: AI-модуль; формулировки проверены на точное "
+            "совпадение с исходным текстом. Поиск и оценка доказательств независимы.\n\n"
+        )
+    if report.ai_claim_analysis_fallback:
+        return (
+            "AI-разбор тезисов не сработал или не применялся из-за ограничения длины; "
+            "использовано детерминированное выделение.\n\n"
+        )
+    return ""
 
 
 def format_report(report: ResearchReport) -> str:
     """Render enriched source leads while explicitly withholding truth judgments."""
     if report.status == "search_unavailable":
-        return _format_claims(report.claims) + (
-            "Openvence пока не может выполнить веб-поиск: не настроен ни один "
-            "поисковый API key.\n\n"
-            "Текст получен, но никаких выводов о его достоверности не сделано."
+        return (
+            _format_claims(report.claims)
+            + _claim_analysis_note(report)
+            + (
+                "Openvence пока не может выполнить веб-поиск: не настроен ни один "
+                "поисковый API key.\n\n"
+                "Текст получен, но никаких выводов о его достоверности не сделано."
+            )
         )
     if report.status == "url_fetch_unavailable":
         return (
@@ -272,9 +325,13 @@ def format_report(report: ResearchReport) -> str:
             "Пришли текст публикации или доступную расшифровку видео."
         )
     if report.status == "search_failed":
-        return _format_claims(report.claims) + (
-            "Не удалось выполнить поиск в открытом вебе. Попробуй позже.\n\n"
-            "Вердикт не вынесен; источники не проверены."
+        return (
+            _format_claims(report.claims)
+            + _claim_analysis_note(report)
+            + (
+                "Не удалось выполнить поиск в открытом вебе. Попробуй позже.\n\n"
+                "Вердикт не вынесен; источники не проверены."
+            )
         )
     if report.status == "no_results":
         message = (
@@ -283,10 +340,11 @@ def format_report(report: ResearchReport) -> str:
         )
         if report.query_was_truncated:
             message += "\nПоисковый запрос ограничен первыми 500 символами сообщения."
-        return _format_claims(report.claims) + message
+        return _format_claims(report.claims) + _claim_analysis_note(report) + message
 
     lines = [
         _format_claims(report.claims).rstrip(),
+        _claim_analysis_note(report).rstrip(),
         "",
         f"Поиск завершён: найдено источников-кандидатов — {len(report.sources)}.",
         f"Страниц успешно загружено: {len(report.pages)}; "

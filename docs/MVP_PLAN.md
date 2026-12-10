@@ -63,7 +63,7 @@ Exit: clear claims are assessed end-to-end; no unsupported citation is sent as v
 - [ ] Run a small private pilot.
 - [ ] Review false positives/negatives, citation failures, and abstention quality.
 
-## Phase 6 — Video links and transcript-first analysis\n- [ ] Define supported public video platforms and permitted transcript access methods.\n- [ ] Retrieve captions/transcripts with timestamps and language metadata where available.\n- [ ] Extract checkable spoken claims and route them through the existing evidence workflow.\n- [ ] Clearly disclose when transcript coverage is partial or unavailable.\n- [ ] Add mocked tests for captions, missing tracks, language variants, and provider failures.\n\n## Phase 7 — Visual media research (post-MVP)
+## Phase 6 — Video links and transcript-first analysis\n- [ ] Define supported public video platforms and permitted transcript access methods.\n- [ ] Retrieve captions/transcripts with timestamps and language metadata where available.\n- [ ] Extract checkable spoken claims and route them through the existing evidence workflow.\n- [ ] Clearly disclose when transcript coverage is partial or unavailable.\n- [ ] Add mocked tests for captions, missing tracks, language variants, and provider failures.\n\n## Phase 8 — Visual media research (post-MVP)
 - [ ] Define supported platforms and file limits.
 - [ ] Add durable asynchronous jobs if required.
 - [ ] Add audio extraction and transcription.
