@@ -10,7 +10,6 @@ from openvence.providers.web.page_fetcher import (
     _validate_url,
 )
 
-
 @pytest.mark.parametrize(
     "url",
     [
@@ -29,10 +28,8 @@ def test_rejects_unsafe_urls(url: str) -> None:
     with pytest.raises(UnsafeURL):
         _validate_url(url)
 
-
 def test_accepts_public_https_url() -> None:
     assert _validate_url("https://example.org/article")[0] == "example.org"
-
 
 @pytest.mark.asyncio
 async def test_extracts_text_and_title_and_ignores_scripts() -> None:
@@ -58,7 +55,6 @@ async def test_extracts_text_and_title_and_ignores_scripts() -> None:
     assert "ignore me" not in page.text
     assert page.status_code == 200
 
-
 @pytest.mark.asyncio
 async def test_revalidates_redirect_destination() -> None:
     checked: list[str] = []
@@ -77,7 +73,6 @@ async def test_revalidates_redirect_destination() -> None:
         await fetcher.fetch("https://example.org/start")
     assert checked == ["example.org", "private.example"]
 
-
 @pytest.mark.asyncio
 async def test_enforces_response_byte_limit() -> None:
     async def resolver(_: str) -> list[str]:
@@ -92,7 +87,6 @@ async def test_enforces_response_byte_limit() -> None:
     with pytest.raises(PageFetchError, match="size limit"):
         await fetcher.fetch("https://example.org/large")
 
-
 @pytest.mark.asyncio
 async def test_rejects_non_html_content_type() -> None:
     async def resolver(_: str) -> list[str]:
@@ -104,7 +98,6 @@ async def test_rejects_non_html_content_type() -> None:
     fetcher = SafePageFetcher(resolver=resolver, transport=httpx.MockTransport(handler))
     with pytest.raises(PageFetchError, match="content type"):
         await fetcher.fetch("https://example.org/file.pdf")
-
 
 @pytest.mark.asyncio
 async def test_extracts_article_metadata_from_json_ld_and_open_graph() -> None:
@@ -151,7 +144,6 @@ async def test_extracts_article_metadata_from_json_ld_and_open_graph() -> None:
     assert page.description == "Краткое описание публикации"
     assert "Текст публикации." in page.text
 
-
 @pytest.mark.asyncio
 async def test_article_metadata_falls_back_to_common_meta_tags() -> None:
     async def resolver(_: str) -> list[str]:
@@ -179,7 +171,6 @@ async def test_article_metadata_falls_back_to_common_meta_tags() -> None:
     assert page.published_at == "2026-12-09"
     assert page.canonical_url == "https://example.org/story-canonical"
     assert page.language == "en_US"
-
 
 @pytest.mark.asyncio
 async def test_excludes_navigation_chrome_but_keeps_article_body() -> None:
@@ -224,7 +215,6 @@ async def test_excludes_navigation_chrome_but_keeps_article_body() -> None:
     ):
         assert chrome not in page.text
 
-
 @pytest.mark.asyncio
 async def test_prefers_semantic_article_content_over_page_chrome() -> None:
     async def resolver(_: str) -> list[str]:
@@ -259,7 +249,6 @@ async def test_prefers_semantic_article_content_over_page_chrome() -> None:
     assert "Related stories" not in page.text
     assert "Contact the newsroom" not in page.text
     assert "Главная Новости" not in page.text
-
 
 @pytest.mark.asyncio
 async def test_prefers_article_body_from_json_ld_over_noisy_dom() -> None:
@@ -300,7 +289,6 @@ async def test_prefers_article_body_from_json_ld_over_noisy_dom() -> None:
     assert page.text == article_body
     assert "Publisher legal warning" not in page.text
     assert "Contact us" not in page.text
-
 
 @pytest.mark.asyncio
 async def test_ignores_short_or_non_article_json_ld_article_body() -> None:
@@ -355,7 +343,6 @@ async def test_extracts_article_citations_and_ignores_navigation_links() -> None
         ("https://publisher.example/reports/primary?utm_source=article", "the original report"),
         ("https://data.example/dataset", "the dataset"),
     ]
-
 
 @pytest.mark.asyncio
 async def test_extracts_json_ld_citation_url() -> None:
