@@ -10,12 +10,9 @@ from openvence.processing.assessment import PassageAssessment, assess_passages
 from openvence.processing.claims import Claim, extract_claims
 from openvence.processing.clustering import StoryGroup, group_related_stories
 from openvence.processing.evidence import CandidatePassage, extract_candidate_passages
-from openvence.processing.query_planner import plan_claim_searches
 from openvence.processing.ranking import RankedSource, rank_sources
-from openvence.providers.search.freenewsapi import FreeNewsAPIError
-from openvence.providers.search.google_news import GoogleNewsError
-from openvence.providers.search.publisher_rss import PublisherRSSError
-from openvence.providers.search.tavily import SearchResult, TavilyAPIError
+from openvence.processing.research_engine import SearchTrace, run_independent_search
+from openvence.providers.search.tavily import SearchResult
 from openvence.providers.web.page_fetcher import PageDocument, PageFetchError
 
 MAX_INPUT_CHARS = 2000
@@ -49,23 +46,13 @@ class WebSearch(Protocol):
 
 
 @dataclass(frozen=True)
-class ClaimSearchTrace:
-    """Search outcomes for one query direction; results remain unassessed leads."""
-
-    claim_text: str
-    direction: str
-    query: str
-    sources: tuple[SearchResult, ...] = ()
-
-
-@dataclass(frozen=True)
 class ResearchReport:
     """Search leads, fetched pages, metadata, event groups, and local relevance ranks."""
 
     submitted_text: str
     status: str
     claims: tuple[Claim, ...] = ()
-    search_traces: tuple[ClaimSearchTrace, ...] = ()
+    search_traces: tuple[SearchTrace, ...] = ()
     sources: tuple[SearchResult, ...] = ()
     pages: tuple[PageDocument, ...] = ()
     ranked_sources: tuple[RankedSource, ...] = ()
@@ -175,45 +162,15 @@ class ResearchService:
                 ai_claim_analysis_fallback=ai_claim_analysis_fallback,
             )
 
-        plans = plan_claim_searches(claims)
-        query_jobs: list[tuple[str, str, str]] = []
-        for plan in plans:
-            query_jobs.append((plan.claim.text, "neutral", plan.neutral))
-            query_jobs.append((plan.claim.text, "counter", plan.counter))
-        if not query_jobs:
-            query_jobs.append(("", "general", analysis_text[:MAX_QUERY_CHARS]))
-
-        results: list[SearchResult] = []
-        traces: list[ClaimSearchTrace] = []
-        search_failed = False
-        for claim_text, direction, query in query_jobs:
-            query_results: list[SearchResult] = []
-            for provider in providers:
-                try:
-                    query_results.extend(
-                        await provider.search(
-                            query,
-                            max_results=self._max_results,
-                            search_depth=self._search_depth,
-                        )
-                    )
-                except (
-                    TavilyAPIError,
-                    FreeNewsAPIError,
-                    GoogleNewsError,
-                    PublisherRSSError,
-                    httpx.HTTPError,
-                ):
-                    search_failed = True
-            results.extend(query_results)
-            traces.append(
-                ClaimSearchTrace(
-                    claim_text=claim_text,
-                    direction=direction,
-                    query=query,
-                    sources=tuple(item for item in query_results if _is_public_http_url(item.url)),
-                )
-            )
+        execution = await run_independent_search(
+            claims=claims,
+            source_text=analysis_text,
+            providers=providers,
+            search_depth=self._search_depth,
+        )
+        traces = list(execution.traces)
+        results = list(execution.sources)
+        search_failed = execution.failed_calls > 0
 
         if direct_page is not None:
             results.insert(

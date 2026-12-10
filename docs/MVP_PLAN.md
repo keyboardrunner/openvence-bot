@@ -1,75 +1,158 @@
-# Openvence — MVP Delivery Plan
+# Openvence — дорожная карта MVP
 
-**Goal:** deliver a reliable Telegram fact-checking bot for chat claims, standalone public article/post URLs, and supported video links with accessible transcripts. AI assists claim analysis and research; it does not replace search or evidence.
+**Цель:** Telegram-бот, который проверяет конкретные тезисы из сообщений, публичных публикаций и доступных расшифровок видео. Поиск и первичные источники остаются основой; AI помогает анализировать и улучшать исследование, но не подменяет доказательства.
 
-## Phase 0 — Foundations
-- [x] Create Python project configuration and package layout.
-- [x] Add typed settings and .env.example.
-- [x] Add lint, format, type-check, and test commands.
-- [x] Add CI quality checks.
+Статусы отражают код в `main`, а не только наличие документации.
 
-Exit: app starts with validated configuration and passing tests.
+## 1. Архитектура и основы
 
-## Phase 1 — Telegram vertical slice
-- [x] Create Telegram bot and configure token.
-- [x] Implement private-chat text intake.
-- [x] Implement /start and /help.
-- [x] Implement group reply-to-message invocation.
-- [x] Verify Telegram bot token through the Telegram API.
-- [ ] Verify Telegram privacy-mode behavior with a test group.
-- [ ] Add length limits, safe formatting, and friendly errors.
+- [x] Python 3.12+, модульный монолит.
+- [x] Типизированная конфигурация и секреты через окружение.
+- [x] CI: форматирование, линтер, типизация, тесты.
+- [x] Разделение application / processing / providers.
+- [x] Документированы границы доверия, неопределённость и ограничения источников.
 
-## Phase 2 — Search-first research (no LLM)
-- [x] Implement optional typed Tavily settings.
-- [x] Implement Tavily adapter with mocked tests.
-- [x] Implement a provider-neutral application research service.
-- [x] Connect private text and explicit group replies to the same service.
-- [x] Return bounded candidate sources and explicit limitations.
-- [x] Continue gracefully when Tavily is not configured or unavailable.
-- [ ] Add local Tavily usage accounting and a hard monthly quota stop.
-- [ ] Add integration smoke test for Tavily without exposing its key.
+**Статус:** основа готова. Дальше расширяем архитектуру только под реальные этапы продукта.
 
-Exit: submitted text reaches Tavily when configured; results are labelled as leads, never as verified evidence; no verdict is fabricated.
+## 2. Telegram-интерфейс и приём данных
 
-## Phase 3 — Safe source retrieval and URL intake
-- [ ] Implement URL validation and SSRF protections.
-- [ ] Add safe retrieval with timeouts, DNS/redirect checks, and byte limits.
-- [ ] Extract article text and metadata where accessible.
-- [x] Handle redirects and unsupported/paywalled pages safely.
-- [ ] Separate claims in the page from claims made by the user about the page.
-- [ ] Test private IPs, redirect chains, malformed URLs, oversized responses, and extraction failures.
+- [x] `/start`, `/help`.
+- [x] Приём текста в личном чате.
+- [x] Проверка сообщения в группе только через ответ с `/check`.
+- [x] Приём отдельной публичной HTTP(S)-ссылки.
+- [x] Понятные статусы недоступной ссылки и пустого извлечённого текста.
+- [ ] Проверить поведение privacy mode в тестовой группе.
+- [ ] Улучшить форматирование длинных отчётов и обработку ошибок Telegram.
+- [ ] Добавить ограничения частоты запросов на пользователя и чат.
 
-Exit: accessible public pages can be inspected safely; inaccessible pages are reported honestly.
+**Статус:** базовый интерфейс работает; эксплуатационные ограничения ещё впереди.
 
-## Phase 4 — Claim and evidence workflow
-- [x] Select Polza.ai as the optional first LLM provider; keep its key in Actions secrets.
-- [x] Implement a provider adapter for model listing, chat completions, and embeddings.
-- [x] Add a manual, bounded Polza API smoke test; do not log full request/response bodies.
-- [ ] Implement provider-neutral structured claim extraction.
-- [ ] Generate neutral queries and counter-queries.
-- [ ] Extract evidence excerpts from retrieved pages with source locations.
-- [ ] Evaluate source quality, independence, date, scope, and methodology.
-- [ ] Implement claim-by-claim verdicts and abstention.
-- [ ] Implement citation integrity checks and golden regression cases.
+## 3. Поисковые движки и источники
 
-Exit: clear claims are assessed end-to-end; no unsupported citation is sent as verified evidence; no paid provider or paid fallback can be invoked.
+- [x] Tavily — поисковый адаптер.
+- [x] FreeNewsAPI — дополнительный поисковый адаптер.
+- [x] Google News RSS — канал обнаружения публикаций.
+- [x] RSS-пул независимых редакций разных стран; все редакции равноправны, без рейтинга доверия.
+- [x] Нейтральный запрос и запрос, ищущий возможные опровержения.
+- [x] Поиск по отдельным проверяемым тезисам.
+- [x] Ограничение количества тезисов и поисковых запросов.
+- [x] Переживание отказа отдельного поискового провайдера.
+- [ ] Учёт расхода и жёсткие квоты поисковых API.
+- [ ] Добавить дополнительные поисковые каналы и первичные источники по мере необходимости.
 
-## Phase 5 — Reliability and pilot
-- [ ] Add PostgreSQL persistence and migrations.
-- [ ] Add check lifecycle and idempotency.
-- [ ] Add structured redacted logs and basic metrics.
-- [ ] Add rate and concurrency limits.
-- [ ] Define retention and deletion behavior.
-- [ ] Run a small private pilot.
-- [ ] Review false positives/negatives, citation failures, and abstention quality.
+**Статус:** несколько каналов уже объединены; пока нет полноценной оценки независимости найденных публикаций.
 
-## Phase 6 — Video links and transcript-first analysis\n- [ ] Define supported public video platforms and permitted transcript access methods.\n- [ ] Retrieve captions/transcripts with timestamps and language metadata where available.\n- [ ] Extract checkable spoken claims and route them through the existing evidence workflow.\n- [ ] Clearly disclose when transcript coverage is partial or unavailable.\n- [ ] Add mocked tests for captions, missing tracks, language variants, and provider failures.\n\n## Phase 8 — Visual media research (post-MVP)
-- [ ] Define supported platforms and file limits.
-- [ ] Add durable asynchronous jobs if required.
-- [ ] Add audio extraction and transcription.
-- [ ] Add key-frame sampling and OCR/vision analysis.
-- [ ] Add lawful source tracing integrations where available.
-- [ ] Add media-specific provenance and uncertainty reporting.
+## 4. Research Engine — независимое исследование
 
-## Immediate next step
-Implement safe retrieval of selected Tavily result pages, with strict SSRF protections, timeouts, redirect validation, content-type allowlists, and response-size limits. Until retrieval and evidence evaluation exist, the bot must continue to label results as search leads only.
+- [x] Выделить отдельный оркестратор поиска из application-сервиса.
+- [x] Выполнять нейтральный и контрпоиск по каждому проверяемому тезису.
+- [x] Распределять запросы по доступным провайдерам.
+- [x] Ограничивать общий бюджет вызовов и число результатов на вызов.
+- [x] Сохранять трассу: тезис, направление поиска, запрос и результаты каждого канала.
+- [x] Убирать повторные URL из общего списка, сохраняя следы провайдеров в трассе.
+- [ ] Нормализовать канонические URL, домены и идентификаторы публикаций.
+- [ ] Выявлять синдикацию, перепечатки и общий первоисточник.
+- [ ] Различать редакционные материалы, первичные документы, заявления и агрегаторы.
+- [ ] Искать первичные документы, статистику, исследования и официальные наборы данных.
+- [ ] Добавить языковое и географическое расширение запросов.
+- [ ] Научить движок находить пробелы в доказательствах и запускать ограниченный дополнительный раунд.
+- [ ] Ввести общий бюджет времени, запросов, страниц и стоимости на одно исследование.
+
+**Статус:** первая версия оркестратора реализуется в текущей ветке. Дедупликация URL не означает независимость источников. Автоматический дополнительный раунд пока не включён.
+
+## 5. Получение публикаций и извлечение данных
+
+- [x] Безопасный HTTP(S)-загрузчик с проверкой адресов и редиректов.
+- [x] Ограничение размера ответа, таймауты и allowlist типов содержимого.
+- [x] Извлечение видимого текста и базовой HTML-структуры.
+- [x] Извлечение метаданных Open Graph и JSON-LD.
+- [x] Приоритет articleBody из JSON-LD, затем article/main и безопасный fallback.
+- [x] Фильтрация типовых элементов навигации и футеров.
+- [x] Сбор диагностик на реальных редакционных сайтах.
+- [ ] Устранить остаточные проблемы извлечения для отдельных издателей.
+- [ ] Решить DNS rebinding / pinning на уровне соединения.
+- [ ] Добавить извлечение таблиц, PDF и структурированных данных.
+- [ ] Разделять утверждения автора публикации, цитаты и позицию пользователя.
+
+**Статус:** базовое извлечение работает, но качество зависит от конкретного сайта. Полной защиты от DNS rebinding пока нет.
+
+## 6. Claims & Evidence Engine
+
+- [x] Детерминированное выделение предварительных тезисов.
+- [x] Опциональное AI-выделение тезисов через Polza.
+- [x] Проверка, что AI вернул дословные фрагменты исходного текста.
+- [x] Детерминированный fallback при ошибке AI.
+- [x] Извлечение точных фрагментов из загруженных страниц с позициями в тексте.
+- [x] Первая эвристическая классификация фрагментов: поддерживает / противоречит / контекст / недостаточно данных.
+- [x] Отдельная оценка каждого фрагмента по каждому тезису.
+- [ ] Семантическое сопоставление утверждений и доказательств.
+- [ ] Оценка первичности, методологии, актуальности и области применимости источника.
+- [ ] Проверка независимости доказательств и общего происхождения.
+- [ ] Обработка конфликтующих свидетельств и контекста цитат.
+- [ ] Калибровка уверенности и честное воздержание от вердикта.
+- [ ] Проверка каждой ссылки и цитаты на соответствие исходному материалу.
+
+**Статус:** извлечение и первичная эвристика есть; качественный движок оценки доказательств ещё впереди.
+
+## 7. AI-провайдеры
+
+- [x] Polza API-адаптер: каталог моделей, chat completions, embeddings.
+- [x] Секреты и ответы провайдера не попадают в обычные логи.
+- [x] Ручной smoke workflow; без автоматических платных вызовов.
+- [x] AI-выделение тезисов включается только отдельным флагом.
+- [ ] Проверить реальный API smoke test после отдельного разрешения на платный вызов.
+- [ ] Подключить AI к формированию поисковых стратегий и анализу найденных фрагментов.
+- [ ] Подключить embeddings только после выбора хранилища и дизайна индекса.
+- [ ] Оценить модели на независимом тестовом наборе до включения в основной поток.
+
+**Статус:** инфраструктура и один opt-in сценарий готовы. AI не выполняет поиск и не выносит вердикты; по умолчанию платные запросы выключены.
+
+## 8. Оценка качества и тестирование
+
+- [x] Unit- и regression-тесты основных модулей.
+- [x] Adversarial-тесты эвристической оценки.
+- [x] Офлайн evaluation harness.
+- [x] Корпус из 63 примеров на русском и английском.
+- [ ] Независимая проверка эталонных меток.
+- [ ] Расширить корпус новостями, социальными сетями, причинными тезисами и конфликтными случаями.
+- [ ] Проверять качество по типам утверждений и языкам, а не только общей accuracy.
+- [ ] Добавить тесты качества цитирования, происхождения и независимости источников.
+- [ ] Прогнать реальные сценарии из Telegram перед пилотом.
+
+**Статус:** тестовая база есть, но корпус пока ограничен и его эталонные метки требуют независимой проверки.
+
+## 9. Надёжность и запуск
+
+- [ ] PostgreSQL и миграции.
+- [ ] Асинхронные задачи и управление жизненным циклом проверки.
+- [ ] Идемпотентность, очереди и ограничение параллелизма.
+- [ ] Защита от спама и злоупотребления API.
+- [ ] Мониторинг, редактированные логи и метрики.
+- [ ] Политика хранения и удаления данных.
+- [ ] Развёртывание production-инстанса и резервное копирование.
+- [ ] Закрытый пилот и разбор ошибок.
+
+**Статус:** production-инфраструктура ещё не развёрнута.
+
+## 10. Видео и визуальные материалы — после текстового MVP
+
+- [ ] Список поддерживаемых платформ и законных способов получения субтитров.
+- [ ] Получение расшифровки с таймкодами и языком.
+- [ ] Выделение произнесённых тезисов и передача в Research Engine.
+- [ ] Явное сообщение о неполной или недоступной расшифровке.
+- [ ] Позже: аудио, ключевые кадры, OCR и анализ изображений.
+
+**Статус:** не начато; не блокирует первый текстовый MVP.
+
+---
+
+## Ближайшая последовательность работ
+
+1. Завершить первую версию Research Engine и проверить её бюджет/трассировку.
+2. Добавить нормализацию URL и модель происхождения публикаций.
+3. Научиться обнаруживать перепечатки и общий первоисточник без ложных заявлений о независимости.
+4. Улучшить семантическую оценку фрагментов и качество воздержания.
+5. Расширить и независимо проверить evaluation corpus.
+6. Только после этого подключать ограниченный цикл дополнительного поиска и синтез вердикта.
+
+**Главный принцип:** десять сайтов, перепечатавших один материал, — это не десять независимых подтверждений. Количество ссылок само по себе ничего не доказывает.
