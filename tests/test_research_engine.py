@@ -3,7 +3,10 @@
 import pytest
 
 from openvence.processing.claims import Claim, ClaimKind
-from openvence.processing.research_engine import SearchBudget, run_independent_search
+from openvence.processing.research_engine import (
+    SearchBudget,
+    run_independent_search,
+)
 from openvence.providers.search.tavily import SearchResult
 
 
@@ -13,7 +16,12 @@ class FakeProvider:
         self.results = results
         self.queries: list[str] = []
 
-    async def search(self, query: str, max_results: int = 5, search_depth: str = "basic"):
+    async def search(
+        self,
+        query: str,
+        max_results: int = 5,
+        search_depth: str = "basic",
+    ):
         self.queries.append(query)
         return self.results[:max_results]
 
@@ -26,8 +34,14 @@ class BrokenProvider:
 @pytest.mark.asyncio
 async def test_runs_neutral_and_counter_search_across_providers() -> None:
     claim = Claim("The central bank raised rates yesterday.", ClaimKind.FACTUAL, True, "")
-    a = FakeProvider("A", [SearchResult(title="A", url="https://a.example/story", content="lead")])
-    b = FakeProvider("B", [SearchResult(title="B", url="https://b.example/story", content="lead")])
+    a = FakeProvider(
+        "A",
+        [SearchResult(title="A", url="https://a.example/story", content="lead")],
+    )
+    b = FakeProvider(
+        "B",
+        [SearchResult(title="B", url="https://b.example/story", content="lead")],
+    )
 
     result = await run_independent_search(
         claims=(claim,), source_text=claim.text, providers=(a, b)
@@ -43,8 +57,27 @@ async def test_runs_neutral_and_counter_search_across_providers() -> None:
 @pytest.mark.asyncio
 async def test_deduplicates_same_url_but_keeps_provider_trace() -> None:
     claim = Claim("A factual event happened yesterday.", ClaimKind.FACTUAL, True, "")
-    a = FakeProvider("A", [SearchResult(title="A", url="https://news.example/story?utm=x", content="lead")])
-    b = FakeProvider("B", [SearchResult(title="B", url="https://news.example/story", content="lead", provider="B")])
+    a = FakeProvider(
+        "A",
+        [
+            SearchResult(
+                title="A",
+                url="https://news.example/story?utm=x",
+                content="lead",
+            )
+        ],
+    )
+    b = FakeProvider(
+        "B",
+        [
+            SearchResult(
+                title="B",
+                url="https://news.example/story",
+                content="lead",
+                provider="B",
+            )
+        ],
+    )
 
     result = await run_independent_search(
         claims=(claim,), source_text=claim.text, providers=(a, b)
@@ -75,7 +108,10 @@ async def test_budget_caps_provider_calls_and_reports_exhaustion() -> None:
 @pytest.mark.asyncio
 async def test_provider_failure_does_not_stop_other_searches() -> None:
     claim = Claim("A factual event happened yesterday.", ClaimKind.FACTUAL, True, "")
-    good = FakeProvider("Good", [SearchResult(title="Good", url="https://good.example/", content="lead")])
+    good = FakeProvider(
+        "Good",
+        [SearchResult(title="Good", url="https://good.example/", content="lead")],
+    )
     result = await run_independent_search(
         claims=(claim,), source_text=claim.text, providers=(BrokenProvider(), good)
     )
@@ -91,7 +127,10 @@ async def test_skips_unsafe_urls_from_provider_results() -> None:
         claims=(),
         source_text="A factual statement happened.",
         providers=(
-            FakeProvider("Unsafe", [SearchResult(title="bad", url="javascript:alert(1)", content="x")]),
+            FakeProvider(
+                "Unsafe",
+                [SearchResult(title="bad", url="javascript:alert(1)", content="x")],
+            ),
         ),
     )
     assert result.sources == ()
