@@ -496,6 +496,34 @@ def format_report(report: ResearchReport) -> str:
             lines.append(f"Почему так: {_one_line(assessment.rationale, 500)}")
             lines.append(_one_line(passage.final_url, 400))
 
+    if report.semantic_assessments or report.semantic_assessment_failures:
+        semantic_labels = {
+            "supports": "ПОДДЕРЖИВАЕТ",
+            "contradicts": "ПРОТИВОРЕЧИТ",
+            "context": "КОНТЕКСТ",
+            "inconclusive": "НЕДОСТАТОЧНО ДАННЫХ",
+        }
+        lines.extend(["", "AI-ОЦЕНКА СМЫСЛА ФРАГМЕНТОВ"])
+        lines.append(
+            "Предварительная интерпретация модели; цитаты сверены с текстом страницы. "
+            "Это не итоговый вердикт."
+        )
+        for item in report.semantic_assessments:
+            lines.append(
+                f"• [{semantic_labels[item.label.value]}] "
+                f"{_one_line(item.passage.page_title, 110)} "
+                f"(уверенность модели: {item.confidence})"
+            )
+            if item.quote:
+                lines.append(f"  Дословная цитата: «{_one_line(item.quote, 500)}»")
+            lines.append(f"  Обоснование модели: {_one_line(item.rationale, 350)}")
+            lines.append(f"  {_one_line(item.passage.final_url, 300)}")
+        if report.semantic_assessment_failures:
+            lines.append(
+                f"AI не смог оценить фрагментов: {report.semantic_assessment_failures}; "
+                "для них сохранена детерминированная эвристическая оценка."
+            )
+
     page_by_url = {page.requested_url: page for page in report.pages}
     lines.extend(["", "ИСТОЧНИКИ ПО РЕЛЕВАНТНОСТИ"])
     for index, item in enumerate(report.ranked_sources, start=1):
