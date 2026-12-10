@@ -5,6 +5,7 @@ on:
     branches:
       - evaluation/live-publisher-smoke
       - evaluation/live-extraction-quality
+      - main
 
 permissions:
   contents: read
