@@ -537,9 +537,7 @@ class FakeSemanticAssessor:
         self.error = error
         self.calls: list[tuple[str, object]] = []
 
-    async def assess(
-        self, claim_text: str, passage: CandidatePassage
-    ) -> SemanticPassageAssessment:
+    async def assess(self, claim_text: str, passage: CandidatePassage) -> SemanticPassageAssessment:
         self.calls.append((claim_text, passage))
         if self.error is not None:
             raise self.error
