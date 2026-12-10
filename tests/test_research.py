@@ -469,9 +469,7 @@ async def test_research_fetches_a_bounded_set_of_document_like_citations() -> No
         title="Annual report",
         text="The agency annual report.",
     )
-    fetcher = MappingPageFetcher(
-        {article_url: article, dataset_url: dataset, report_url: report}
-    )
+    fetcher = MappingPageFetcher({article_url: article, dataset_url: dataset, report_url: report})
     search = FakeSearch(
         [SearchResult(title="Population report", url=article_url, content="Population data")]
     )
@@ -504,8 +502,7 @@ async def test_citation_followups_are_capped_at_three_per_research_run() -> None
         title="Article",
         text="A factual statement in the article.",
         citations=tuple(
-            ArticleCitation(url, f"Report {index}")
-            for index, url in enumerate(citation_urls)
+            ArticleCitation(url, f"Report {index}") for index, url in enumerate(citation_urls)
         ),
     )
     pages = {
@@ -527,9 +524,7 @@ async def test_citation_followups_are_capped_at_three_per_research_run() -> None
         [SearchResult(title="Article", url=article_url, content="A factual statement")]
     )
 
-    result = await ResearchService(search, page_fetcher=fetcher).check(
-        "A factual statement."
-    )
+    result = await ResearchService(search, page_fetcher=fetcher).check("A factual statement.")
 
     assert fetcher.urls == [article_url, *citation_urls[:3]]
     assert len(result.pages) == 4
