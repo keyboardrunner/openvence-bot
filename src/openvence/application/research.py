@@ -7,8 +7,8 @@ from urllib.parse import urlsplit
 import httpx
 
 from openvence.processing.assessment import PassageAssessment, assess_passages
-from openvence.processing.claims import Claim, extract_claims
 from openvence.processing.claim_source_fit import ClaimSourceFit, assess_claim_source_fit
+from openvence.processing.claims import Claim, extract_claims
 from openvence.processing.clustering import StoryGroup, group_related_stories
 from openvence.processing.evidence import CandidatePassage, extract_candidate_passages
 from openvence.processing.provenance import (
