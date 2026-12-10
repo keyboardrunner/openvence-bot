@@ -191,11 +191,7 @@ def _parse_feed(body: bytes, feed: FeedSource) -> list[SearchResult]:
     if b"<!DOCTYPE" in upper or b"<!ENTITY" in upper:
         raise ValueError("publisher feed contains a forbidden XML declaration")
     root = ElementTree.fromstring(body)
-    entries = [
-        element
-        for element in root.iter()
-        if _local(element.tag) in {"item", "entry"}
-    ]
+    entries = [element for element in root.iter() if _local(element.tag) in {"item", "entry"}]
     results: list[SearchResult] = []
     for entry in entries[:100]:
         title = _child_text(entry, "title")
