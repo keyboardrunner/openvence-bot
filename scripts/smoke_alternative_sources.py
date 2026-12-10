@@ -174,7 +174,7 @@ async def _probe_url(client: httpx.AsyncClient, url: str, kind: str) -> dict[str
         if status != 200:
             result["status"] = "unavailable"
             return result
-        if kind in {"official_feed", "feed_candidate", "google_news_rss"}:
+        if kind in {"official_feed", "feed_candidate", "google_news_rss", "rssamp_feed"}:
             try:
                 result.update(_parse_feed(body))
                 result["status"] = "ok" if result["items_found"] else "empty"
