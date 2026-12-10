@@ -92,7 +92,7 @@ def parse_semantic_assessment(
     elif not quote or quote not in passage.text:
         raise SemanticAssessmentError("quoted evidence is not an exact source substring")
 
-    quote_start = passage.text.find(quote) if quote else -1
+    quote_start = passage.start_offset + passage.text.find(quote) if quote else -1
     quote_end = quote_start + len(quote) if quote else -1
     if quote and _numbers(claim_text) and not _numbers(quote).issuperset(_numbers(claim_text)):
         label = SemanticLabel.INCONCLUSIVE
