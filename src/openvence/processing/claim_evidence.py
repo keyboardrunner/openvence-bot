@@ -144,9 +144,7 @@ def summarize_claim_evidence(
                 )
             )
 
-        url_labels = {
-            label: sum(signal.label == label for signal in signals) for label in _LABELS
-        }
+        url_labels = {label: sum(signal.label == label for signal in signals) for label in _LABELS}
         origin_groups = _group_origin_signals(signals, provenance_links)
         group_counts = {
             label: sum(group.label == label for group in origin_groups) for label in _LABELS
