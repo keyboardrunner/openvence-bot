@@ -1,6 +1,6 @@
 # Openvence — MVP Delivery Plan
 
-**Goal:** deliver a reliable text-and-URL fact-checking Telegram bot without making access to an LLM provider a blocker.
+**Goal:** deliver a reliable Telegram fact-checking bot for chat claims, standalone public article/post URLs, and supported video links with accessible transcripts. AI assists claim analysis and research; it does not replace search or evidence.
 
 ## Phase 0 — Foundations
 - [x] Create Python project configuration and package layout.
@@ -35,7 +35,7 @@ Exit: submitted text reaches Tavily when configured; results are labelled as lea
 - [ ] Implement URL validation and SSRF protections.
 - [ ] Add safe retrieval with timeouts, DNS/redirect checks, and byte limits.
 - [ ] Extract article text and metadata where accessible.
-- [ ] Handle redirects and unsupported/paywalled pages safely.
+- [x] Handle redirects and unsupported/paywalled pages safely.
 - [ ] Separate claims in the page from claims made by the user about the page.
 - [ ] Test private IPs, redirect chains, malformed URLs, oversized responses, and extraction failures.
 
@@ -63,7 +63,7 @@ Exit: clear claims are assessed end-to-end; no unsupported citation is sent as v
 - [ ] Run a small private pilot.
 - [ ] Review false positives/negatives, citation failures, and abstention quality.
 
-## Phase 6 — Media research (post-MVP)
+## Phase 6 — Video links and transcript-first analysis\n- [ ] Define supported public video platforms and permitted transcript access methods.\n- [ ] Retrieve captions/transcripts with timestamps and language metadata where available.\n- [ ] Extract checkable spoken claims and route them through the existing evidence workflow.\n- [ ] Clearly disclose when transcript coverage is partial or unavailable.\n- [ ] Add mocked tests for captions, missing tracks, language variants, and provider failures.\n\n## Phase 7 — Visual media research (post-MVP)
 - [ ] Define supported platforms and file limits.
 - [ ] Add durable asynchronous jobs if required.
 - [ ] Add audio extraction and transcription.
