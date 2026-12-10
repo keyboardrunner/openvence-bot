@@ -181,7 +181,6 @@ async def test_article_metadata_falls_back_to_common_meta_tags() -> None:
     assert page.language == "en_US"
 
 
-
 @pytest.mark.asyncio
 async def test_excludes_navigation_chrome_but_keeps_article_body() -> None:
     async def resolver(_: str) -> list[str]:
@@ -216,7 +215,11 @@ async def test_excludes_navigation_chrome_but_keeps_article_body() -> None:
     assert "primary evidence and context" in page.text
     assert "second paragraph" in page.text
     for chrome in (
-        "Site masthead", "Top navigation", "Accept all cookies",
-        "Article breadcrumbs", "Related stories", "Copyright",
+        "Site masthead",
+        "Top navigation",
+        "Accept all cookies",
+        "Article breadcrumbs",
+        "Related stories",
+        "Copyright",
     ):
         assert chrome not in page.text
