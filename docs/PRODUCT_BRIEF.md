@@ -29,8 +29,8 @@ A user replies to a specific message and invokes the bot, or explicitly mentions
 ### Private chat: text or URL
 A user sends a claim or public URL. Openvence extracts accessible content, identifies claims, researches them, and returns a structured report. If the page cannot be accessed, it says so and asks for pasted text or an upload; it must not pretend to have read it.
 
-### Media — later phase
-For uploaded or accessible video, Openvence may transcribe speech, inspect sampled frames, extract visible text, and research claims about the event. It must distinguish what is visible/audible, what the author claims, what external evidence establishes, and what remains unknown.
+### Video links — staged MVP extension
+The first video slice accepts supported public video links only when a lawful, accessible transcript or caption track can be obtained. Openvence checks spoken claims as text and clearly states that it has not verified visual content. Unsupported platforms, unavailable captions, and inaccessible videos must produce an honest limitation rather than a guessed summary. Frame sampling, OCR, audio/visual forensics, and deepfake analysis remain later phases.
 
 ## Product principles
 1. Evidence over opinions.
@@ -53,7 +53,7 @@ Brand:
 Included:
 - Private Telegram chat and explicitly invoked group checks.
 - Plain-text claims.
-- Public article/page URLs where safely and legally accessible.
+- Standalone public article/post URLs where safely and legally accessible.\n- Supported video URLs when an accessible transcript/caption track is available; transcript-only analysis is clearly labelled.
 - Claim extraction and decomposition.
 - Multilingual web research, including counter-evidence searches.
 - Evidence-backed assessment, context, caveats, and citations.
@@ -61,7 +61,7 @@ Included:
 - Basic persistence, rate limits, and safe error handling.
 
 Deferred:
-- Video/image forensics.
+- Video/image forensics, frame sampling, OCR, and deepfake analysis.
 - Broad social-platform scraping.
 - User profiles, reputation scores, and public leaderboards.
 - Persistent preference learning.

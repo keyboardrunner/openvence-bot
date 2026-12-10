@@ -13,7 +13,7 @@ flowchart TD
     APP -->|No key| OFF[Search unavailable response]
     APP -->|Tavily configured| SEARCH[Tavily Search]
     SEARCH --> FILTER[Keep HTTP(S) source URLs]
-    FILTER --> FETCH[Validate URL + DNS; bounded page fetch]\n    FETCH --> EXTRACT[Extract title and text]\n    EXTRACT --> RENDER[Search leads + retrieved page text]
+    FILTER --> FETCH[Validate URL + DNS; bounded page fetch]\n    FETCH --> EXTRACT[Extract title and text]\n    SEARCH --> FILTER[Keep HTTP(S) source URLs]\n    FILTER --> FETCH2[Validate and fetch candidate pages]\n    FETCH2 --> RENDER[Search leads + retrieved page text]
     OFF --> TGOUT[Telegram response]
     RENDER --> TGOUT
 ~~~
@@ -45,7 +45,7 @@ Expand the structure only when the next vertical slice requires it.
 ResearchService.check(submitted_text):
 - trims and validates submitted text;
 - rejects empty input and input longer than 2,000 characters;
-- uses at most the first 500 characters as one search query;
+- detects a standalone public HTTP(S) URL and fetches it directly through SafePageFetcher;\n- extracts candidate claims from the fetched page text, never from the URL string;\n- otherwise uses the submitted text and at most the first 500 characters as a fallback search query;
 - returns a clear unavailable/failed/no-results/sources-found status;
 - filters result links to HTTP(S);\n- optionally retrieves bounded public pages, manually validates redirects, and extracts visible text plus publisher-supplied article metadata;
 - ranks candidate sources locally with BM25 by default (TF-IDF is available);

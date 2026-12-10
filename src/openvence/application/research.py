@@ -16,10 +16,17 @@ from openvence.providers.search.freenewsapi import FreeNewsAPIError
 from openvence.providers.search.google_news import GoogleNewsError
 from openvence.providers.search.publisher_rss import PublisherRSSError
 from openvence.providers.search.tavily import SearchResult, TavilyAPIError
-from openvence.providers.web.page_fetcher import PageDocument, PageFetchError, SafePageFetcher
+from openvence.providers.web.page_fetcher import PageDocument, PageFetchError
 
 MAX_INPUT_CHARS = 2000
 MAX_QUERY_CHARS = 500
+
+
+class PageFetcher(Protocol):
+    """Bounded public-page retrieval contract for the application layer."""
+
+    async def fetch(self, url: str) -> PageDocument:
+        """Fetch one public page and return extracted text plus provenance."""
 
 
 class WebSearch(Protocol):
@@ -60,6 +67,7 @@ class ResearchReport:
     passage_assessments: tuple[PassageAssessment, ...] = ()
     pages_failed: int = 0
     query_was_truncated: bool = False
+    input_url: str | None = None
 
 
 class ResearchService:
@@ -70,7 +78,7 @@ class ResearchService:
         search: WebSearch | None,
         max_results: int = 5,
         search_depth: str = "basic",
-        page_fetcher: SafePageFetcher | None = None,
+        page_fetcher: PageFetcher | None = None,
         secondary_search: WebSearch | None = None,
         tertiary_search: WebSearch | None = None,
         quaternary_search: WebSearch | None = None,
@@ -94,29 +102,35 @@ class ResearchService:
             raise ValueError("submitted text must not be empty")
         if len(text) > MAX_INPUT_CHARS:
             raise ValueError(f"submitted text must be at most {MAX_INPUT_CHARS} characters")
-        claims = extract_claims(text)
-        if all(
-            provider is None
-            for provider in (
-                self._search,
-                self._secondary_search,
-                self._tertiary_search,
-                self._quaternary_search,
-            )
-        ):
-            return ResearchReport(submitted_text=text, status="search_unavailable", claims=claims)
+        input_url = _single_http_url(text)
+        direct_page: PageDocument | None = None
+        analysis_text = text
+        if input_url is not None:
+            if self._page_fetcher is None:
+                return ResearchReport(
+                    submitted_text=text,
+                    status="url_fetch_unavailable",
+                    input_url=input_url,
+                )
+            try:
+                direct_page = await self._page_fetcher.fetch(input_url)
+            except (PageFetchError, ValueError, httpx.HTTPError):
+                return ResearchReport(
+                    submitted_text=text,
+                    status="url_fetch_failed",
+                    input_url=input_url,
+                    pages_failed=1,
+                )
+            analysis_text = direct_page.text
+            if not analysis_text.strip():
+                return ResearchReport(
+                    submitted_text=text,
+                    status="url_no_text",
+                    input_url=input_url,
+                    pages=(direct_page,),
+                )
 
-        plans = plan_claim_searches(claims)
-        query_jobs: list[tuple[str, str, str]] = []
-        for plan in plans:
-            query_jobs.append((plan.claim.text, "neutral", plan.neutral))
-            query_jobs.append((plan.claim.text, "counter", plan.counter))
-        if not query_jobs:
-            query_jobs.append(("", "general", text[:MAX_QUERY_CHARS]))
-
-        results: list[SearchResult] = []
-        traces: list[ClaimSearchTrace] = []
-        search_failed = False
+        claims = extract_claims(analysis_text)
         providers = tuple(
             provider
             for provider in (
@@ -127,6 +141,20 @@ class ResearchService:
             )
             if provider is not None
         )
+        if not providers and direct_page is None:
+            return ResearchReport(submitted_text=text, status="search_unavailable", claims=claims)
+
+        plans = plan_claim_searches(claims)
+        query_jobs: list[tuple[str, str, str]] = []
+        for plan in plans:
+            query_jobs.append((plan.claim.text, "neutral", plan.neutral))
+            query_jobs.append((plan.claim.text, "counter", plan.counter))
+        if not query_jobs:
+            query_jobs.append(("", "general", analysis_text[:MAX_QUERY_CHARS]))
+
+        results: list[SearchResult] = []
+        traces: list[ClaimSearchTrace] = []
+        search_failed = False
         for claim_text, direction, query in query_jobs:
             query_results: list[SearchResult] = []
             for provider in providers:
@@ -156,6 +184,18 @@ class ResearchService:
                 )
             )
 
+        if direct_page is not None:
+            results.insert(
+                0,
+                SearchResult(
+                    title=direct_page.title or input_url or "Submitted page",
+                    url=input_url or direct_page.final_url,
+                    content=direct_page.description or direct_page.text[:300],
+                    provider="Submitted URL",
+                    publisher=direct_page.publisher,
+                    published_date=direct_page.published_at,
+                ),
+            )
         safe_results = _deduplicate_sources(
             [result for result in results if _is_public_http_url(result.url)]
         )
@@ -166,20 +206,24 @@ class ResearchService:
                 status=status,
                 claims=claims,
                 search_traces=tuple(traces),
-                query_was_truncated=len(text) > MAX_QUERY_CHARS,
+                query_was_truncated=len(analysis_text) > MAX_QUERY_CHARS,
+                input_url=input_url,
             )
 
-        pages: list[PageDocument] = []
+        pages: list[PageDocument] = [direct_page] if direct_page is not None else []
         pages_failed = 0
         if self._page_fetcher is not None:
+            fetched_urls = {page.requested_url for page in pages}
             for source in safe_results:
+                if source.url in fetched_urls:
+                    continue
                 try:
                     pages.append(await self._page_fetcher.fetch(source.url))
                 except (PageFetchError, ValueError, httpx.HTTPError):
                     pages_failed += 1
 
         ranked = rank_sources(
-            text,
+            analysis_text,
             safe_results,
             pages,
             method=self._ranking_method,
@@ -199,7 +243,8 @@ class ResearchService:
             candidate_passages=passages,
             passage_assessments=assessments,
             pages_failed=pages_failed,
-            query_was_truncated=len(text) > MAX_QUERY_CHARS,
+            query_was_truncated=len(analysis_text) > MAX_QUERY_CHARS,
+            input_url=input_url,
         )
 
 
@@ -210,6 +255,21 @@ def format_report(report: ResearchReport) -> str:
             "Openvence пока не может выполнить веб-поиск: не настроен ни один "
             "поисковый API key.\n\n"
             "Текст получен, но никаких выводов о его достоверности не сделано."
+        )
+    if report.status == "url_fetch_unavailable":
+        return (
+            "Получена ссылка, но безопасное чтение страниц не настроено. "
+            "Пришли текст публикации, чтобы продолжить."
+        )
+    if report.status == "url_fetch_failed":
+        return (
+            "Не удалось безопасно получить содержимое страницы. "
+            "Я не анализировал её. Пришли текст публикации или другую публичную ссылку."
+        )
+    if report.status == "url_no_text":
+        return (
+            "Страница открылась, но извлечь из неё текст не удалось. "
+            "Пришли текст публикации или доступную расшифровку видео."
         )
     if report.status == "search_failed":
         return _format_claims(report.claims) + (
@@ -350,6 +410,20 @@ def format_report(report: ResearchReport) -> str:
         ]
     )
     return "\n".join(lines)[:3900]
+
+
+def _single_http_url(value: str) -> str | None:
+    """Recognize a standalone HTTP(S) URL."""
+    candidate = value.strip().strip("<>")
+    parsed = urlsplit(candidate)
+    if (
+        candidate == value.strip()
+        and parsed.scheme in {"http", "https"}
+        and parsed.hostname
+        and not any(char.isspace() for char in candidate)
+    ):
+        return candidate
+    return None
 
 
 def _is_public_http_url(value: str) -> bool:

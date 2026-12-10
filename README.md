@@ -18,7 +18,7 @@ Openvence is a Telegram-first fact-checking and open-source research assistant. 
 ## Primary use cases
 1. In a Telegram group, a user replies to a message and invokes the bot to check that exact message.
 2. In a private chat, a user sends text for research.
-3. Later: public URL extraction, claim-by-claim evidence evaluation, and media forensics.
+3. Public article/post URLs are accepted directly when safely retrievable; video links and transcript-first analysis are the next media intake slice.
 
 ## Documentation
 - Product Brief: docs/PRODUCT_BRIEF.md
@@ -45,13 +45,13 @@ The Telegram prototype has a deliberately limited research path:
 - Article metadata is extracted from JSON-LD, Open Graph, and common metadata tags: authors, publication date, publisher, language, description, and canonical URL where available.
 - Candidate sources are locally ranked with BM25 by default; TF-IDF is also implemented. These scores indicate lexical relevance only, not credibility or truth.
 - Similar headlines are grouped into tentative event clusters using conservative title similarity. Individual articles remain visible; a cluster is not proof of a shared origin or independent corroboration.
-- Retrieved pages are still unassessed material, not verified evidence. No truth verdict is generated.
+- A standalone public HTTP(S) URL is fetched directly through the bounded page fetcher; inaccessible pages are reported without pretending to have inspected them. Retrieved pages remain unassessed material, not verified evidence. No truth verdict is generated.
 - Input is limited to 2,000 characters; the search query is limited to the first 500 characters.
 - CI checks formatting, lint, typing, and tests. The Telegram smoke test verifies the bot token but does not keep the bot online.
 
 An optional Polza.ai adapter is implemented for model catalog lookup, bounded chat completions, and embeddings. It is not yet invoked by the live research pipeline. Model IDs are configurable; no automatic model or paid fallback is used.
 
-This is not yet a full fact-checker: its claim splitting is heuristic and has not yet been validated against a broad benchmark; it does not evaluate evidence or issue verdicts. Page retrieval uses URL and DNS checks, manual redirect validation, timeouts, content-type allowlisting, and a response byte limit. DNS is checked before each request, but the HTTP client resolves the hostname again while connecting; DNS pinning is not yet implemented, so this is not a complete SSRF guarantee. Those steps must be implemented before the bot describes a claim as supported or false.
+This is not yet a complete fact-checker: claim splitting and passage assessment remain narrow heuristics, not semantic reasoning or source-quality evaluation. It does not issue final verdicts. Video links/transcripts, mixed text-plus-URL intake, and audio/video analysis are not yet implemented. Page retrieval uses URL and DNS checks, manual redirect validation, timeouts, content-type allowlisting, and a response byte limit. DNS is checked before each request, but the HTTP client resolves the hostname again while connecting; DNS pinning is not yet implemented, so this is not a complete SSRF guarantee. Those steps must be implemented before the bot describes a claim as supported or false.
 
 ## Current low-cost stack
 
