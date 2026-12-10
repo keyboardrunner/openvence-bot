@@ -110,8 +110,6 @@ def test_duplicate_normalized_source_urls_are_counted_once() -> None:
 
     assert report.source_count == 1
 
-
-
 def test_detects_shared_cited_url_without_claiming_primary_source() -> None:
     shared = "https://documents.example/report-2026"
     report = analyze_source_provenance(
