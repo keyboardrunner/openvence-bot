@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - evaluation/alternative-source-probes
+  pull_request:
+    branches:
+      - evaluation/live-publisher-smoke
 
 permissions:
   contents: read
