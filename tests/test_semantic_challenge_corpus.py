@@ -4,16 +4,12 @@ import json
 from pathlib import Path
 
 LABELS = {"supports", "contradicts", "context", "inconclusive"}
-CORPUS = (
-    Path(__file__).parent / "fixtures" / "semantic_assessment_challenges.jsonl"
-)
+CORPUS = Path(__file__).parent / "fixtures" / "semantic_assessment_challenges.jsonl"
 
 
 def test_semantic_challenge_corpus_has_valid_provenance_and_labels() -> None:
     cases = [
-        json.loads(line)
-        for line in CORPUS.read_text(encoding="utf-8").splitlines()
-        if line.strip()
+        json.loads(line) for line in CORPUS.read_text(encoding="utf-8").splitlines() if line.strip()
     ]
     assert len(cases) >= 12
     assert len({case["id"] for case in cases}) == len(cases)
