@@ -14,6 +14,7 @@ from openvence.processing.query_planner import plan_claim_searches
 from openvence.processing.ranking import RankedSource, rank_sources
 from openvence.providers.search.freenewsapi import FreeNewsAPIError
 from openvence.providers.search.google_news import GoogleNewsError
+from openvence.providers.search.publisher_rss import PublisherRSSError
 from openvence.providers.search.tavily import SearchResult, TavilyAPIError
 from openvence.providers.web.page_fetcher import PageDocument, PageFetchError, SafePageFetcher
 
@@ -72,6 +73,7 @@ class ResearchService:
         page_fetcher: SafePageFetcher | None = None,
         secondary_search: WebSearch | None = None,
         tertiary_search: WebSearch | None = None,
+        quaternary_search: WebSearch | None = None,
         ranking_method: str = "bm25",
     ) -> None:
         if ranking_method not in {"bm25", "tfidf"}:
@@ -79,6 +81,7 @@ class ResearchService:
         self._search = search
         self._secondary_search = secondary_search
         self._tertiary_search = tertiary_search
+        self._quaternary_search = quaternary_search
         self._max_results = max_results
         self._search_depth = search_depth
         self._page_fetcher = page_fetcher
@@ -94,7 +97,12 @@ class ResearchService:
         claims = extract_claims(text)
         if all(
             provider is None
-            for provider in (self._search, self._secondary_search, self._tertiary_search)
+            for provider in (
+                self._search,
+                self._secondary_search,
+                self._tertiary_search,
+                self._quaternary_search,
+            )
         ):
             return ResearchReport(submitted_text=text, status="search_unavailable", claims=claims)
 
@@ -111,7 +119,12 @@ class ResearchService:
         search_failed = False
         providers = tuple(
             provider
-            for provider in (self._search, self._secondary_search, self._tertiary_search)
+            for provider in (
+                self._search,
+                self._secondary_search,
+                self._tertiary_search,
+                self._quaternary_search,
+            )
             if provider is not None
         )
         for claim_text, direction, query in query_jobs:
@@ -125,7 +138,13 @@ class ResearchService:
                             search_depth=self._search_depth,
                         )
                     )
-                except (TavilyAPIError, FreeNewsAPIError, GoogleNewsError, httpx.HTTPError):
+                except (
+                    TavilyAPIError,
+                    FreeNewsAPIError,
+                    GoogleNewsError,
+                    PublisherRSSError,
+                    httpx.HTTPError,
+                ):
                     search_failed = True
             results.extend(query_results)
             traces.append(

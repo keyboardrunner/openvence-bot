@@ -3,10 +3,10 @@ name: Alternative publisher source probes
 on:
   push:
     branches:
-      - evaluation/alternative-source-probes
+      - feature/publisher-rss-discovery
   pull_request:
     branches:
-      - evaluation/live-publisher-smoke
+      - main
 
 permissions:
   contents: read

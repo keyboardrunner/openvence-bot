@@ -48,6 +48,58 @@ PUBLISHERS: dict[str, dict[str, Any]] = {
         "domain": "meduza.io",
         "feeds": ["https://meduza.io/rss/all"],
     },
+    "BBC News": {
+        "domain": "bbc.co.uk",
+        "feeds": ["https://feeds.bbci.co.uk/news/world/rss.xml"],
+    },
+    "The Guardian": {
+        "domain": "theguardian.com",
+        "feeds": ["https://www.theguardian.com/world/rss"],
+    },
+    "Deutsche Welle": {
+        "domain": "dw.com",
+        "feeds": ["https://rss.dw.com/xml/rss-en-all"],
+    },
+    "France 24": {
+        "domain": "france24.com",
+        "feeds": ["https://www.france24.com/en/rss"],
+    },
+    "Al Jazeera": {
+        "domain": "aljazeera.com",
+        "feeds": ["https://www.aljazeera.com/xml/rss/all.xml"],
+    },
+    "NPR": {
+        "domain": "npr.org",
+        "feeds": ["https://feeds.npr.org/1001/rss.xml"],
+    },
+    "ProPublica": {
+        "domain": "propublica.org",
+        "feeds": ["https://www.propublica.org/feeds/propublica/main"],
+    },
+    "CBC News": {
+        "domain": "cbc.ca",
+        "feeds": ["https://www.cbc.ca/webfeed/rss/rss-topstories"],
+    },
+    "ABC News Australia": {
+        "domain": "abc.net.au",
+        "feeds": ["https://www.abc.net.au/news/feed/45910/rss.xml"],
+    },
+    "El País": {
+        "domain": "elpais.com",
+        "feeds": ["https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada"],
+    },
+    "ANSA": {
+        "domain": "ansa.it",
+        "feeds": ["https://www.ansa.it/sito/notizie/topnews/topnews_rss.xml"],
+    },
+    "The Hindu": {
+        "domain": "thehindu.com",
+        "feeds": ["https://www.thehindu.com/feeder/default.rss"],
+    },
+    "The Kyiv Independent": {
+        "domain": "kyivindependent.com",
+        "feeds": ["https://kyivindependent.com/news-archive/rss/"],
+    },
 }
 
 
@@ -235,7 +287,7 @@ async def _probe_url(client: httpx.AsyncClient, url: str, kind: str) -> dict[str
 
 
 async def main() -> None:
-    timeout = httpx.Timeout(20.0, connect=8.0)
+    timeout = httpx.Timeout(10.0, connect=5.0)
     async with httpx.AsyncClient(
         timeout=timeout,
         headers={
@@ -262,25 +314,28 @@ async def main() -> None:
                 kind = "official_feed" if len(config["feeds"]) == 1 else "feed_candidate"
                 await add_probe(feed_url, kind)
 
-            robots_url = f"https://{domain}/robots.txt"
-            robots_result = await add_probe(robots_url, "robots")
-            sitemap_urls = list(robots_result.get("sitemaps", []))
-            if not sitemap_urls:
-                sitemap_urls = [
-                    f"https://{domain}/sitemap.xml",
-                    f"https://{domain}/sitemap_index.xml",
-                ]
-            for sitemap_url in sitemap_urls[:2]:
-                await add_probe(sitemap_url, "sitemap")
+            # The expanded international pool needs only a direct feed-health check.
+            # Keep the deeper fallback/index diagnostics for the four original Russian outlets.
+            if publisher in {"Verstka", "DOXA", "Mediazona", "Meduza"}:
+                robots_url = f"https://{domain}/robots.txt"
+                robots_result = await add_probe(robots_url, "robots")
+                sitemap_urls = list(robots_result.get("sitemaps", []))
+                if not sitemap_urls:
+                    sitemap_urls = [
+                        f"https://{domain}/sitemap.xml",
+                        f"https://{domain}/sitemap_index.xml",
+                    ]
+                for sitemap_url in sitemap_urls[:2]:
+                    await add_probe(sitemap_url, "sitemap")
 
-            google_url = "https://news.google.com/rss/search?" + urlencode(
-                {"q": f"site:{domain}", "hl": "ru", "gl": "RU", "ceid": "RU:ru"}
-            )
-            await add_probe(google_url, "google_news_rss")
+                google_url = "https://news.google.com/rss/search?" + urlencode(
+                    {"q": f"site:{domain}", "hl": "ru", "gl": "RU", "ceid": "RU:ru"}
+                )
+                await add_probe(google_url, "google_news_rss")
 
-            rssamp_url = "https://rssamp.com/api/search?" + urlencode({"q": domain})
-            await add_probe(rssamp_url, "rssamp_index")
             if publisher == "Verstka":
+                rssamp_url = "https://rssamp.com/api/search?" + urlencode({"q": domain})
+                await add_probe(rssamp_url, "rssamp_index")
                 await add_probe("https://rssamp.com/verstka-media", "rssamp_archive")
                 for suffix in ("rss", "atom", "json", "md"):
                     await add_probe(f"https://rssamp.com/verstka-media.{suffix}", "rssamp_feed")

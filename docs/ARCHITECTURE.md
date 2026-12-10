@@ -34,6 +34,8 @@ src/openvence/
   providers/
     search/
       tavily.py
+      google_news.py
+      publisher_rss.py
 ~~~
 
 Expand the structure only when the next vertical slice requires it.
@@ -72,7 +74,7 @@ format_report() labels returned records as candidate sources and states that the
 
 ## 5. Provider interfaces
 
-The application depends on narrow internal contracts. WebSearch.search() is implemented by TavilyWebSearch. No ResearchModel implementation is selected or required now. Add a provider-neutral model contract only when a reachable provider is chosen.
+The application depends on narrow internal contracts. WebSearch.search() is implemented by TavilyWebSearch, FreeNewsApiSearch, GoogleNewsSearch, and PublisherRSSSearch. PublisherRSSSearch reads a fixed, equal-weight allowlist spanning Mediazona, Meduza, Verstka (via RSSAmp), BBC News, The Guardian, Deutsche Welle, France 24, Al Jazeera, NPR, ProPublica, CBC, ABC News Australia, El País, ANSA, The Hindu, and The Kyiv Independent. DOXA currently relies on Google News discovery because no official feed was confirmed. Feed contents are briefly cached, article links are restricted to each publisher's domain, and snippets remain discovery metadata rather than verified evidence. No publisher receives a ranking bonus or automatic credibility score. No ResearchModel implementation is selected or required now. Add a provider-neutral model contract only when a reachable provider is chosen.
 
 ## 6. Telegram behavior
 

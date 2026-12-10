@@ -29,7 +29,7 @@ For up to three checkable factual/causal candidate claims per message, Openvence
 - Neutral: the claim wording as submitted.
 - Counter-oriented: the same wording with terms such as “опровержение”, “оспаривается”, “ошибка”, “correction”, “disputed”, and “false claim”.
 
-Opinion, prediction, and ambiguous segments are not automatically searched. If no checkable claim is extracted, the service falls back to one bounded general query. The query planner does not assert that a claim has been debunked; counter-oriented terms are only a retrieval tactic. Search results remain leads, not supporting/contradicting evidence. This first version is language-agnostic but uses a mixed Russian/English counter-term set; multilingual query expansion and claim-specific search strategies remain future work.
+Opinion, prediction, and ambiguous segments are not automatically searched. If no checkable claim is extracted, the service falls back to one bounded general query. The query planner does not assert that a claim has been debunked; counter-oriented terms are only a retrieval tactic. Search results remain leads, not supporting/contradicting evidence. All configured search providers, including publisher RSS feeds, participate in the same retrieval pool; no publisher receives a ranking bonus or automatic credibility verdict. Publisher identity is provenance, not proof: evaluate each article's sourcing, methodology, independence, accountability, and temporal fit using the criteria below. This first version is language-agnostic but uses a mixed Russian/English counter-term set; multilingual query expansion and claim-specific search strategies remain future work.
 
 For each factual claim:
 1. Create neutral queries that do not presuppose truth.

@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     google_news_enabled: bool = True
     google_news_language: str = "en-US"
     google_news_country: str = "US"
+    publisher_rss_enabled: bool = True
 
 
 @lru_cache
