@@ -59,6 +59,7 @@ class _SourceRecord:
     text: str
     shingles: frozenset[tuple[str, ...]]
     token_count: int
+    cited_urls: frozenset[str]
 
 
 def normalize_source_url(value: str) -> str | None:
@@ -190,6 +191,11 @@ def _build_records(
                 text=text,
                 shingles=shingles,
                 token_count=len(tokens),
+                cited_urls=frozenset(
+                    normalized
+                    for citation in (matched_page.citations if matched_page else ())
+                    if (normalized := normalize_source_url(citation.url)) is not None
+                ),
             )
         )
     return records
@@ -209,6 +215,18 @@ def _relationship(
             "near_duplicate_content",
             "Тексты содержат очень похожие последовательности слов; возможна перепечатка "
             "или общий текстовый источник.",
+        )
+    if left.cited_urls & right.aliases or right.cited_urls & left.aliases:
+        return (
+            "cites_retrieved_source",
+            "Одна публикация содержит ссылку на другую найденную страницу. Это фиксирует "
+            "связь, но не доказывает, что процитированная страница — первоисточник.",
+        )
+    if left.cited_urls & right.cited_urls:
+        return (
+            "shared_cited_url",
+            "Обе публикации ссылаются на один URL. Это общий указанный материал, "
+            "но не доказательство его первичности или независимости авторов.",
         )
     if left.publisher_key and right.publisher_key and left.publisher_key == right.publisher_key:
         return (

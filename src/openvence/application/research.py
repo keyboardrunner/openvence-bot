@@ -366,6 +366,8 @@ def format_report(report: ResearchReport) -> str:
             "same_url_or_canonical": "ОДНА СТРАНИЦА / CANONICAL",
             "near_duplicate_content": "ПОХОЖИЙ ТЕКСТ",
             "same_publisher": "ОДИН ИЗДАТЕЛЬ",
+            "shared_cited_url": "ОБЩАЯ ССЫЛКА НА МАТЕРИАЛ",
+            "cites_retrieved_source": "ССЫЛКА НА НАЙДЕННЫЙ ИСТОЧНИК",
         }
         if report.provenance.links:
             for link in report.provenance.links[:8]:
@@ -446,6 +448,13 @@ def format_report(report: ResearchReport) -> str:
                 lines.append(f"Язык страницы: {_one_line(page.language, 35)}")
             if page.description:
                 lines.append(f"Описание: {_one_line(page.description, 180)}")
+            if page.citations:
+                lines.append(
+                    f"Явных ссылок на документы и материалы в статье: {len(page.citations)}"
+                )
+                for citation in page.citations[:3]:
+                    label = _one_line(citation.label, 80) or "Без подписи"
+                    lines.append(f"  · {label}: {_one_line(citation.url, 250)}")
             excerpt = _one_line(page.text, 400)
             if excerpt:
                 lines.append(f"Извлечённый текст: {excerpt}")

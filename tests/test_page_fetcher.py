@@ -325,3 +325,69 @@ async def test_ignores_short_or_non_article_json_ld_article_body() -> None:
     page = await fetcher.fetch("https://example.org/story")
 
     assert "Visible fallback content remains available." in page.text
+
+
+@pytest.mark.asyncio
+async def test_extracts_article_citations_and_ignores_navigation_links() -> None:
+    async def resolver(_: str) -> list[str]:
+        return ["93.184.216.34"]
+
+    html = """<html><body>
+      <nav><a href="https://noise.example/menu">Navigation</a></nav>
+      <main><article>
+        <p>The report cites
+          <a href="/reports/primary?utm_source=article">the original report</a>.</p>
+        <p>It also links to <a href="https://data.example/dataset">the dataset</a>.</p>
+      </article></main>
+      <footer><a href="https://noise.example/footer">Footer</a></footer>
+    </body></html>"""
+    fetcher = SafePageFetcher(
+        resolver=resolver,
+        transport=httpx.MockTransport(
+            lambda _: httpx.Response(
+                200,
+                headers={"content-type": "text/html; charset=utf-8"},
+                text=html,
+            )
+        ),
+    )
+    page = await fetcher.fetch("https://publisher.example/article")
+
+    assert [(item.url, item.label) for item in page.citations] == [
+        ("https://publisher.example/reports/primary?utm_source=article", "the original report"),
+        ("https://data.example/dataset", "the dataset"),
+    ]
+
+
+@pytest.mark.asyncio
+async def test_extracts_json_ld_citation_url() -> None:
+    async def resolver(_: str) -> list[str]:
+        return ["93.184.216.34"]
+
+    html = """<html><head>
+      <script type="application/ld+json">
+        {
+          "@type": "NewsArticle",
+          "citation": [
+            {"@type": "CreativeWork", "name": "Official report", "url": "/report"},
+            "https://data.example/study"
+          ]
+        }
+      </script>
+    </head><body><article><p>Article body.</p></article></body></html>"""
+    fetcher = SafePageFetcher(
+        resolver=resolver,
+        transport=httpx.MockTransport(
+            lambda _: httpx.Response(
+                200,
+                headers={"content-type": "text/html; charset=utf-8"},
+                text=html,
+            )
+        ),
+    )
+    page = await fetcher.fetch("https://publisher.example/article")
+
+    assert [(item.url, item.label) for item in page.citations] == [
+        ("https://publisher.example/report", "Official report"),
+        ("https://data.example/study", "JSON-LD citation"),
+    ]

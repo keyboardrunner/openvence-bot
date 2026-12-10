@@ -5,7 +5,7 @@ from openvence.processing.provenance import (
     normalize_source_url,
 )
 from openvence.providers.search.tavily import SearchResult
-from openvence.providers.web.page_fetcher import PageDocument
+from openvence.providers.web.page_fetcher import ArticleCitation, PageDocument
 
 
 def _source(url: str, publisher: str | None = None) -> SearchResult:
@@ -18,6 +18,7 @@ def _page(
     *,
     canonical: str | None = None,
     publisher: str | None = None,
+    citations: tuple[ArticleCitation, ...] = (),
 ) -> PageDocument:
     return PageDocument(
         requested_url=url,
@@ -28,6 +29,7 @@ def _page(
         text=text,
         canonical_url=canonical,
         publisher=publisher,
+        citations=citations,
     )
 
 
@@ -107,3 +109,43 @@ def test_duplicate_normalized_source_urls_are_counted_once() -> None:
     )
 
     assert report.source_count == 1
+
+
+def test_detects_shared_cited_url_without_claiming_primary_source() -> None:
+    shared = "https://documents.example/report-2026"
+    report = analyze_source_provenance(
+        [_source("https://one.example/story"), _source("https://two.example/story")],
+        [
+            _page(
+                "https://one.example/story",
+                "First article text.",
+                citations=(ArticleCitation(shared, "Official report"),),
+            ),
+            _page(
+                "https://two.example/story",
+                "Second article text.",
+                citations=(ArticleCitation(shared, "The report"),),
+            ),
+        ],
+    )
+
+    assert report.links[0].relation == "shared_cited_url"
+    assert "не доказательство его первичности" in report.links[0].explanation
+
+
+def test_detects_article_linking_to_another_retrieved_page() -> None:
+    article = "https://publisher.example/story"
+    cited = "https://agency.example/report"
+    report = analyze_source_provenance(
+        [_source(article), _source(cited)],
+        [
+            _page(
+                article,
+                "The publisher article.",
+                citations=(ArticleCitation(cited, "Agency report"),),
+            ),
+            _page(cited, "The agency report."),
+        ],
+    )
+
+    assert report.links[0].relation == "cites_retrieved_source"
