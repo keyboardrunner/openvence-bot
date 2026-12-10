@@ -492,6 +492,7 @@ def _validate_url(url: str) -> tuple[str, str]:
             raise UnsafeURL("Non-public IP destinations are not allowed")
     return host, parsed.scheme
 
+
 async def _resolve_public(host: str) -> list[str]:
     try:
         literal = ipaddress.ip_address(host)
