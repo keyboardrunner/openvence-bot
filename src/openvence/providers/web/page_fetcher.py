@@ -121,8 +121,7 @@ class _TextExtractor(HTMLParser):
             or (
                 tag == "header"
                 and not any(
-                    parent_tag in {"article", "main"}
-                    for parent_tag, _ in self._element_stack
+                    parent_tag in {"article", "main"} for parent_tag, _ in self._element_stack
                 )
             )
             or role in {"navigation", "banner", "contentinfo", "complementary", "search"}
