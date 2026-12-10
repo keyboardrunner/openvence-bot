@@ -132,10 +132,7 @@ def select_citation_followups(
         raise ValueError("limit must not be negative")
     if limit == 0:
         return ()
-    retrieved = {
-        normalize_source_url(url) or url
-        for url in already_retrieved_urls
-    }
+    retrieved = {normalize_source_url(url) or url for url in already_retrieved_urls}
     selected: list[CitationFollowUp] = []
     seen = set(retrieved)
 
