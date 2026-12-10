@@ -50,11 +50,8 @@ class SemanticPassageAssessment:
 class SemanticAssessor(Protocol):
     """Provider-neutral contract for optional semantic passage assessment."""
 
-    async def assess(
-        self, claim_text: str, passage: CandidatePassage
-    ) -> SemanticPassageAssessment:
+    async def assess(self, claim_text: str, passage: CandidatePassage) -> SemanticPassageAssessment:
         """Interpret one retrieved passage against one exact claim."""
-
 
 
 def parse_semantic_assessment(
