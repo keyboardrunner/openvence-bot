@@ -92,13 +92,13 @@ PUBLISHERS: dict[str, dict[str, Any]] = {
         "domain": "ansa.it",
         "feeds": ["https://www.ansa.it/sito/notizie/topnews/topnews_rss.xml"],
     },
-    "South China Morning Post": {
-        "domain": "scmp.com",
-        "feeds": ["https://www.scmp.com/rss/91/feed/"],
+    "The Hindu": {
+        "domain": "thehindu.com",
+        "feeds": ["https://www.thehindu.com/feeder/default.rss"],
     },
-    "NDTV": {
-        "domain": "ndtv.com",
-        "feeds": ["https://feeds.feedburner.com/ndtvnews-top-stories"],
+    "The Kyiv Independent": {
+        "domain": "kyivindependent.com",
+        "feeds": ["https://kyivindependent.com/news-archive/rss/"],
     },
 }
 
