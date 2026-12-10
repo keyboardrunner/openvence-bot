@@ -52,6 +52,7 @@ The corpus now contains **39 manually annotated claim–passage pairs**:
 | Inconclusive | 5 |
 
 The examples currently come from WHO, the United Nations, and NASA. The corpus is larger, but still narrow in publisher diversity and topic coverage.
+The gold labels were assigned in a single manual annotation pass by the assistant; they have not yet been independently reviewed by a second annotator. Treat them as provisional until that review is done.
 
 The first CI run on all 39 cases produced:
 
