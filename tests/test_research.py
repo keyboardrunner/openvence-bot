@@ -528,3 +528,86 @@ async def test_citation_followups_are_capped_at_three_per_research_run() -> None
 
     assert fetcher.urls == [article_url, *citation_urls[:3]]
     assert len(result.pages) == 4
+
+
+class FakeSemanticAssessor:
+    def __init__(self, error: Exception | None = None) -> None:
+        self.error = error
+        self.calls: list[tuple[str, object]] = []
+
+    async def assess(self, claim_text, passage):
+        from openvence.processing.semantic_assessment import (
+            SemanticLabel,
+            SemanticPassageAssessment,
+        )
+
+        self.calls.append((claim_text, passage))
+        if self.error is not None:
+            raise self.error
+        return SemanticPassageAssessment(
+            claim_text=claim_text,
+            passage=passage,
+            label=SemanticLabel.SUPPORTS,
+            quote=passage.text,
+            quote_start=passage.start_offset,
+            quote_end=passage.start_offset + len(passage.text),
+            rationale="The retrieved passage explicitly states the claim.",
+            confidence="medium",
+        )
+
+
+@pytest.mark.asyncio
+async def test_research_runs_semantic_assessment_only_when_configured() -> None:
+    url = "https://example.org/council"
+    text = "The city council approved 12 million euros for the transport plan."
+    page = PageDocument(
+        requested_url=url,
+        final_url=url,
+        status_code=200,
+        content_type="text/html",
+        title="Council budget",
+        text=text,
+        publisher="Example",
+    )
+    assessor = FakeSemanticAssessor()
+    search = FakeSearch([SearchResult(title="Council budget", url=url, content=text)])
+    report = await ResearchService(
+        search,
+        page_fetcher=FakePageFetcher(page=page),
+        semantic_assessor=assessor,
+    ).check(text)
+
+    assert len(assessor.calls) == 1
+    assert len(report.semantic_assessments) == 1
+    assert report.semantic_assessment_failures == 0
+    rendered = format_report(report)
+    assert "AI-ОЦЕНКА СМЫСЛА ФРАГМЕНТОВ" in rendered
+    assert "Дословная цитата" in rendered
+    assert "это не итоговый вердикт" in rendered.lower()
+
+
+@pytest.mark.asyncio
+async def test_semantic_assessment_failure_keeps_deterministic_results() -> None:
+    url = "https://example.org/council"
+    text = "The city council approved 12 million euros for the transport plan."
+    page = PageDocument(
+        requested_url=url,
+        final_url=url,
+        status_code=200,
+        content_type="text/html",
+        title="Council budget",
+        text=text,
+    )
+    assessor = FakeSemanticAssessor(error=RuntimeError("provider unavailable"))
+    search = FakeSearch([SearchResult(title="Council budget", url=url, content=text)])
+    report = await ResearchService(
+        search,
+        page_fetcher=FakePageFetcher(page=page),
+        semantic_assessor=assessor,
+    ).check(text)
+
+    assert report.status == "sources_found"
+    assert report.semantic_assessments == ()
+    assert report.semantic_assessment_failures == 1
+    assert report.passage_assessments
+    assert "детерминированная эвристическая оценка" in format_report(report)
