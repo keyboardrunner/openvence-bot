@@ -31,7 +31,8 @@ src/openvence/
     query_planner.py         # нейтральный запрос и контрпоиск
     research_engine.py       # ограниченная оркестрация независимого поиска
     evidence.py              # извлечение точных фрагментов
-    assessment.py            # первая эвристическая оценка фрагментов\n    semantic_assessment.py   # строгий контракт AI-оценки смысла и точных цитат
+    assessment.py            # первая эвристическая оценка фрагментов
+    semantic_assessment.py   # строгий контракт AI-оценки смысла и точных цитат
     claim_source_fit.py      # роль каждого источника относительно конкретного тезиса
     ranking.py               # лексическое ранжирование
     clustering.py            # предварительная группировка событий
@@ -40,7 +41,8 @@ src/openvence/
   providers/
     search/                  # Tavily, FreeNewsAPI, Google News, RSS
     web/                     # безопасное получение страниц
-    llm/                     # необязательные AI-провайдеры\n      semantic_assessor.py   # Polza-адаптер семантической оценки
+    llm/                     # необязательные AI-провайдеры
+      semantic_assessor.py   # Polza-адаптер семантической оценки
 ```
 
 ## 3. Research Engine
