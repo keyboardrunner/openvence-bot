@@ -33,8 +33,6 @@ class PageFetchError(RuntimeError):
 
 
 @dataclass(frozen=True)
-
-
 class ArticleCitation:
     """An explicit outbound reference found in article markup."""
 
@@ -60,8 +58,6 @@ class StructuredArticleMetadata(TypedDict, total=False):
 
 
 @dataclass(frozen=True)
-
-
 class PageDocument:
     """Fetched page text plus metadata extracted from publisher markup."""
 
