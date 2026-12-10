@@ -83,6 +83,7 @@ def _parse_claims(payload: str, source_text: str) -> tuple[Claim, ...]:
             or len(text) > 500
             or text not in source_text
             or text in seen
+            or not isinstance(kind_value, str)
         ):
             continue
         try:
