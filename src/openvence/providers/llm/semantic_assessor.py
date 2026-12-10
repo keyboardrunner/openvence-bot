@@ -23,9 +23,7 @@ class PolzaSemanticAssessor:
         self._client = client
         self._model = model
 
-    async def assess(
-        self, claim_text: str, passage: CandidatePassage
-    ) -> SemanticPassageAssessment:
+    async def assess(self, claim_text: str, passage: CandidatePassage) -> SemanticPassageAssessment:
         if not claim_text.strip() or len(claim_text) > MAX_CLAIM_CHARS:
             raise SemanticAssessmentError("claim is empty or exceeds the analysis limit")
         if not passage.text.strip() or len(passage.text) > MAX_PASSAGE_CHARS:
