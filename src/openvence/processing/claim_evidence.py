@@ -57,9 +57,7 @@ def summarize_claim_evidence(
     Multiple passages from one URL are collapsed: if their labels disagree,
     the source-level signal becomes inconclusive rather than majority-voted.
     """
-    semantic_by_passage = {
-        (item.claim_text, item.passage): item for item in semantic_assessments
-    }
+    semantic_by_passage = {(item.claim_text, item.passage): item for item in semantic_assessments}
     assessments_by_claim: dict[str, list[tuple[str, str, str, str, str, str]]] = {}
     for item in passage_assessments:
         semantic = semantic_by_passage.get((item.claim_text, item.passage))
@@ -119,9 +117,10 @@ def summarize_claim_evidence(
                 )
             )
 
-        counts = {label: sum(signal.label == label for signal in signals) for label in (
-            "supports", "contradicts", "context", "inconclusive"
-        )}
+        counts = {
+            label: sum(signal.label == label for signal in signals)
+            for label in ("supports", "contradicts", "context", "inconclusive")
+        }
         summaries.append(
             ClaimEvidenceSummary(
                 claim_text=claim.text,
