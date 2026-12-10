@@ -7,6 +7,7 @@ from urllib.parse import urlsplit
 import httpx
 
 from openvence.processing.assessment import PassageAssessment, assess_passages
+from openvence.processing.claim_evidence import ClaimEvidenceSummary, summarize_claim_evidence
 from openvence.processing.claim_source_fit import ClaimSourceFit, assess_claim_source_fit
 from openvence.processing.claims import Claim, extract_claims
 from openvence.processing.clustering import StoryGroup, group_related_stories
@@ -70,6 +71,7 @@ class ResearchReport:
     passage_assessments: tuple[PassageAssessment, ...] = ()
     claim_source_fits: tuple[ClaimSourceFit, ...] = ()
     semantic_assessments: tuple[SemanticPassageAssessment, ...] = ()
+    claim_evidence_summaries: tuple[ClaimEvidenceSummary, ...] = ()
     semantic_assessment_failures: int = 0
     provenance: ProvenanceReport | None = None
     pages_failed: int = 0
@@ -297,6 +299,9 @@ class ResearchService:
                     # Keep deterministic assessment and search results available.
                     semantic_assessment_failures += 1
         claim_source_fits = assess_claim_source_fit(claims, pages, assessments)
+        claim_evidence_summaries = summarize_claim_evidence(
+            claims, assessments, tuple(semantic_assessments)
+        )
         provenance = analyze_source_provenance(
             tuple(item.source for item in ranked),
             pages,
@@ -314,6 +319,7 @@ class ResearchService:
             passage_assessments=assessments,
             claim_source_fits=claim_source_fits,
             semantic_assessments=tuple(semantic_assessments),
+            claim_evidence_summaries=claim_evidence_summaries,
             semantic_assessment_failures=semantic_assessment_failures,
             provenance=provenance,
             pages_failed=pages_failed,
@@ -523,6 +529,38 @@ def format_report(report: ResearchReport) -> str:
                 f"AI не смог оценить фрагментов: {report.semantic_assessment_failures}; "
                 "для них сохранена детерминированная эвристическая оценка."
             )
+
+    if report.claim_evidence_summaries:
+        evidence_labels = {
+            "supports": "поддерживает",
+            "contradicts": "противоречит",
+            "context": "контекст",
+            "inconclusive": "неопределённо",
+        }
+        lines.extend(["", "СВОДКА ДОКАЗАТЕЛЬСТВ ПО ТЕЗИСАМ"])
+        lines.append(
+            "Считаются уникальные URL, а не число фрагментов. Это карта сигналов, "
+            "не итоговый вердикт и не подтверждение независимости источников."
+        )
+        for summary in report.claim_evidence_summaries:
+            lines.append(f"Тезис: {_one_line(summary.claim_text, 180)}")
+            lines.append(
+                f"Источников с сигналом: {summary.distinct_sources}; "
+                f"поддержка: {summary.supports}; противоречие: {summary.contradicts}; "
+                f"контекст: {summary.context}; неопределённо: {summary.inconclusive}."
+            )
+            if summary.same_source_conflicts:
+                lines.append(
+                    f"Внутренне конфликтующие URL: {summary.same_source_conflicts}; "
+                    "они консервативно отнесены к неопределённым."
+                )
+            for signal in summary.signals:
+                publisher = f" — {signal.publisher}" if signal.publisher else ""
+                lines.append(
+                    f"  • [{evidence_labels.get(signal.label, signal.label)}] "
+                    f"{_one_line(signal.source_title, 100)}{_one_line(publisher, 70)}"
+                )
+                lines.append(f"    {_one_line(signal.source_url, 300)}")
 
     page_by_url = {page.requested_url: page for page in report.pages}
     lines.extend(["", "ИСТОЧНИКИ ПО РЕЛЕВАНТНОСТИ"])
