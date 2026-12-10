@@ -283,10 +283,24 @@ class ResearchService:
         )
 
 
+def _claim_analysis_note(report: ResearchReport) -> str:
+    if report.ai_claim_analysis_used:
+        return (
+            "Выделение тезисов: AI-модуль; формулировки проверены на точное "
+            "совпадение с исходным текстом. Поиск и оценка доказательств независимы.\n\n"
+        )
+    if report.ai_claim_analysis_fallback:
+        return (
+            "AI-разбор тезисов не сработал или не применялся из-за ограничения длины; "
+            "использовано детерминированное выделение.\n\n"
+        )
+    return ""
+
+
 def format_report(report: ResearchReport) -> str:
     """Render enriched source leads while explicitly withholding truth judgments."""
     if report.status == "search_unavailable":
-        return _format_claims(report.claims) + (
+        return _format_claims(report.claims) + _claim_analysis_note(report) + (
             "Openvence пока не может выполнить веб-поиск: не настроен ни один "
             "поисковый API key.\n\n"
             "Текст получен, но никаких выводов о его достоверности не сделано."
@@ -307,7 +321,7 @@ def format_report(report: ResearchReport) -> str:
             "Пришли текст публикации или доступную расшифровку видео."
         )
     if report.status == "search_failed":
-        return _format_claims(report.claims) + (
+        return _format_claims(report.claims) + _claim_analysis_note(report) + (
             "Не удалось выполнить поиск в открытом вебе. Попробуй позже.\n\n"
             "Вердикт не вынесен; источники не проверены."
         )
@@ -318,10 +332,11 @@ def format_report(report: ResearchReport) -> str:
         )
         if report.query_was_truncated:
             message += "\nПоисковый запрос ограничен первыми 500 символами сообщения."
-        return _format_claims(report.claims) + message
+        return _format_claims(report.claims) + _claim_analysis_note(report) + message
 
     lines = [
         _format_claims(report.claims).rstrip(),
+        _claim_analysis_note(report).rstrip(),
         "",
         f"Поиск завершён: найдено источников-кандидатов — {len(report.sources)}.",
         f"Страниц успешно загружено: {len(report.pages)}; "
