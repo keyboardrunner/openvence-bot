@@ -112,6 +112,15 @@ class _TextExtractor(HTMLParser):
             "subscription-prompt",
             "site-header",
             "site-footer",
+            "disclaimer",
+            "legal-notice",
+            "warning",
+            "notice-banner",
+            "info-banner",
+            "footer",
+            "footer-nav",
+            "footer-menu",
+            "social-links",
         }
         class_tokens = set(
             (attributes.get("class", "") + " " + attributes.get("id", ""))
