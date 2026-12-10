@@ -449,7 +449,9 @@ def format_report(report: ResearchReport) -> str:
             if page.description:
                 lines.append(f"Описание: {_one_line(page.description, 180)}")
             if page.citations:
-                lines.append(f"Явных ссылок на документы и материалы в статье: {len(page.citations)}")
+                lines.append(
+                    f"Явных ссылок на документы и материалы в статье: {len(page.citations)}"
+                )
                 for citation in page.citations[:3]:
                     label = _one_line(citation.label, 80) or "Без подписи"
                     lines.append(f"  · {label}: {_one_line(citation.url, 250)}")
