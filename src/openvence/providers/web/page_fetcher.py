@@ -75,6 +75,7 @@ class _TextExtractor(HTMLParser):
         self.title_parts: list[str] = []
         self.in_title = False
         self.skip_depth = 0
+        self._element_stack: list[tuple[str, bool]] = []
         self.meta: dict[str, str] = {}
         self.canonical_href: str | None = None
         self.language: str | None = None
@@ -87,6 +88,29 @@ class _TextExtractor(HTMLParser):
         attributes = {key.lower(): value for key, value in attrs if value is not None}
         if tag == "html":
             self.language = attributes.get("lang")
+        role = attributes.get("role", "").casefold()
+        chrome_tokens = {
+            "navigation", "breadcrumb", "breadcrumbs", "menu", "menubar",
+            "toolbar", "pagination", "advert", "advertisement", "cookie",
+            "cookie-banner", "social-share", "share-buttons", "related-content",
+            "recommended", "newsletter", "subscription-prompt", "site-header",
+            "site-footer",
+        }
+        class_tokens = set(
+            (attributes.get("class", "") + " " + attributes.get("id", "")).casefold()
+            .replace("_", "-").split()
+        )
+        blocked = (
+            tag in {"nav", "header", "footer", "aside", "form"}
+            or role in {"navigation", "banner", "contentinfo", "complementary", "search"}
+            or bool(class_tokens & chrome_tokens)
+        )
+        void_tags = {
+            "area", "base", "br", "col", "embed", "hr", "img", "input",
+            "link", "meta", "param", "source", "track", "wbr",
+        }
+        if tag not in void_tags:
+            self._element_stack.append((tag, blocked))
         if tag == "meta":
             key = (
                 attributes.get("property")
@@ -121,13 +145,17 @@ class _TextExtractor(HTMLParser):
             self._json_ld_parts = []
         if tag in {"script", "style", "noscript", "svg"} and self.skip_depth:
             self.skip_depth -= 1
+        for index in range(len(self._element_stack) - 1, -1, -1):
+            if self._element_stack[index][0] == tag:
+                del self._element_stack[index:]
+                break
 
     def handle_data(self, data: str) -> None:
         if self._in_json_ld:
             self._json_ld_parts.append(data)
         if self.in_title:
             self.title_parts.append(data)
-        if not self.skip_depth:
+        if not self.skip_depth and not any(blocked for _, blocked in self._element_stack):
             self.parts.append(data)
 
     def article_metadata(self, base_url: str) -> ArticleMetadata:
