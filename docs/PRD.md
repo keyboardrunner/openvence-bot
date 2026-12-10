@@ -34,7 +34,7 @@ Non-goals: guaranteeing objective truth; inferring a speaker's intent; detecting
 - Reject unsupported URL schemes.
 
 ### FR-03 URL intake and safety
-- Accept public HTTP/HTTPS URLs only.
+- Accept public HTTP/HTTPS URLs only, including a standalone URL submitted in private chat or selected group message.\n- Fetch a standalone URL directly; do not send the URL string itself as a search query.\n- Preserve the submitted URL and page provenance separately from claims extracted from the page.\n- Mixed prose-plus-URL and multiple-URL messages may be deferred until explicit parsing is implemented.
 - Validate DNS and resolved IP addresses; block localhost, private, link-local, reserved, and disallowed destinations.
 - Revalidate every redirect target and defend against DNS rebinding.
 - Apply redirect-count, timeout, response-size, decompression, and content-type limits.
@@ -97,7 +97,7 @@ Acknowledge receipt and indicate when research is running. Handle timeouts, prov
 ### FR-11 Privacy and retention
 Process group content only after explicit invocation. Do not retain unrelated group messages. Store only data needed for processing, audit, and product operation. Define retention and deletion before public launch. Do not use submissions for model training or expose private submissions to other users.
 
-## 4. UX requirements
+### FR-12 Video-link intake (transcript-first MVP extension)\n- Accept only explicitly submitted public video URLs from a documented supported-platform list.\n- Retrieve captions/transcripts only through permitted, bounded access methods; do not bypass authentication, paywalls, or platform controls.\n- Preserve transcript timestamps where available and identify transcript language.\n- Treat transcript text as untrusted source material; distinguish speaker claims from independently established facts.\n- If no transcript is accessible, say so and request a transcript or text excerpt. Do not infer spoken content from title, description, thumbnail, or comments.\n- Visual analysis, frame sampling, OCR, and deepfake detection are out of MVP scope.\n\n## 4. UX requirements
 Group: preferred interaction is replying to the target message with an explicit bot mention or command. Reply in the same thread where possible. Clearly identify the message being checked.
 
 Private chat: accept text and public URLs directly. Ask one focused follow-up only when required. For long-running checks, send an acknowledgement followed by the report.
@@ -113,7 +113,7 @@ Reports: verdict and short answer first; concise Telegram-safe formatting; split
 - AC-06: every cited URL was retrieved and supports the attached statement.
 - AC-07: credible source conflicts are explained, not hidden.
 - AC-08: unsafe/private IP destinations are not fetched.
-- AC-09: extraction failure is disclosed; unseen content is not summarized.
+- AC-09: extraction failure is disclosed; unseen content is not summarized.\n- AC-11: a standalone public URL is fetched directly and its extracted text, not the URL string, is used for claim extraction.\n- AC-12: inaccessible video captions yield an explicit limitation; no transcript or visual content is fabricated.
 - AC-10: provider failure produces a safe incomplete status, never a fabricated result.
 
 ## 6. MVP metrics
