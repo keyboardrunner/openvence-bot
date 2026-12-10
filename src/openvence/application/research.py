@@ -12,10 +12,7 @@ from openvence.processing.clustering import StoryGroup, group_related_stories
 from openvence.processing.evidence import CandidatePassage, extract_candidate_passages
 from openvence.processing.research_engine import SearchTrace as ClaimSearchTrace, run_independent_search
 from openvence.processing.ranking import RankedSource, rank_sources
-from openvence.providers.search.freenewsapi import FreeNewsAPIError
-from openvence.providers.search.google_news import GoogleNewsError
-from openvence.providers.search.publisher_rss import PublisherRSSError
-from openvence.providers.search.tavily import SearchResult, TavilyAPIError
+from openvence.providers.search.tavily import SearchResult
 from openvence.providers.web.page_fetcher import PageDocument, PageFetchError
 
 MAX_INPUT_CHARS = 2000
