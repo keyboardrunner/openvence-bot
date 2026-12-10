@@ -23,14 +23,11 @@ MAX_REDIRECTS = 3
 ALLOWED_CONTENT_TYPES = {"text/html", "application/xhtml+xml", "text/plain"}
 USER_AGENT = "OpenvenceBot/0.1 (+https://github.com/keyboardrunner/openvence-bot)"
 
-
 class UnsafeURL(ValueError):
     """Raised when a URL is not safe to retrieve."""
 
-
 class PageFetchError(RuntimeError):
     """Raised when a page cannot be retrieved or safely processed."""
-
 
 @dataclass(frozen=True)
 class ArticleCitation:
@@ -38,7 +35,6 @@ class ArticleCitation:
 
     url: str
     label: str = ""
-
 
 class ArticleMetadata(TypedDict):
     authors: tuple[str, ...]
@@ -49,13 +45,11 @@ class ArticleMetadata(TypedDict):
     description: str | None
     citations: tuple[ArticleCitation, ...]
 
-
 class StructuredArticleMetadata(TypedDict, total=False):
     authors: list[str]
     published_at: str
     publisher: str
     description: str
-
 
 @dataclass(frozen=True)
 class PageDocument:
@@ -74,7 +68,6 @@ class PageDocument:
     language: str | None = None
     description: str | None = None
     citations: tuple[ArticleCitation, ...] = ()
-
 
 class _TextExtractor(HTMLParser):
     """Extract visible text and conservative metadata without executing markup."""
@@ -267,8 +260,6 @@ class _TextExtractor(HTMLParser):
             "citations": citations,
         }
 
-
-
 def _extract_article_citations(
     candidates: list[tuple[str, str]],
     json_ld_blocks: list[str],
@@ -301,7 +292,6 @@ def _extract_article_citations(
         if len(extracted) >= 100:
             break
     return tuple(extracted)
-
 
 def _json_ld_citation_values(blocks: list[str]) -> list[tuple[str, str]]:
     """Read citation URLs from Article-like JSON-LD objects only."""
@@ -338,17 +328,14 @@ def _json_ld_citation_values(blocks: list[str]) -> list[tuple[str, str]]:
 def _string_value(value: object) -> str | None:
     return value.strip() if isinstance(value, str) and value.strip() else None
 
-
 def _first_meta(meta: dict[str, str], *keys: str) -> str | None:
     return next((meta[key] for key in keys if meta.get(key)), None)
-
 
 def _meta_authors(meta: dict[str, str]) -> list[str]:
     value = _first_meta(meta, "author", "article:author", "parsely-author")
     if not value:
         return []
     return [part.strip() for part in value.split(",") if part.strip()][:5]
-
 
 def _json_ld_metadata(blocks: list[str]) -> StructuredArticleMetadata:
     """Read Article-like JSON-LD only; malformed or unrelated data is ignored."""
@@ -389,7 +376,6 @@ def _json_ld_metadata(blocks: list[str]) -> StructuredArticleMetadata:
             return metadata
     return {}
 
-
 def _json_ld_article_body(blocks: list[str]) -> str | None:
     """Return bounded articleBody text from a recognized Article JSON-LD object."""
     for block in blocks:
@@ -414,7 +400,6 @@ def _json_ld_article_body(blocks: list[str]) -> str | None:
                     return normalized[:20_000]
     return None
 
-
 def _json_ld_candidates(payload: object) -> list[dict[str, object]]:
     """Walk JSON-LD graphs iteratively with a hard node cap."""
     pending = [payload]
@@ -438,12 +423,10 @@ def _json_ld_candidates(payload: object) -> list[dict[str, object]]:
         candidates.append(current)
     return candidates
 
-
 def _json_ld_names(value: object) -> list[str]:
     values = value if isinstance(value, list) else [value]
     names = [_json_ld_name(item) for item in values]
     return [name for name in names if name][:5]
-
 
 def _json_ld_name(value: object) -> str | None:
     if isinstance(value, str):
@@ -451,7 +434,6 @@ def _json_ld_name(value: object) -> str | None:
     if isinstance(value, dict):
         return _string_value(value.get("name"))
     return None
-
 
 def _safe_absolute_http_url(value: str) -> str | None:
     try:
@@ -466,7 +448,6 @@ def _safe_absolute_http_url(value: str) -> str | None:
     except ValueError:
         pass
     return None
-
 
 def _validate_url(url: str) -> tuple[str, str]:
     try:
@@ -492,7 +473,6 @@ def _validate_url(url: str) -> tuple[str, str]:
             raise UnsafeURL("Non-public IP destinations are not allowed")
     return host, parsed.scheme
 
-
 async def _resolve_public(host: str) -> list[str]:
     try:
         literal = ipaddress.ip_address(host)
@@ -511,7 +491,6 @@ async def _resolve_public(host: str) -> list[str]:
         if not ip.is_global:
             raise UnsafeURL("Hostname resolves to a non-public address")
     return addresses
-
 
 class SafePageFetcher:
     """Fetch small public HTML/plain-text pages without executing active content."""
