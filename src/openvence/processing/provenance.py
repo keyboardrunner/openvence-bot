@@ -171,7 +171,9 @@ def _build_records(
                 )
                 if (normalized := normalize_source_url(value)) is not None
             )
-        publisher = matched_page.publisher if matched_page and matched_page.publisher else source.publisher
+        publisher = (
+            matched_page.publisher if matched_page and matched_page.publisher else source.publisher
+        )
         publisher_key = _normalize_publisher(publisher)
         text = matched_page.text if matched_page else ""
         tokens = _WORDS.findall(text.casefold())
