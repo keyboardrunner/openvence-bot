@@ -22,6 +22,13 @@ MAX_INPUT_CHARS = 2000
 MAX_QUERY_CHARS = 500
 
 
+class PageFetcher(Protocol):
+    """Bounded public-page retrieval contract for the application layer."""
+
+    async def fetch(self, url: str) -> PageDocument:
+        """Fetch one public page and return extracted text plus provenance."""
+
+
 class WebSearch(Protocol):
     """Minimal search-provider contract used by the application layer."""
 
@@ -71,7 +78,7 @@ class ResearchService:
         search: WebSearch | None,
         max_results: int = 5,
         search_depth: str = "basic",
-        page_fetcher: SafePageFetcher | None = None,
+        page_fetcher: PageFetcher | None = None,
         secondary_search: WebSearch | None = None,
         tertiary_search: WebSearch | None = None,
         quaternary_search: WebSearch | None = None,
