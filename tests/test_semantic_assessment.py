@@ -92,7 +92,9 @@ def test_inconclusive_may_have_no_quote() -> None:
     "payload",
     [
         "not json",
-        json.dumps(\n            {"label": "probably_true", "quote": "x", "rationale": "x", "confidence": "high"}\n        ),
+        json.dumps(
+            {"label": "probably_true", "quote": "x", "rationale": "x", "confidence": "high"}
+        ),
         json.dumps({"label": "supports", "quote": "x", "rationale": "", "confidence": "high"}),
         json.dumps({"label": "supports", "quote": "x", "rationale": "x", "confidence": "certain"}),
     ],
