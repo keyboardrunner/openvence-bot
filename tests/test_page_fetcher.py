@@ -223,3 +223,37 @@ async def test_excludes_navigation_chrome_but_keeps_article_body() -> None:
         "Copyright",
     ):
         assert chrome not in page.text
+
+
+@pytest.mark.asyncio
+async def test_prefers_semantic_article_content_over_page_chrome() -> None:
+    async def resolver(_: str) -> list[str]:
+        return ["93.184.216.34"]
+
+    article_text = " ".join(["The report documents the central finding and supporting evidence."] * 8)
+    html = f"""<html><body>
+      <div>Publisher warning: legal information and site introduction.</div>
+      <nav>Главная Новости Подписаться</nav>
+      <main>
+        <article><h1>Report headline</h1><p>{article_text}</p></article>
+        <aside>Related stories and recommended reading.</aside>
+      </main>
+      <footer>Contact the newsroom and follow us.</footer>
+    </body></html>"""
+    fetcher = SafePageFetcher(
+        resolver=resolver,
+        transport=httpx.MockTransport(
+            lambda _: httpx.Response(
+                200,
+                headers={"content-type": "text/html; charset=utf-8"},
+                text=html,
+            )
+        ),
+    )
+    page = await fetcher.fetch("https://example.org/story")
+
+    assert "central finding and supporting evidence" in page.text
+    assert "Publisher warning" not in page.text
+    assert "Related stories" not in page.text
+    assert "Contact the newsroom" not in page.text
+    assert "Главная Новости" not in page.text
