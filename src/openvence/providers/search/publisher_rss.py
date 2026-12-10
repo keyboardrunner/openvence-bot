@@ -164,10 +164,11 @@ class PublisherRSSSearch:
                 },
                 follow_redirects=False,
             ) as client:
-                for feed in self._feeds:
+
+                async def load_feed(feed: FeedSource) -> tuple[list[SearchResult], bool]:
                     try:
                         body = await _safe_get(client, feed.url)
-                        results.extend(_parse_feed(body, feed))
+                        return _parse_feed(body, feed), False
                     except (
                         httpx.HTTPError,
                         OSError,
@@ -176,7 +177,14 @@ class PublisherRSSSearch:
                         RuntimeError,
                         ElementTree.ParseError,
                     ):
-                        failures += 1
+                        return [], True
+
+                feed_results = await asyncio.gather(
+                    *(load_feed(feed) for feed in self._feeds)
+                )
+                for items, failed in feed_results:
+                    results.extend(items)
+                    failures += int(failed)
 
             if failures == len(self._feeds) or not results and failures:
                 raise PublisherRSSError("all configured publisher feeds failed")
