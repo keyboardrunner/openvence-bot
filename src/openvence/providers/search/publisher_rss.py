@@ -179,9 +179,7 @@ class PublisherRSSSearch:
                     ):
                         return [], True
 
-                feed_results = await asyncio.gather(
-                    *(load_feed(feed) for feed in self._feeds)
-                )
+                feed_results = await asyncio.gather(*(load_feed(feed) for feed in self._feeds))
                 for items, failed in feed_results:
                     results.extend(items)
                     failures += int(failed)
