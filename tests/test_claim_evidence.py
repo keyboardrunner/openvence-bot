@@ -122,7 +122,7 @@ def test_near_duplicate_urls_collapse_to_one_origin_group() -> None:
     assert summary.supports == 2
     assert summary.distinct_origin_groups == 1
     assert summary.origin_group_supports == 1
-    assert summary.origin_groups[0].source_urls == (first_url, second_url)
+    assert summary.origin_groups[0].source_urls == tuple(sorted((first_url, second_url)))
 
 
 def test_conflicting_signals_inside_shared_origin_group_become_inconclusive() -> None:
