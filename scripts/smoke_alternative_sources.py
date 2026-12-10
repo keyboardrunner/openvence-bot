@@ -119,11 +119,7 @@ def _parse_feed(body: bytes) -> dict[str, Any]:
     if b"<!DOCTYPE" in upper or b"<!ENTITY" in upper:
         raise ValueError("DTD and entity declarations are not accepted")
     root = ElementTree.fromstring(body)
-    entries = [
-        element
-        for element in root.iter()
-        if _local(element.tag) in {"item", "entry"}
-    ]
+    entries = [element for element in root.iter() if _local(element.tag) in {"item", "entry"}]
     samples: list[dict[str, str]] = []
     description_lengths: list[int] = []
     for entry in entries[:50]:
@@ -162,9 +158,7 @@ def _parse_feed(body: bytes) -> dict[str, Any]:
     }
 
 
-async def _probe_url(
-    client: httpx.AsyncClient, url: str, kind: str
-) -> dict[str, Any]:
+async def _probe_url(client: httpx.AsyncClient, url: str, kind: str) -> dict[str, Any]:
     result: dict[str, Any] = {"kind": kind, "url": url}
     try:
         status, final_url, content_type, body = await _safe_get(client, url)
@@ -214,9 +208,7 @@ async def _probe_url(
                 result["json_type"] = type(payload).__name__
                 if isinstance(payload, dict):
                     result["top_level_keys"] = list(payload)[:30]
-                    result["result_count"] = len(
-                        payload.get("results", payload.get("items", []))
-                    )
+                    result["result_count"] = len(payload.get("results", payload.get("items", [])))
                 elif isinstance(payload, list):
                     result["result_count"] = len(payload)
                 result["preview"] = str(payload)[:500]
@@ -259,9 +251,8 @@ async def main() -> None:
             for sitemap_url in sitemap_urls[:2]:
                 results.append(await _probe_url(client, sitemap_url, "sitemap"))
 
-            google_url = (
-                "https://news.google.com/rss/search?"
-                + urlencode({"q": f"site:{domain}", "hl": "ru", "gl": "RU", "ceid": "RU:ru"})
+            google_url = "https://news.google.com/rss/search?" + urlencode(
+                {"q": f"site:{domain}", "hl": "ru", "gl": "RU", "ceid": "RU:ru"}
             )
             results.append(await _probe_url(client, google_url, "google_news_rss"))
 
