@@ -152,3 +152,28 @@ async def test_empty_query_and_invalid_result_limit_are_rejected() -> None:
         await provider.search(" ")
     with pytest.raises(ValueError, match="max_results"):
         await provider.search("climate", max_results=11)
+
+
+def test_default_feed_pool_covers_multiple_regions_without_duplicate_domains() -> None:
+    from openvence.providers.search.publisher_rss import DEFAULT_FEEDS
+
+    publishers = {feed.publisher for feed in DEFAULT_FEEDS}
+    assert {
+        "Медиазона",
+        "Meduza",
+        "Вёрстка",
+        "BBC News",
+        "The Guardian",
+        "Deutsche Welle",
+        "France 24",
+        "Al Jazeera",
+        "NPR",
+        "ProPublica",
+        "CBC News",
+        "ABC News Australia",
+        "El País",
+        "ANSA",
+        "South China Morning Post",
+        "NDTV",
+    } <= publishers
+    assert len({feed.url for feed in DEFAULT_FEEDS}) == len(DEFAULT_FEEDS)
