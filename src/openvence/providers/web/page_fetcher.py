@@ -90,10 +90,24 @@ class _TextExtractor(HTMLParser):
             self.language = attributes.get("lang")
         role = attributes.get("role", "").casefold()
         chrome_tokens = {
-            "navigation", "breadcrumb", "breadcrumbs", "menu", "menubar",
-            "toolbar", "pagination", "advert", "advertisement", "cookie",
-            "cookie-banner", "social-share", "share-buttons", "related-content",
-            "recommended", "newsletter", "subscription-prompt", "site-header",
+            "navigation",
+            "breadcrumb",
+            "breadcrumbs",
+            "menu",
+            "menubar",
+            "toolbar",
+            "pagination",
+            "advert",
+            "advertisement",
+            "cookie",
+            "cookie-banner",
+            "social-share",
+            "share-buttons",
+            "related-content",
+            "recommended",
+            "newsletter",
+            "subscription-prompt",
+            "site-header",
             "site-footer",
         }
         class_tokens = set(
