@@ -3,6 +3,7 @@
 This engine coordinates existing providers. It does not treat provider count,
 publisher count, ranking, or duplicate removal as evidence of independence.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
