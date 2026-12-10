@@ -90,7 +90,7 @@ def summarize_claim_evidence(
         quote = semantic.quote if semantic is not None else item.passage.text
         rationale = semantic.rationale if semantic is not None else item.rationale
         method = semantic.method if semantic is not None else item.method
-        source_url = item.passage.final_url or item.passage.requested_url
+        source_url = item.passage.requested_url
         assessments_by_claim.setdefault(item.claim_text, []).append(
             (
                 source_url,
