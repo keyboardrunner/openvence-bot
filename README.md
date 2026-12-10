@@ -13,6 +13,7 @@ Openvence is a Telegram-first fact-checking and open-source research assistant. 
 - Uncertainty is a valid result. Never force a true/false answer.
 - Investigate independently; do not assume the submitter or claim author is right.
 - Privacy by default: process only explicitly submitted content.
+- AI assists research and evidence analysis; it never replaces source discovery or becomes evidence itself.
 
 ## Primary use cases
 1. In a Telegram group, a user replies to a message and invokes the bot to check that exact message.
@@ -48,6 +49,8 @@ The Telegram prototype has a deliberately limited research path:
 - Input is limited to 2,000 characters; the search query is limited to the first 500 characters.
 - CI checks formatting, lint, typing, and tests. The Telegram smoke test verifies the bot token but does not keep the bot online.
 
+An optional Polza.ai adapter is implemented for model catalog lookup, bounded chat completions, and embeddings. It is not yet invoked by the live research pipeline. Model IDs are configurable; no automatic model or paid fallback is used.
+
 This is not yet a full fact-checker: its claim splitting is heuristic and has not yet been validated against a broad benchmark; it does not evaluate evidence or issue verdicts. Page retrieval uses URL and DNS checks, manual redirect validation, timeouts, content-type allowlisting, and a response byte limit. DNS is checked before each request, but the HTTP client resolves the hostname again while connecting; DNS pinning is not yet implemented, so this is not a complete SSRF guarantee. Those steps must be implemented before the bot describes a claim as supported or false.
 
 ## Current low-cost stack
@@ -69,6 +72,12 @@ Tavily and FreeNewsAPI are discovery sources, not fact-checking engines. Their s
 ## Cost and secret policy
 
 The current prototype needs only TELEGRAM_BOT_TOKEN to run. Add TAVILY_API_KEY and/or FREE_NEWS_API_KEY as GitHub Actions/repository deployment secrets to enable the respective search providers. Never commit real tokens or API keys. No LLM API key or OpenAI billing dependency is required.
+
+## Optional Polza.ai provider
+
+Add POLZA_API_KEY as a GitHub Actions repository secret. The adapter makes no requests until an application workflow invokes it. Full request/response logging is not enabled. Do not enable unofficial upstream gateways for user-submitted material.
+
+The manual Polza API smoke test checks authentication, model catalog access, and one short chat completion (up to 24 output tokens). It never prints the key, prompt, completion, or full request/response bodies. It may incur a small usage charge.
 
 ## Run checks from GitHub on a phone
 
