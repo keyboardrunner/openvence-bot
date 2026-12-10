@@ -423,3 +423,113 @@ async def test_research_does_not_call_ai_when_analyzer_is_not_configured() -> No
     assert report.ai_claim_analysis_used is False
     assert report.ai_claim_analysis_fallback is False
     assert len(search.queries) == 2
+
+
+class MappingPageFetcher:
+    def __init__(self, pages: dict[str, PageDocument]) -> None:
+        self.pages = pages
+        self.urls: list[str] = []
+
+    async def fetch(self, url: str) -> PageDocument:
+        self.urls.append(url)
+        return self.pages[url]
+
+
+@pytest.mark.asyncio
+async def test_research_fetches_a_bounded_set_of_document_like_citations() -> None:
+    article_url = "https://news.example/article"
+    dataset_url = "https://data.example.gov/dataset/population"
+    report_url = "https://agency.example/report/annual"
+    article = PageDocument(
+        requested_url=article_url,
+        final_url=article_url,
+        status_code=200,
+        content_type="text/html",
+        title="Population report",
+        text="The population was 10 million people in the latest release.",
+        citations=(
+            ArticleCitation("https://news.example/related", "Related stories"),
+            ArticleCitation(dataset_url, "Population dataset"),
+            ArticleCitation(report_url, "Annual report"),
+        ),
+    )
+    dataset = PageDocument(
+        requested_url=dataset_url,
+        final_url=dataset_url,
+        status_code=200,
+        content_type="text/html",
+        title="Population dataset",
+        text="Official population dataset with annual observations.",
+    )
+    report = PageDocument(
+        requested_url=report_url,
+        final_url=report_url,
+        status_code=200,
+        content_type="text/html",
+        title="Annual report",
+        text="The agency annual report.",
+    )
+    fetcher = MappingPageFetcher(
+        {article_url: article, dataset_url: dataset, report_url: report}
+    )
+    search = FakeSearch(
+        [SearchResult(title="Population report", url=article_url, content="Population data")]
+    )
+
+    result = await ResearchService(search, page_fetcher=fetcher).check(
+        "The population was 10 million people."
+    )
+
+    assert fetcher.urls == [article_url, dataset_url, report_url]
+    assert len(result.pages) == 3
+    assert [item.provider for item in result.sources] == [
+        "Tavily",
+        "Cited source",
+        "Cited source",
+    ]
+    rendered = format_report(result)
+    assert "кандидат на набор данных" in rendered
+    assert "не автоматически подтверждённые первоисточники" in rendered
+
+
+@pytest.mark.asyncio
+async def test_citation_followups_are_capped_at_three_per_research_run() -> None:
+    article_url = "https://news.example/article"
+    citation_urls = [f"https://agency.example/report/{index}" for index in range(5)]
+    article = PageDocument(
+        requested_url=article_url,
+        final_url=article_url,
+        status_code=200,
+        content_type="text/html",
+        title="Article",
+        text="A factual statement in the article.",
+        citations=tuple(
+            ArticleCitation(url, f"Report {index}")
+            for index, url in enumerate(citation_urls)
+        ),
+    )
+    pages = {
+        article_url: article,
+        **{
+            url: PageDocument(
+                requested_url=url,
+                final_url=url,
+                status_code=200,
+                content_type="text/html",
+                title=f"Report {index}",
+                text="A cited report with a source document.",
+            )
+            for index, url in enumerate(citation_urls)
+        },
+    }
+    fetcher = MappingPageFetcher(pages)
+    search = FakeSearch(
+        [SearchResult(title="Article", url=article_url, content="A factual statement")]
+    )
+
+    result = await ResearchService(search, page_fetcher=fetcher).check(
+        "A factual statement."
+    )
+
+    assert fetcher.urls == [article_url, *citation_urls[:3]]
+    assert len(result.pages) == 4
