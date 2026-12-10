@@ -12,7 +12,13 @@ def _source(url: str, publisher: str | None = None) -> SearchResult:
     return SearchResult(title="Story", url=url, content="Search snippet", publisher=publisher)
 
 
-def _page(url: str, text: str, *, canonical: str | None = None, publisher: str | None = None) -> PageDocument:
+def _page(
+    url: str,
+    text: str,
+    *,
+    canonical: str | None = None,
+    publisher: str | None = None,
+) -> PageDocument:
     return PageDocument(
         requested_url=url,
         final_url=url,
@@ -70,7 +76,10 @@ def test_detects_near_duplicate_article_but_does_not_infer_direction() -> None:
 
 def test_same_publisher_is_weak_signal_not_syndication() -> None:
     report = analyze_source_provenance(
-        [_source("https://one.example/a", "Example Media"), _source("https://two.example/b", "Example Media")],
+        [
+            _source("https://one.example/a", "Example Media"),
+            _source("https://two.example/b", "Example Media"),
+        ],
         [],
     )
 
