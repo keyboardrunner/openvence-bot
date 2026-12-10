@@ -51,13 +51,21 @@ DEFAULT_FEEDS = (
     FeedSource("Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml", ("aljazeera.com",)),
     # United States
     FeedSource("NPR", "https://feeds.npr.org/1001/rss.xml", ("npr.org",)),
-    FeedSource("ProPublica", "https://www.propublica.org/feeds/propublica/main", ("propublica.org",)),
+    FeedSource(
+        "ProPublica", "https://www.propublica.org/feeds/propublica/main", ("propublica.org",)
+    ),
     # Canada
     FeedSource("CBC News", "https://www.cbc.ca/webfeed/rss/rss-topstories", ("cbc.ca",)),
     # Australia
-    FeedSource("ABC News Australia", "https://www.abc.net.au/news/feed/45910/rss.xml", ("abc.net.au",)),
+    FeedSource(
+        "ABC News Australia", "https://www.abc.net.au/news/feed/45910/rss.xml", ("abc.net.au",)
+    ),
     # Spain
-    FeedSource("El País", "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada", ("elpais.com",)),
+    FeedSource(
+        "El País",
+        "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada",
+        ("elpais.com",),
+    ),
     # Italy
     FeedSource("ANSA", "https://www.ansa.it/sito/notizie/topnews/topnews_rss.xml", ("ansa.it",)),
     # Hong Kong / China and regional Asia-Pacific coverage
