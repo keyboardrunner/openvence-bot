@@ -11,6 +11,7 @@ from openvence.handlers import commands
 from openvence.handlers.intake import create_intake_router
 from openvence.providers.search.freenewsapi import FreeNewsApiSearch
 from openvence.providers.search.google_news import GoogleNewsSearch
+from openvence.providers.search.publisher_rss import PublisherRSSSearch
 from openvence.providers.search.tavily import TavilyWebSearch
 from openvence.providers.web.page_fetcher import SafePageFetcher
 
