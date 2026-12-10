@@ -32,6 +32,7 @@ class FeedSource:
 
 
 DEFAULT_FEEDS = (
+    # Existing Russian-language independent publishers.
     FeedSource("Медиазона", "https://zona.media/rss", ("zona.media",)),
     FeedSource("Meduza", "https://meduza.io/rss/all", ("meduza.io",)),
     FeedSource(
@@ -39,6 +40,30 @@ DEFAULT_FEEDS = (
         "https://rssamp.com/verstka-media.rss",
         ("verstka.media",),
     ),
+    # UK
+    FeedSource("BBC News", "https://feeds.bbci.co.uk/news/world/rss.xml", ("bbc.com", "bbc.co.uk")),
+    FeedSource("The Guardian", "https://www.theguardian.com/world/rss", ("theguardian.com",)),
+    # Germany
+    FeedSource("Deutsche Welle", "https://rss.dw.com/xml/rss-en-all", ("dw.com",)),
+    # France
+    FeedSource("France 24", "https://www.france24.com/en/rss", ("france24.com",)),
+    # Qatar / pan-Arab international reporting
+    FeedSource("Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml", ("aljazeera.com",)),
+    # United States
+    FeedSource("NPR", "https://feeds.npr.org/1001/rss.xml", ("npr.org",)),
+    FeedSource("ProPublica", "https://www.propublica.org/feeds/propublica/main", ("propublica.org",)),
+    # Canada
+    FeedSource("CBC News", "https://www.cbc.ca/webfeed/rss/rss-topstories", ("cbc.ca",)),
+    # Australia
+    FeedSource("ABC News Australia", "https://www.abc.net.au/news/feed/45910/rss.xml", ("abc.net.au",)),
+    # Spain
+    FeedSource("El País", "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada", ("elpais.com",)),
+    # Italy
+    FeedSource("ANSA", "https://www.ansa.it/sito/notizie/topnews/topnews_rss.xml", ("ansa.it",)),
+    # Hong Kong / China and regional Asia-Pacific coverage
+    FeedSource("South China Morning Post", "https://www.scmp.com/rss/91/feed/", ("scmp.com",)),
+    # India
+    FeedSource("NDTV", "https://feeds.feedburner.com/ndtvnews-top-stories", ("ndtv.com",)),
 )
 
 
