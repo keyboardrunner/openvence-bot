@@ -72,6 +72,9 @@ class _TextExtractor(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.parts: list[str] = []
+        self.primary_parts: list[str] = []
+        self.article_parts: list[str] = []
+        self.main_parts: list[str] = []
         self.title_parts: list[str] = []
         self.in_title = False
         self.skip_depth = 0
@@ -109,6 +112,15 @@ class _TextExtractor(HTMLParser):
             "subscription-prompt",
             "site-header",
             "site-footer",
+            "disclaimer",
+            "legal-notice",
+            "warning",
+            "notice-banner",
+            "info-banner",
+            "footer",
+            "footer-nav",
+            "footer-menu",
+            "social-links",
         }
         class_tokens = set(
             (attributes.get("class", "") + " " + attributes.get("id", ""))
@@ -191,6 +203,12 @@ class _TextExtractor(HTMLParser):
             self.title_parts.append(data)
         if not self.skip_depth and not any(blocked for _, blocked in self._element_stack):
             self.parts.append(data)
+            if any(tag == "article" and not blocked for tag, blocked in self._element_stack):
+                self.article_parts.append(data)
+            if any(tag == "main" and not blocked for tag, blocked in self._element_stack):
+                self.main_parts.append(data)
+            if self.article_parts or self.main_parts:
+                self.primary_parts.append(data)
 
     def article_metadata(self, base_url: str) -> ArticleMetadata:
         """Resolve metadata from JSON-LD and common Open Graph/article tags."""
@@ -447,7 +465,17 @@ class SafePageFetcher:
                             parser = _TextExtractor()
                             parser.feed(decoded)
                             title = " ".join(" ".join(parser.title_parts).split())[:300]
-                            text = " ".join(" ".join(parser.parts).split())
+                            article_text = " ".join(" ".join(parser.article_parts).split())
+                            main_text = " ".join(" ".join(parser.main_parts).split())
+                            fallback_text = " ".join(" ".join(parser.parts).split())
+                            # Prefer article, then main, then the whole visible page.
+                            # Some publishers use semantic tags only for shells.
+                            if len(article_text) >= 200:
+                                text = article_text
+                            elif len(main_text) >= 200:
+                                text = main_text
+                            else:
+                                text = fallback_text
                             metadata = parser.article_metadata(str(response.url))
                         return PageDocument(
                             requested_url=requested_url,

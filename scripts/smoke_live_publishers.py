@@ -35,6 +35,20 @@ TARGETS = (
 )
 
 
+def _find_chrome_markers(text: str) -> list[str]:
+    """Flag likely navigation/subscription leftovers for human review, not verdicts."""
+    import re
+
+    patterns = {
+        "navigation": r"(?i)\b(главная|новости|подписаться|войти|меню|навигация)\b",
+        "cookie_notice": r"(?i)(cookie|куки).{0,50}(соглас|принять|настро)",
+        "related_content": r"(?i)(читайте также|похожие материалы|вам может быть интересно)",
+        "newsletter": r"(?i)(рассылка|newsletter|получать письма)",
+        "social_share": r"(?i)(поделиться|share this|скопировать ссылку)",
+    }
+    return [name for name, pattern in patterns.items() if re.search(pattern, text)]
+
+
 async def main() -> None:
     fetcher = SafePageFetcher(timeout=20.0, max_bytes=1_000_000)
     results: list[dict[str, Any]] = []
@@ -54,6 +68,8 @@ async def main() -> None:
                     "title": page.title,
                     "text_chars": len(page.text),
                     "text_preview": page.text[:350],
+                    "text_tail": page.text[-250:],
+                    "chrome_markers": _find_chrome_markers(page.text),
                     "publisher_metadata": page.publisher,
                     "authors": list(page.authors),
                     "published_at": page.published_at,

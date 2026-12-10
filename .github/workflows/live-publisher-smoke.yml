@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - evaluation/live-publisher-smoke
+      - evaluation/live-extraction-quality
 
 permissions:
   contents: read
