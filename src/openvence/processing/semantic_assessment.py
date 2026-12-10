@@ -92,7 +92,7 @@ def parse_semantic_assessment(
 
     quote_start = passage.start_offset + passage.text.find(quote) if quote else -1
     quote_end = quote_start + len(quote) if quote else -1
-    if quote and _numbers(claim_text) and not _numbers(quote).issuperset(_numbers(claim_text)):
+    if quote and _has_numeric_mismatch(claim_text, quote):
         label = SemanticLabel.INCONCLUSIVE
         rationale = (
             "Числовые детали тезиса не подтверждены точной цитатой; "
@@ -112,5 +112,45 @@ def parse_semantic_assessment(
     )
 
 
+_SCALE_TERMS = {
+    "thousand": "thousand",
+    "thousands": "thousand",
+    "million": "million",
+    "millions": "million",
+    "billion": "billion",
+    "billions": "billion",
+    "trillion": "trillion",
+    "trillions": "trillion",
+    "тысяча": "thousand",
+    "тысячи": "thousand",
+    "тысяч": "thousand",
+    "миллион": "million",
+    "миллиона": "million",
+    "миллионов": "million",
+    "миллиард": "billion",
+    "миллиарда": "billion",
+    "миллиардов": "billion",
+    "триллион": "trillion",
+    "триллиона": "trillion",
+    "триллионов": "trillion",
+}
+_SCALE_RE = re.compile(
+    r"(?<!\\w)(" + "|".join(sorted(_SCALE_TERMS, key=len, reverse=True)) + r")(?!\\w)",
+    re.IGNORECASE,
+)
+
+
 def _numbers(value: str) -> set[str]:
     return set(_NUMBER_RE.findall(value))
+
+
+def _scales(value: str) -> set[str]:
+    return {_SCALE_TERMS[match.group(0).lower()] for match in _SCALE_RE.finditer(value)}
+
+
+def _has_numeric_mismatch(claim: str, quote: str) -> bool:
+    if not _numbers(quote).issuperset(_numbers(claim)):
+        return True
+    claim_scales = _scales(claim)
+    quote_scales = _scales(quote)
+    return bool(claim_scales and claim_scales != quote_scales)
