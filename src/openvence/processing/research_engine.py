@@ -6,11 +6,25 @@ publisher count, ranking, or duplicate removal as evidence of independence.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Protocol
 from urllib.parse import urlsplit
 
 from openvence.processing.claims import Claim
 from openvence.processing.query_planner import plan_claim_searches
 from openvence.providers.search.tavily import SearchResult
+
+
+class SearchProvider(Protocol):
+    """Common search contract consumed by the research orchestrator."""
+
+    async def search(
+        self,
+        query: str,
+        max_results: int = 5,
+        search_depth: str = "basic",
+    ) -> list[SearchResult]:
+        """Return normalized candidate sources for one query."""
+        ...
 
 
 @dataclass(frozen=True)
@@ -46,7 +60,7 @@ async def run_independent_search(
     *,
     claims: tuple[Claim, ...],
     source_text: str,
-    providers: tuple[object, ...],
+    providers: tuple[SearchProvider, ...],
     search_depth: str = "basic",
     budget: SearchBudget = SearchBudget(),
 ) -> SearchExecution:
