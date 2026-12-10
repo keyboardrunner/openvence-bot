@@ -138,7 +138,4 @@ def _is_http_url(value: str) -> bool:
 
 def _normalized_url_key(value: str) -> str:
     parsed = urlsplit(value)
-    return (
-        f"{parsed.scheme.lower()}://{(parsed.hostname or '').lower()}"
-        f"{parsed.path.rstrip('/')}"
-    )
+    return f"{parsed.scheme.lower()}://{(parsed.hostname or '').lower()}{parsed.path.rstrip('/')}"
