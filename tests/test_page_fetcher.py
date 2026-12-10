@@ -179,3 +179,44 @@ async def test_article_metadata_falls_back_to_common_meta_tags() -> None:
     assert page.published_at == "2026-12-09"
     assert page.canonical_url == "https://example.org/story-canonical"
     assert page.language == "en_US"
+
+
+
+@pytest.mark.asyncio
+async def test_excludes_navigation_chrome_but_keeps_article_body() -> None:
+    async def resolver(_: str) -> list[str]:
+        return ["93.184.216.34"]
+
+    html = """<html><body>
+      <header>Site masthead</header>
+      <nav>Top navigation</nav>
+      <div class="cookie-banner">Accept all cookies</div>
+      <main>
+        <article>
+          <h1>Important headline</h1>
+          <p>The article contains the primary evidence and context.</p>
+          <div role="navigation">Article breadcrumbs</div>
+          <p>A second paragraph remains available.</p>
+        </article>
+      </main>
+      <aside>Related stories</aside>
+      <footer>Copyright and footer links</footer>
+    </body></html>"""
+
+    def handler(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            headers={"content-type": "text/html; charset=utf-8"},
+            text=html,
+        )
+
+    fetcher = SafePageFetcher(resolver=resolver, transport=httpx.MockTransport(handler))
+    page = await fetcher.fetch("https://example.org/story")
+
+    assert "primary evidence and context" in page.text
+    assert "second paragraph" in page.text
+    for chrome in (
+        "Site masthead", "Top navigation", "Accept all cookies",
+        "Article breadcrumbs", "Related stories", "Copyright",
+    ):
+        assert chrome not in page.text
