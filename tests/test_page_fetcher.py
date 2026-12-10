@@ -326,8 +326,6 @@ async def test_ignores_short_or_non_article_json_ld_article_body() -> None:
 
     assert "Visible fallback content remains available." in page.text
 
-
-
 @pytest.mark.asyncio
 async def test_extracts_article_citations_and_ignores_navigation_links() -> None:
     async def resolver(_: str) -> list[str]:
