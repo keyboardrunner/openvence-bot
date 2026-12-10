@@ -54,6 +54,7 @@ async def main() -> None:
         search=search,
         secondary_search=secondary_search,
         tertiary_search=google_news_search,
+        quaternary_search=publisher_rss_search,
         max_results=settings.tavily_max_results,
         search_depth=settings.tavily_search_depth,
         page_fetcher=SafePageFetcher(),
