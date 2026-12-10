@@ -259,3 +259,69 @@ async def test_prefers_semantic_article_content_over_page_chrome() -> None:
     assert "Related stories" not in page.text
     assert "Contact the newsroom" not in page.text
     assert "Главная Новости" not in page.text
+
+
+@pytest.mark.asyncio
+async def test_prefers_article_body_from_json_ld_over_noisy_dom() -> None:
+    async def resolver(_: str) -> list[str]:
+        return ["93.184.216.34"]
+
+    article_body = " ".join(
+        ["The investigation documents the verified finding and its supporting details."] * 5
+    )
+    html = f"""<html><head>
+      <script type="application/ld+json">
+        {{
+          "@context": "https://schema.org",
+          "@type": "NewsArticle",
+          "headline": "Investigation headline",
+          "articleBody": "{article_body}"
+        }}
+      </script>
+    </head><body>
+      <main>
+        <div>Publisher legal warning and site introduction.</div>
+        <article><p>Short duplicate or partial article text.</p></article>
+        <footer>Contact us and follow our channels.</footer>
+      </main>
+    </body></html>"""
+    fetcher = SafePageFetcher(
+        resolver=resolver,
+        transport=httpx.MockTransport(
+            lambda _: httpx.Response(
+                200,
+                headers={"content-type": "text/html; charset=utf-8"},
+                text=html,
+            )
+        ),
+    )
+    page = await fetcher.fetch("https://example.org/story")
+
+    assert page.text == article_body
+    assert "Publisher legal warning" not in page.text
+    assert "Contact us" not in page.text
+
+
+@pytest.mark.asyncio
+async def test_ignores_short_or_non_article_json_ld_article_body() -> None:
+    async def resolver(_: str) -> list[str]:
+        return ["93.184.216.34"]
+
+    html = """<html><head>
+      <script type="application/ld+json">
+        {"@type": "WebPage", "articleBody": "Not an article body"}
+      </script>
+    </head><body><p>Visible fallback content remains available.</p></body></html>"""
+    fetcher = SafePageFetcher(
+        resolver=resolver,
+        transport=httpx.MockTransport(
+            lambda _: httpx.Response(
+                200,
+                headers={"content-type": "text/html; charset=utf-8"},
+                text=html,
+            )
+        ),
+    )
+    page = await fetcher.fetch("https://example.org/story")
+
+    assert "Visible fallback content remains available." in page.text

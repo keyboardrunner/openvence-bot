@@ -291,6 +291,31 @@ def _json_ld_metadata(blocks: list[str]) -> StructuredArticleMetadata:
     return {}
 
 
+def _json_ld_article_body(blocks: list[str]) -> str | None:
+    """Return bounded articleBody text from a recognized Article JSON-LD object."""
+    for block in blocks:
+        try:
+            payload = json.loads(block)
+        except (json.JSONDecodeError, RecursionError):
+            continue
+        for candidate in _json_ld_candidates(payload):
+            raw_types = candidate.get("@type", [])
+            types = [raw_types] if isinstance(raw_types, str) else raw_types
+            if not isinstance(types, list) or not any(
+                isinstance(item, str)
+                and item.rsplit("/", 1)[-1].casefold()
+                in {"article", "newsarticle", "reportagearticle", "blogposting"}
+                for item in types
+            ):
+                continue
+            body = _string_value(candidate.get("articleBody"))
+            if body:
+                normalized = " ".join(body.split())
+                if len(normalized) >= 200:
+                    return normalized[:20_000]
+    return None
+
+
 def _json_ld_candidates(payload: object) -> list[dict[str, object]]:
     """Walk JSON-LD graphs iteratively with a hard node cap."""
     pending = [payload]
@@ -468,9 +493,12 @@ class SafePageFetcher:
                             article_text = " ".join(" ".join(parser.article_parts).split())
                             main_text = " ".join(" ".join(parser.main_parts).split())
                             fallback_text = " ".join(" ".join(parser.parts).split())
-                            # Prefer article, then main, then the whole visible page.
-                            # Some publishers use semantic tags only for shells.
-                            if len(article_text) >= 200:
+                            # Prefer publisher-provided structured article text when
+                            # available, then semantic DOM regions, then visible-page fallback.
+                            structured_body = _json_ld_article_body(parser.json_ld_blocks)
+                            if structured_body:
+                                text = structured_body
+                            elif len(article_text) >= 200:
                                 text = article_text
                             elif len(main_text) >= 200:
                                 text = main_text
