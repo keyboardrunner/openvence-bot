@@ -261,7 +261,6 @@ async def test_prefers_semantic_article_content_over_page_chrome() -> None:
     assert "Главная Новости" not in page.text
 
 
-
 @pytest.mark.asyncio
 async def test_prefers_article_body_from_json_ld_over_noisy_dom() -> None:
     async def resolver(_: str) -> list[str]:
