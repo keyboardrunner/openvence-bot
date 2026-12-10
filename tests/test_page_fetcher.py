@@ -234,9 +234,9 @@ async def test_prefers_semantic_article_content_over_page_chrome() -> None:
         ["The report documents the central finding and supporting evidence."] * 8
     )
     html = f"""<html><body>
-      <div>Publisher warning: legal information and site introduction.</div>
       <nav>Главная Новости Подписаться</nav>
       <main>
+        <div>Publisher warning: legal information and site introduction.</div>
         <article><h1>Report headline</h1><p>{article_text}</p></article>
         <aside>Related stories and recommended reading.</aside>
       </main>
