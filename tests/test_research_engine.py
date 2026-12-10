@@ -86,9 +86,7 @@ async def test_deduplicates_same_url_but_keeps_provider_trace() -> None:
         ],
     )
 
-    result = await run_independent_search(
-        claims=(claim,), source_text=claim.text, providers=(a, b)
-    )
+    result = await run_independent_search(claims=(claim,), source_text=claim.text, providers=(a, b))
 
     assert len(result.sources) == 1
     assert len(result.traces[0].sources) == 2
