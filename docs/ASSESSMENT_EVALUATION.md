@@ -15,7 +15,7 @@ This document records adversarial regression cases and a small manually labeled 
 
 ## Evaluation corpus
 
-The manually annotated corpus is stored in `tests/fixtures/assessment_real_world.jsonl`. It contains claim–passage pairs from six institutional publishers: WHO, the United Nations, NASA, UNHCR, WMO, and Eurostat, in English and Russian. Each row preserves the claim, passage excerpt, source URL, human-assigned passage-role label, and annotation note.
+The manually annotated corpus is stored in `tests/fixtures/assessment_real_world.jsonl`. It contains claim–passage pairs from eight institutional publishers: WHO, the United Nations, NASA, UNHCR, WMO, Eurostat, IMF, and ECB, in English and Russian. Each row preserves the claim, passage excerpt, source URL, human-assigned passage-role label, and annotation note.
 
 Gold labels describe the relationship between this specific passage and this specific claim:
 
@@ -38,21 +38,35 @@ The report includes accuracy, macro precision/recall/F1, per-label metrics, a co
 
 Metrics from this initial sample are descriptive diagnostics only. Do not use them to claim production accuracy or to calibrate a public confidence score. Expand the corpus and independently review annotations before changing thresholds or using passage labels in user-facing verdicts.
 
-## Expanded corpus baseline (heuristic v2)
+## Expanded corpus snapshot (heuristic v2)
 
-The corpus now contains **51 manually annotated claim–passage pairs**:
+The corpus now contains **63 manually annotated claim–passage pairs**:
 
 | Dimension | Cases |
 | --- | ---: |
-| English | 22 |
-| Russian | 17 |
-| Supports | 18 |
-| Contradicts | 9 |
-| Context | 7 |
+| English | 34 |
+| Russian | 29 |
+| Supports | 30 |
+| Contradicts | 18 |
+| Context | 10 |
 | Inconclusive | 5 |
 
-The original 39 examples came from WHO, the United Nations, and NASA. Twelve new examples add UNHCR (forced displacement), WMO (climate observations), and Eurostat (EU population statistics), with two English and two Russian examples per new publisher. Six of the Russian additions are translations of English source excerpts, explicitly marked as translations in their annotation notes; they are language-processing tests, not independent Russian-language publications. Publisher and topic diversity has improved, but the corpus remains small and is not representative of live news or social-media claims.
-The gold labels were assigned in a single manual annotation pass by the assistant; they have not yet been independently reviewed by a second annotator. Treat them as provisional until that review is done.
+Publisher distribution:
+
+| Publisher | Cases |
+| --- | ---: |
+| WHO | 10 |
+| United Nations | 18 |
+| NASA | 11 |
+| UNHCR | 4 |
+| WMO | 4 |
+| Eurostat | 8 |
+| IMF | 4 |
+| ECB | 4 |
+
+The original 39 examples came from WHO, the United Nations, and NASA. Twelve subsequent examples added UNHCR (forced displacement), WMO (climate observations), and Eurostat (EU population statistics). This latest expansion adds 12 examples across IMF (institutional/economic facts), ECB (euro and monetary history), and Eurostat (EU demographics and entity/number disambiguation). Six of the latest Russian additions are translations of English source excerpts, explicitly marked as translations in their annotation notes; they are language-processing tests, not independent Russian-language publications. Across the full corpus, publisher and topic diversity has improved, but it remains institution-heavy and is not representative of live news, social-media claims, controversial topics, or causal claims.
+
+The gold labels were assigned in a single manual annotation pass by the assistant; they have not yet been independently reviewed by a second annotator. Treat them as provisional until that review is done. The latest 12 additions also need independent label review before the corpus is treated as a reliable benchmark.
 
 The first CI run on all 39 cases produced:
 
@@ -75,7 +89,7 @@ These figures are diagnostics for this deliberately small, non-random sample. Th
 - **Semantic paraphrase:** “effective against” vs “do not work against” expresses a contradiction without reusing the same predicate. Lexical matching does not understand that relation.
 - **Context boundaries:** a passage about the same institution can be merely topical rather than relevant evidence for the specific proposition. The current lexical threshold sometimes calls such passages Context.
 
-Do not tune the algorithm to this tiny corpus or optimize for its headline accuracy. The next engineering step is to independently review gold labels, add focused examples for the listed failure modes, then compare candidate fixes against both this corpus and the existing adversarial regression suite.
+Do not tune the algorithm to this still-small corpus or optimize for its headline accuracy. The next engineering step is independent review of the gold labels, followed by targeted examples for the listed failure modes and a comparison of candidate fixes against both this corpus and the existing adversarial regression suite.
 
 ## Regression dimensions
 
