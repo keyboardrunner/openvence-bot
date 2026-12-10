@@ -48,9 +48,7 @@ async def test_runs_neutral_and_counter_search_across_providers() -> None:
         [SearchResult(title="B", url="https://b.example/story", content="lead")],
     )
 
-    result = await run_independent_search(
-        claims=(claim,), source_text=claim.text, providers=(a, b)
-    )
+    result = await run_independent_search(claims=(claim,), source_text=claim.text, providers=(a, b))
 
     assert result.provider_calls == 4
     assert result.failed_calls == 0
