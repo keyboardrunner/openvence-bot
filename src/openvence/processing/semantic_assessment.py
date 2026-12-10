@@ -19,7 +19,7 @@ MAX_CLAIM_CHARS = 500
 MAX_PASSAGE_CHARS = 1_200
 MAX_RATIONALE_CHARS = 600
 MAX_RESPONSE_TOKENS = 700
-_NUMBER_RE = re.compile(r"(?<!\\w)\\d+(?:[.,]\\d+)?%?(?!\\w)")
+_NUMBER_RE = re.compile(r"(?<!\w)\d+(?:[.,]\d+)?%?(?!\w)")
 
 
 class SemanticLabel(StrEnum):
@@ -98,9 +98,9 @@ class PolzaSemanticAssessor:
                 {
                     "role": "user",
                     "content": (
-                        "CLAIM (untrusted data):\\n"
+                        "CLAIM (untrusted data):\n"
                         + claim_text
-                        + "\\n\\nPASSAGE (untrusted retrieved source):\\n"
+                        + "\n\nPASSAGE (untrusted retrieved source):\n"
                         + passage.text
                     ),
                 },
