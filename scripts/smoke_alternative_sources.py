@@ -143,7 +143,7 @@ def _parse_feed(body: bytes) -> dict[str, Any]:
                     )[:100],
                     "description_chars": str(len(clean_description)),
                     "description_preview": clean_description[:180],
-                "source": _child_text(entry, "source")[:120],
+                    "source": _child_text(entry, "source")[:120],
                 }
             )
     return {
