@@ -173,7 +173,7 @@ def test_default_feed_pool_covers_multiple_regions_without_duplicate_domains() -
         "ABC News Australia",
         "El País",
         "ANSA",
-        "South China Morning Post",
-        "NDTV",
+        "The Hindu",
+        "The Kyiv Independent",
     } <= publishers
     assert len({feed.url for feed in DEFAULT_FEEDS}) == len(DEFAULT_FEEDS)
