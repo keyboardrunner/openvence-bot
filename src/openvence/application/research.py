@@ -300,10 +300,14 @@ def _claim_analysis_note(report: ResearchReport) -> str:
 def format_report(report: ResearchReport) -> str:
     """Render enriched source leads while explicitly withholding truth judgments."""
     if report.status == "search_unavailable":
-        return _format_claims(report.claims) + _claim_analysis_note(report) + (
-            "Openvence пока не может выполнить веб-поиск: не настроен ни один "
-            "поисковый API key.\n\n"
-            "Текст получен, но никаких выводов о его достоверности не сделано."
+        return (
+            _format_claims(report.claims)
+            + _claim_analysis_note(report)
+            + (
+                "Openvence пока не может выполнить веб-поиск: не настроен ни один "
+                "поисковый API key.\n\n"
+                "Текст получен, но никаких выводов о его достоверности не сделано."
+            )
         )
     if report.status == "url_fetch_unavailable":
         return (
@@ -321,9 +325,13 @@ def format_report(report: ResearchReport) -> str:
             "Пришли текст публикации или доступную расшифровку видео."
         )
     if report.status == "search_failed":
-        return _format_claims(report.claims) + _claim_analysis_note(report) + (
-            "Не удалось выполнить поиск в открытом вебе. Попробуй позже.\n\n"
-            "Вердикт не вынесен; источники не проверены."
+        return (
+            _format_claims(report.claims)
+            + _claim_analysis_note(report)
+            + (
+                "Не удалось выполнить поиск в открытом вебе. Попробуй позже.\n\n"
+                "Вердикт не вынесен; источники не проверены."
+            )
         )
     if report.status == "no_results":
         message = (
