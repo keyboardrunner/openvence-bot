@@ -13,7 +13,7 @@ import os
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlencode, urljoin, urlsplit
+from urllib.parse import urlencode, urljoin
 from xml.etree import ElementTree
 
 import httpx
@@ -240,16 +240,21 @@ async def main() -> None:
         timeout=timeout,
         headers={
             "User-Agent": USER_AGENT,
-            "Accept": "application/rss+xml,application/atom+xml,application/xml,text/xml,text/plain,application/json,*/*",
+            "Accept": (
+                "application/rss+xml,application/atom+xml,application/xml,"
+                "text/xml,text/plain,application/json,*/*"
+            ),
         },
     ) as client:
         results: list[dict[str, Any]] = []
         for publisher, config in PUBLISHERS.items():
             domain = str(config["domain"])
 
-            async def add_probe(url: str, kind: str) -> dict[str, Any]:
+            async def add_probe(
+                url: str, kind: str, publisher_name: str = publisher
+            ) -> dict[str, Any]:
                 item = await _probe_url(client, url, kind)
-                item["publisher"] = publisher
+                item["publisher"] = publisher_name
                 results.append(item)
                 return item
 
