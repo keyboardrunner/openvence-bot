@@ -19,11 +19,13 @@ from openvence.processing.provenance import (
 from openvence.processing.ranking import RankedSource, rank_sources
 from openvence.processing.research_engine import SearchTrace, run_independent_search
 from openvence.processing.source_types import classify_source, select_citation_followups
+from openvence.processing.semantic_assessment import SemanticAssessor, SemanticPassageAssessment
 from openvence.providers.search.tavily import SearchResult
 from openvence.providers.web.page_fetcher import PageDocument, PageFetchError
 
 MAX_INPUT_CHARS = 2000
 MAX_QUERY_CHARS = 500
+MAX_SEMANTIC_ASSESSMENTS_PER_RUN = 6
 
 
 class PageFetcher(Protocol):
@@ -67,6 +69,8 @@ class ResearchReport:
     candidate_passages: tuple[CandidatePassage, ...] = ()
     passage_assessments: tuple[PassageAssessment, ...] = ()
     claim_source_fits: tuple[ClaimSourceFit, ...] = ()
+    semantic_assessments: tuple[SemanticPassageAssessment, ...] = ()
+    semantic_assessment_failures: int = 0
     provenance: ProvenanceReport | None = None
     pages_failed: int = 0
     query_was_truncated: bool = False
@@ -89,6 +93,7 @@ class ResearchService:
         quaternary_search: WebSearch | None = None,
         ranking_method: str = "bm25",
         claim_analyzer: ClaimAnalyzer | None = None,
+        semantic_assessor: SemanticAssessor | None = None,
     ) -> None:
         if ranking_method not in {"bm25", "tfidf"}:
             raise ValueError("ranking_method must be 'bm25' or 'tfidf'")
@@ -101,6 +106,7 @@ class ResearchService:
         self._page_fetcher = page_fetcher
         self._ranking_method = ranking_method
         self._claim_analyzer = claim_analyzer
+        self._semantic_assessor = semantic_assessor
 
     async def check(self, submitted_text: str) -> ResearchReport:
         """Search a statement, fetch bounded pages, then enrich and rank candidates."""
@@ -271,6 +277,25 @@ class ResearchService:
         groups = group_related_stories(ranked)
         passages = extract_candidate_passages(claims, ranked, pages)
         assessments = assess_passages(claims, passages)
+        semantic_assessments: list[SemanticPassageAssessment] = []
+        semantic_assessment_failures = 0
+        if self._semantic_assessor is not None:
+            for passage in passages[:MAX_SEMANTIC_ASSESSMENTS_PER_RUN]:
+                try:
+                    semantic_result = await self._semantic_assessor.assess(
+                        passage.claim_text,
+                        passage,
+                    )
+                    if (
+                        semantic_result.claim_text != passage.claim_text
+                        or semantic_result.passage != passage
+                    ):
+                        semantic_assessment_failures += 1
+                        continue
+                    semantic_assessments.append(semantic_result)
+                except Exception:
+                    # Keep deterministic assessment and search results available.
+                    semantic_assessment_failures += 1
         claim_source_fits = assess_claim_source_fit(claims, pages, assessments)
         provenance = analyze_source_provenance(
             tuple(item.source for item in ranked),
@@ -288,6 +313,8 @@ class ResearchService:
             candidate_passages=passages,
             passage_assessments=assessments,
             claim_source_fits=claim_source_fits,
+            semantic_assessments=tuple(semantic_assessments),
+            semantic_assessment_failures=semantic_assessment_failures,
             provenance=provenance,
             pages_failed=pages_failed,
             query_was_truncated=len(analysis_text) > MAX_QUERY_CHARS,
