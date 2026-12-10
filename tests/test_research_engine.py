@@ -21,13 +21,18 @@ class FakeProvider:
         query: str,
         max_results: int = 5,
         search_depth: str = "basic",
-    ):
+    ) -> list[SearchResult]:
         self.queries.append(query)
         return self.results[:max_results]
 
 
 class BrokenProvider:
-    async def search(self, query: str, max_results: int = 5, search_depth: str = "basic"):
+    async def search(
+        self,
+        query: str,
+        max_results: int = 5,
+        search_depth: str = "basic",
+    ) -> list[SearchResult]:
         raise RuntimeError("provider unavailable")
 
 
@@ -59,24 +64,11 @@ async def test_deduplicates_same_url_but_keeps_provider_trace() -> None:
     claim = Claim("A factual event happened yesterday.", ClaimKind.FACTUAL, True, "")
     a = FakeProvider(
         "A",
-        [
-            SearchResult(
-                title="A",
-                url="https://news.example/story?utm=x",
-                content="lead",
-            )
-        ],
+        [SearchResult(title="A", url="https://news.example/story?utm=x", content="lead")],
     )
     b = FakeProvider(
         "B",
-        [
-            SearchResult(
-                title="B",
-                url="https://news.example/story",
-                content="lead",
-                provider="B",
-            )
-        ],
+        [SearchResult(title="B", url="https://news.example/story", content="lead", provider="B")],
     )
 
     result = await run_independent_search(
