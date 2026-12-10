@@ -81,7 +81,7 @@ def assess_claim_source_fit(
                 default=_text_coverage(claim.text, page.text),
             )
             page_numbers = set(_NUMBER.findall(page.text))
-            numeric_match = not claim_numbers or bool(claim_numbers & page_numbers)
+            numeric_match = not claim_numbers or claim_numbers.issubset(page_numbers)
 
             if coverage >= 0.62 and not numeric_match:
                 role = "critical_detail_mismatch"
