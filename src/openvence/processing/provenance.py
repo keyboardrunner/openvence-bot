@@ -196,11 +196,7 @@ def _relationship(
             "Тексты содержат очень похожие последовательности слов; возможна перепечатка "
             "или общий текстовый источник.",
         )
-    if (
-        left.publisher_key
-        and right.publisher_key
-        and left.publisher_key == right.publisher_key
-    ):
+    if left.publisher_key and right.publisher_key and left.publisher_key == right.publisher_key:
         return (
             "same_publisher",
             "В метаданных указан один издатель. Это не доказывает перепечатку и не "
