@@ -10,10 +10,7 @@ from openvence.processing.assessment import PassageAssessment, assess_passages
 from openvence.processing.claims import Claim, extract_claims
 from openvence.processing.clustering import StoryGroup, group_related_stories
 from openvence.processing.evidence import CandidatePassage, extract_candidate_passages
-from openvence.processing.research_engine import (
-    SearchTrace as ClaimSearchTrace,
-    run_independent_search,
-)
+from openvence.processing.research_engine import SearchTrace, run_independent_search
 from openvence.processing.ranking import RankedSource, rank_sources
 from openvence.providers.search.tavily import SearchResult
 from openvence.providers.web.page_fetcher import PageDocument, PageFetchError
@@ -55,7 +52,7 @@ class ResearchReport:
     submitted_text: str
     status: str
     claims: tuple[Claim, ...] = ()
-    search_traces: tuple[ClaimSearchTrace, ...] = ()
+    search_traces: tuple[SearchTrace, ...] = ()
     sources: tuple[SearchResult, ...] = ()
     pages: tuple[PageDocument, ...] = ()
     ranked_sources: tuple[RankedSource, ...] = ()
