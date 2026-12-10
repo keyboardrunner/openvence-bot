@@ -8,6 +8,7 @@ import httpx
 
 from openvence.processing.assessment import PassageAssessment, assess_passages
 from openvence.processing.claims import Claim, extract_claims
+from openvence.processing.claim_source_fit import ClaimSourceFit, assess_claim_source_fit
 from openvence.processing.clustering import StoryGroup, group_related_stories
 from openvence.processing.evidence import CandidatePassage, extract_candidate_passages
 from openvence.processing.provenance import (
@@ -65,6 +66,7 @@ class ResearchReport:
     story_groups: tuple[StoryGroup, ...] = ()
     candidate_passages: tuple[CandidatePassage, ...] = ()
     passage_assessments: tuple[PassageAssessment, ...] = ()
+    claim_source_fits: tuple[ClaimSourceFit, ...] = ()
     provenance: ProvenanceReport | None = None
     pages_failed: int = 0
     query_was_truncated: bool = False
@@ -269,6 +271,7 @@ class ResearchService:
         groups = group_related_stories(ranked)
         passages = extract_candidate_passages(claims, ranked, pages)
         assessments = assess_passages(claims, passages)
+        claim_source_fits = assess_claim_source_fit(claims, pages, assessments)
         provenance = analyze_source_provenance(
             tuple(item.source for item in ranked),
             pages,
@@ -284,6 +287,7 @@ class ResearchService:
             story_groups=tuple(groups),
             candidate_passages=passages,
             passage_assessments=assessments,
+            claim_source_fits=claim_source_fits,
             provenance=provenance,
             pages_failed=pages_failed,
             query_was_truncated=len(analysis_text) > MAX_QUERY_CHARS,
@@ -504,6 +508,28 @@ def format_report(report: ResearchReport) -> str:
             )
             if classification.signals:
                 lines.append("Сигналы: " + ", ".join(classification.signals))
+            source_fits = [
+                fit
+                for fit in report.claim_source_fits
+                if fit.source_url == page.final_url
+            ]
+            if source_fits:
+                role_labels = {
+                    "potential_primary_record": "ВОЗМОЖНЫЙ ПЕРВИЧНЫЙ ДОКУМЕНТ",
+                    "research_evidence_candidate": "КАНДИДАТ НА ИССЛЕДОВАТЕЛЬСКОЕ ДОКАЗАТЕЛЬСТВО",
+                    "relevant_source": "РЕЛЕВАНТНЫЙ ВТОРИЧНЫЙ ИСТОЧНИК",
+                    "context_candidate": "КОНТЕКСТНЫЙ ИСТОЧНИК",
+                    "weak_claim_match": "СЛАБАЯ СВЯЗЬ С ТЕЗИСОМ",
+                    "critical_detail_mismatch": "НЕСОВПАДЕНИЕ КРИТИЧЕСКИХ ДЕТАЛЕЙ",
+                }
+                lines.append("Роль относительно тезисов (эвристика):")
+                for fit in source_fits[:5]:
+                    lines.append(
+                        f"• [{role_labels.get(fit.role, fit.role)}] "
+                        f"{_one_line(fit.claim_text, 150)} "
+                        f"(покрытие: {fit.lexical_coverage:.2f})"
+                    )
+                    lines.append(f"  {_one_line(fit.explanation, 260)}")
             if page.title:
                 lines.append(f"Заголовок страницы: {_one_line(page.title, 120)}")
             if page.authors:
