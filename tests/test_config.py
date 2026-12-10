@@ -31,6 +31,7 @@ def test_polza_is_optional_and_has_selected_model_defaults() -> None:
         telegram_bot_token="123456:secret",
     )  # type: ignore[call-arg]
     assert settings.polza_api_key is None
+    assert settings.polza_claim_analysis_enabled is False
     assert settings.polza_base_url == "https://polza.ai/api/v1"
     assert settings.polza_analysis_model == "anthropic/claude-sonnet-5.5"
     assert settings.polza_fast_model == "deepseek/deepseek-v4.1-flash"
