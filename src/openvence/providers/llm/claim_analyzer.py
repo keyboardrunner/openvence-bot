@@ -31,7 +31,11 @@ class PolzaClaimAnalyzer:
 
     async def analyze(self, source_text: str) -> tuple[Claim, ...]:
         """Return validated verbatim spans; never trust model-supplied checkability."""
-        bounded_text = source_text[:MAX_ANALYSIS_CHARS]
+        if len(source_text) > MAX_ANALYSIS_CHARS:
+            raise ClaimAnalysisError(
+                f"source text exceeds the {MAX_ANALYSIS_CHARS}-character AI analysis limit"
+            )
+        bounded_text = source_text
         completion = await self._client.chat_completion(
             self._model,
             [
