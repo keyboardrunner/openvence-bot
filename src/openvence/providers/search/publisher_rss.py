@@ -71,7 +71,11 @@ DEFAULT_FEEDS = (
     # India
     FeedSource("The Hindu", "https://www.thehindu.com/feeder/default.rss", ("thehindu.com",)),
     # Ukraine
-    FeedSource("The Kyiv Independent", "https://kyivindependent.com/news-archive/rss/", ("kyivindependent.com",)),
+    FeedSource(
+        "The Kyiv Independent",
+        "https://kyivindependent.com/news-archive/rss/",
+        ("kyivindependent.com",),
+    ),
 )
 
 
