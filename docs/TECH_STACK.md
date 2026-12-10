@@ -76,6 +76,22 @@ Google News RSS is an optional, keyless news-discovery provider enabled by defau
 
 Reference: https://news.google.com/
 
+
+## Optional AI provider: Polza.ai
+
+Polza.ai exposes an OpenAI-compatible API. Openvence uses a small httpx adapter rather than coupling application logic to a vendor SDK.
+
+- Secret: POLZA_API_KEY; optional. Without it, current search behavior is unchanged.
+- Base URL: https://polza.ai/api/v1.
+- Default model roles: analysis anthropic/claude-sonnet-5.5; fast tasks deepseek/deepseek-v4.1-flash; translation tencent/hy-mt2-30b-a3b; query/document embeddings yandex/text-embeddings-v2-query and yandex/text-embeddings-v2-doc.
+- Model IDs are independently configurable and must be checked against the live model catalog.
+- The adapter supports model listing, bounded chat completions, and bounded embeddings. It normalizes provider responses and never logs or exposes full prompts, completions, response bodies, or credentials in raised errors.
+- No automatic retries, model fallback, or paid-provider fallback are implemented.
+- A manual GitHub Actions smoke test checks authentication, model availability, and one short completion. It is manual because it makes a billable request.
+- AI assists search; it does not perform source discovery or become evidence. URLs, original passages, and provenance must come from the retrieval pipeline.
+
+References: https://polza.ai/docs and https://polza.ai/models
+
 ## Current research behavior
 
 The submitted text is limited to 2,000 characters and each provider receives a query bounded to the first 500 characters. Tavily receives the bounded claim text. FreeNewsAPI receives a title-keyword query derived from that text. Results are merged, filtered to HTTP(S) URLs, and deduplicated by normalized URL.
@@ -86,11 +102,9 @@ Each result is ranked locally with BM25 by default; TF-IDF is available as an al
 
 The report must say that these are search leads, not verified evidence. It must not issue Supported/False or any other factual verdict. Search snippets may be incomplete, misleading, stale, or adversarial. FreeNewsAPI title-only search can miss relevant material; a missing result is not evidence that a claim is false.
 
-## LLM integration — deferred
+## LLM integration status
 
-No LLM provider is selected. Do not add Gemini, Groq, OpenAI, model SDKs, API credentials, or billing dependencies until the maintainer explicitly chooses a provider and can access it. Keep application contracts provider-neutral so a model can be added later without changing Telegram handlers.
-
-When reconsidered, evaluate account availability, regional access, free-tier limits, data retention/training terms, rate limits, structured-output support, and whether a hard no-paid-fallback policy can be enforced.
+Polza.ai has been selected as the optional first provider and its infrastructure adapter is implemented. The live research workflow does not invoke models yet. Before user-facing use, evaluate model quality, account privacy/retention terms, regional availability, quotas, structured-output support, and costs. Keep application contracts provider-neutral.
 
 ## Cost and safety controls
 
