@@ -32,6 +32,14 @@ class PageFetchError(RuntimeError):
     """Raised when a page cannot be retrieved or safely processed."""
 
 
+@dataclass(frozen=True)
+class ArticleCitation:
+    """An explicit outbound reference found in article markup."""
+
+    url: str
+    label: str = ""
+
+
 class ArticleMetadata(TypedDict):
     authors: tuple[str, ...]
     published_at: str | None
@@ -39,6 +47,7 @@ class ArticleMetadata(TypedDict):
     publisher: str | None
     language: str | None
     description: str | None
+    citations: tuple[ArticleCitation, ...]
 
 
 class StructuredArticleMetadata(TypedDict, total=False):
@@ -64,6 +73,7 @@ class PageDocument:
     publisher: str | None = None
     language: str | None = None
     description: str | None = None
+    citations: tuple[ArticleCitation, ...] = ()
 
 
 class _TextExtractor(HTMLParser):
@@ -85,6 +95,9 @@ class _TextExtractor(HTMLParser):
         self.json_ld_blocks: list[str] = []
         self._in_json_ld = False
         self._json_ld_parts: list[str] = []
+        self._anchor_href: str | None = None
+        self._anchor_text: list[str] = []
+        self.citation_candidates: list[tuple[str, str]] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         tag = tag.lower()
@@ -155,6 +168,12 @@ class _TextExtractor(HTMLParser):
             "track",
             "wbr",
         }
+        if tag == "a" and not blocked and not any(
+            parent_blocked for _, parent_blocked in self._element_stack
+        ):
+            if any(parent_tag in {"article", "main"} for parent_tag, _ in self._element_stack):
+                self._anchor_href = attributes.get("href")
+                self._anchor_text = []
         if tag not in void_tags:
             self._element_stack.append((tag, blocked))
         if tag == "meta":
@@ -183,6 +202,11 @@ class _TextExtractor(HTMLParser):
         tag = tag.lower()
         if tag == "title":
             self.in_title = False
+        if tag == "a" and self._anchor_href:
+            label = " ".join(" ".join(self._anchor_text).split())[:300]
+            self.citation_candidates.append((self._anchor_href, label))
+            self._anchor_href = None
+            self._anchor_text = []
         if tag == "script" and self._in_json_ld:
             block = "".join(self._json_ld_parts).strip()
             if block and len(block) <= 100_000 and len(self.json_ld_blocks) < 10:
@@ -201,6 +225,8 @@ class _TextExtractor(HTMLParser):
             self._json_ld_parts.append(data)
         if self.in_title:
             self.title_parts.append(data)
+        if self._anchor_href and not self.skip_depth:
+            self._anchor_text.append(data)
         if not self.skip_depth and not any(blocked for _, blocked in self._element_stack):
             self.parts.append(data)
             if any(tag == "article" and not blocked for tag, blocked in self._element_stack):
@@ -226,6 +252,9 @@ class _TextExtractor(HTMLParser):
         canonical_candidate = self.canonical_href or _first_meta(self.meta, "og:url") or base_url
         canonical_url = _safe_absolute_http_url(urljoin(base_url, canonical_candidate))
         language = self.language or _first_meta(self.meta, "og:locale")
+        citations = _extract_article_citations(
+            self.citation_candidates, self.json_ld_blocks, base_url
+        )
         return {
             "authors": tuple(authors[:5]),
             "published_at": published_at[:100] if published_at else None,
@@ -233,8 +262,76 @@ class _TextExtractor(HTMLParser):
             "publisher": publisher[:200] if publisher else None,
             "language": language[:35] if language else None,
             "description": description[:500] if description else None,
+            "citations": citations,
         }
 
+
+
+def _extract_article_citations(
+    candidates: list[tuple[str, str]],
+    json_ld_blocks: list[str],
+    base_url: str,
+) -> tuple[ArticleCitation, ...]:
+    """Collect bounded explicit article links; never fetch them automatically."""
+    extracted: list[ArticleCitation] = []
+    seen: set[str] = set()
+    for raw_url, label in candidates[:200]:
+        absolute = _safe_absolute_http_url(urljoin(base_url, raw_url))
+        if absolute is None:
+            continue
+        normalized = absolute.split("#", 1)[0]
+        if normalized in seen:
+            continue
+        seen.add(normalized)
+        extracted.append(ArticleCitation(url=normalized, label=label))
+        if len(extracted) >= 100:
+            return tuple(extracted)
+
+    for raw_url, label in _json_ld_citation_values(json_ld_blocks):
+        absolute = _safe_absolute_http_url(urljoin(base_url, raw_url))
+        if absolute is None:
+            continue
+        normalized = absolute.split("#", 1)[0]
+        if normalized in seen:
+            continue
+        seen.add(normalized)
+        extracted.append(ArticleCitation(url=normalized, label=label))
+        if len(extracted) >= 100:
+            break
+    return tuple(extracted)
+
+
+def _json_ld_citation_values(blocks: list[str]) -> list[tuple[str, str]]:
+    """Read citation URLs from Article-like JSON-LD objects only."""
+    values: list[tuple[str, str]] = []
+    for block in blocks:
+        try:
+            payload = json.loads(block)
+        except (json.JSONDecodeError, RecursionError):
+            continue
+        for candidate in _json_ld_candidates(payload):
+            raw_types = candidate.get("@type", [])
+            types = [raw_types] if isinstance(raw_types, str) else raw_types
+            if not isinstance(types, list) or not any(
+                isinstance(item, str)
+                and item.rsplit("/", 1)[-1].casefold()
+                in {"article", "newsarticle", "reportagearticle", "blogposting"}
+                for item in types
+            ):
+                continue
+            citation = candidate.get("citation")
+            entries = citation if isinstance(citation, list) else [citation]
+            for entry in entries:
+                if isinstance(entry, str):
+                    values.append((entry, "JSON-LD citation"))
+                elif isinstance(entry, dict):
+                    url = _string_value(entry.get("url") or entry.get("@id"))
+                    name = _string_value(entry.get("name")) or "JSON-LD citation"
+                    if url:
+                        values.append((url, name))
+                if len(values) >= 100:
+                    return values
+    return values
 
 def _string_value(value: object) -> str | None:
     return value.strip() if isinstance(value, str) and value.strip() else None
@@ -485,6 +582,7 @@ class SafePageFetcher:
                                 "publisher": None,
                                 "language": None,
                                 "description": None,
+                                "citations": (),
                             }
                         else:
                             parser = _TextExtractor()
