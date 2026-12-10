@@ -99,7 +99,9 @@ def classify_source(
         signals.append("dataset-or-statistics-terminology")
     if _DOCUMENT_TERMS.search(searchable):
         signals.append("official-document-terminology")
-    is_official_domain = host.endswith(_OFFICIAL_HOST_SUFFIXES)
+    is_official_domain = host in {"un.org", "who.int", "europa.eu", "gov.uk"} or host.endswith(
+        _OFFICIAL_HOST_SUFFIXES
+    )
     if is_official_domain:
         signals.append("government-or-intergovernmental-domain")
 
@@ -128,6 +130,8 @@ def select_citation_followups(
     """Select only citations with explicit document-like labels or URL paths."""
     if limit < 0:
         raise ValueError("limit must not be negative")
+    if limit == 0:
+        return ()
     retrieved = {
         normalize_source_url(url) or url
         for url in already_retrieved_urls
