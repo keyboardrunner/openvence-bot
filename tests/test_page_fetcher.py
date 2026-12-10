@@ -37,6 +37,8 @@ def test_accepts_public_https_url() -> None:
 
 
 @pytest.mark.asyncio
+
+
 async def test_extracts_text_and_title_and_ignores_scripts() -> None:
     async def resolver(host: str) -> list[str]:
         assert host == "example.org"
@@ -62,6 +64,8 @@ async def test_extracts_text_and_title_and_ignores_scripts() -> None:
 
 
 @pytest.mark.asyncio
+
+
 async def test_revalidates_redirect_destination() -> None:
     checked: list[str] = []
 
@@ -81,6 +85,8 @@ async def test_revalidates_redirect_destination() -> None:
 
 
 @pytest.mark.asyncio
+
+
 async def test_enforces_response_byte_limit() -> None:
     async def resolver(_: str) -> list[str]:
         return ["93.184.216.34"]
@@ -96,6 +102,8 @@ async def test_enforces_response_byte_limit() -> None:
 
 
 @pytest.mark.asyncio
+
+
 async def test_rejects_non_html_content_type() -> None:
     async def resolver(_: str) -> list[str]:
         return ["93.184.216.34"]
@@ -109,6 +117,8 @@ async def test_rejects_non_html_content_type() -> None:
 
 
 @pytest.mark.asyncio
+
+
 async def test_extracts_article_metadata_from_json_ld_and_open_graph() -> None:
     async def resolver(_: str) -> list[str]:
         return ["93.184.216.34"]
@@ -155,6 +165,8 @@ async def test_extracts_article_metadata_from_json_ld_and_open_graph() -> None:
 
 
 @pytest.mark.asyncio
+
+
 async def test_article_metadata_falls_back_to_common_meta_tags() -> None:
     async def resolver(_: str) -> list[str]:
         return ["93.184.216.34"]
@@ -184,6 +196,8 @@ async def test_article_metadata_falls_back_to_common_meta_tags() -> None:
 
 
 @pytest.mark.asyncio
+
+
 async def test_excludes_navigation_chrome_but_keeps_article_body() -> None:
     async def resolver(_: str) -> list[str]:
         return ["93.184.216.34"]
@@ -228,6 +242,8 @@ async def test_excludes_navigation_chrome_but_keeps_article_body() -> None:
 
 
 @pytest.mark.asyncio
+
+
 async def test_prefers_semantic_article_content_over_page_chrome() -> None:
     async def resolver(_: str) -> list[str]:
         return ["93.184.216.34"]
@@ -264,6 +280,8 @@ async def test_prefers_semantic_article_content_over_page_chrome() -> None:
 
 
 @pytest.mark.asyncio
+
+
 async def test_prefers_article_body_from_json_ld_over_noisy_dom() -> None:
     async def resolver(_: str) -> list[str]:
         return ["93.184.216.34"]
@@ -305,6 +323,8 @@ async def test_prefers_article_body_from_json_ld_over_noisy_dom() -> None:
 
 
 @pytest.mark.asyncio
+
+
 async def test_ignores_short_or_non_article_json_ld_article_body() -> None:
     async def resolver(_: str) -> list[str]:
         return ["93.184.216.34"]
@@ -330,6 +350,8 @@ async def test_ignores_short_or_non_article_json_ld_article_body() -> None:
 
 
 @pytest.mark.asyncio
+
+
 async def test_extracts_article_citations_and_ignores_navigation_links() -> None:
     async def resolver(_: str) -> list[str]:
         return ["93.184.216.34"]
@@ -361,6 +383,8 @@ async def test_extracts_article_citations_and_ignores_navigation_links() -> None
 
 
 @pytest.mark.asyncio
+
+
 async def test_extracts_json_ld_citation_url() -> None:
     async def resolver(_: str) -> list[str]:
         return ["93.184.216.34"]
