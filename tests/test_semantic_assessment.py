@@ -47,7 +47,7 @@ def test_accepts_exact_quote_and_maps_absolute_offsets() -> None:
         passage,
     )
     assert result.label is SemanticLabel.SUPPORTS
-    assert result.quote_start == passage.text.index(result.quote)
+    assert result.quote_start == passage.start_offset + passage.text.index(result.quote)
     assert result.quote_end == result.quote_start + len(result.quote)
 
 
