@@ -48,7 +48,11 @@ async def test_runs_neutral_and_counter_search_across_providers() -> None:
         [SearchResult(title="B", url="https://b.example/story", content="lead")],
     )
 
-    result = await run_independent_search(claims=(claim,), source_text=claim.text, providers=(a, b))
+    result = await run_independent_search(
+        claims=(claim,),
+        source_text=claim.text,
+        providers=(a, b),
+    )
 
     assert result.provider_calls == 4
     assert result.failed_calls == 0
@@ -62,11 +66,24 @@ async def test_deduplicates_same_url_but_keeps_provider_trace() -> None:
     claim = Claim("A factual event happened yesterday.", ClaimKind.FACTUAL, True, "")
     a = FakeProvider(
         "A",
-        [SearchResult(title="A", url="https://news.example/story?utm=x", content="lead")],
+        [
+            SearchResult(
+                title="A",
+                url="https://news.example/story?utm=x",
+                content="lead",
+            )
+        ],
     )
     b = FakeProvider(
         "B",
-        [SearchResult(title="B", url="https://news.example/story", content="lead", provider="B")],
+        [
+            SearchResult(
+                title="B",
+                url="https://news.example/story",
+                content="lead",
+                provider="B",
+            )
+        ],
     )
 
     result = await run_independent_search(
@@ -100,10 +117,18 @@ async def test_provider_failure_does_not_stop_other_searches() -> None:
     claim = Claim("A factual event happened yesterday.", ClaimKind.FACTUAL, True, "")
     good = FakeProvider(
         "Good",
-        [SearchResult(title="Good", url="https://good.example/", content="lead")],
+        [
+            SearchResult(
+                title="Good",
+                url="https://good.example/",
+                content="lead",
+            )
+        ],
     )
     result = await run_independent_search(
-        claims=(claim,), source_text=claim.text, providers=(BrokenProvider(), good)
+        claims=(claim,),
+        source_text=claim.text,
+        providers=(BrokenProvider(), good),
     )
 
     assert result.failed_calls == 2
