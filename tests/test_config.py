@@ -23,3 +23,17 @@ def test_publisher_rss_is_enabled_by_default() -> None:
         telegram_bot_token="123456:secret",
     )  # type: ignore[call-arg]
     assert settings.publisher_rss_enabled is True
+
+
+def test_polza_is_optional_and_has_selected_model_defaults() -> None:
+    settings = Settings(
+        _env_file=None,
+        telegram_bot_token="123456:secret",
+    )  # type: ignore[call-arg]
+    assert settings.polza_api_key is None
+    assert settings.polza_base_url == "https://polza.ai/api/v1"
+    assert settings.polza_analysis_model == "anthropic/claude-sonnet-5.5"
+    assert settings.polza_fast_model == "deepseek/deepseek-v4.1-flash"
+    assert settings.polza_translation_model == "tencent/hy-mt2-30b-a3b"
+    assert settings.polza_embedding_query_model == "yandex/text-embeddings-v2-query"
+    assert settings.polza_embedding_doc_model == "yandex/text-embeddings-v2-doc"
