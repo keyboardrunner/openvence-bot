@@ -168,8 +168,10 @@ class _TextExtractor(HTMLParser):
             "track",
             "wbr",
         }
-        if tag == "a" and not blocked and not any(
-            parent_blocked for _, parent_blocked in self._element_stack
+        if (
+            tag == "a"
+            and not blocked
+            and not any(parent_blocked for _, parent_blocked in self._element_stack)
         ):
             if any(parent_tag in {"article", "main"} for parent_tag, _ in self._element_stack):
                 self._anchor_href = attributes.get("href")
