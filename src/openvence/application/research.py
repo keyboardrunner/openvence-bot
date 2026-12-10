@@ -299,12 +299,15 @@ class ResearchService:
                     # Keep deterministic assessment and search results available.
                     semantic_assessment_failures += 1
         claim_source_fits = assess_claim_source_fit(claims, pages, assessments)
-        claim_evidence_summaries = summarize_claim_evidence(
-            claims, assessments, tuple(semantic_assessments)
-        )
         provenance = analyze_source_provenance(
             tuple(item.source for item in ranked),
             pages,
+        )
+        claim_evidence_summaries = summarize_claim_evidence(
+            claims,
+            assessments,
+            tuple(semantic_assessments),
+            provenance.links,
         )
         return ResearchReport(
             submitted_text=text,
@@ -545,10 +548,31 @@ def format_report(report: ResearchReport) -> str:
         for summary in report.claim_evidence_summaries:
             lines.append(f"Тезис: {_one_line(summary.claim_text, 180)}")
             lines.append(
-                f"Источников с сигналом: {summary.distinct_sources}; "
+                f"URL с сигналом: {summary.distinct_sources}; "
                 f"поддержка: {summary.supports}; противоречие: {summary.contradicts}; "
                 f"контекст: {summary.context}; неопределённо: {summary.inconclusive}."
             )
+            lines.append(
+                f"Группы с обнаруженной общей основой: {summary.distinct_origin_groups}; "
+                f"поддержка: {summary.origin_group_supports}; "
+                f"противоречие: {summary.origin_group_contradicts}; "
+                f"контекст: {summary.origin_group_context}; "
+                f"неопределённо: {summary.origin_group_inconclusive}. "
+                "Это не число независимых источников."
+            )
+            for origin_group in summary.origin_groups:
+                if len(origin_group.source_urls) < 2:
+                    continue
+                relation_names = ", ".join(origin_group.relation_types)
+                state = (
+                    "конфликт сигналов внутри группы"
+                    if origin_group.conflict
+                    else f"единый сигнал: {origin_group.label}"
+                )
+                lines.append(
+                    f"  Общая публикационная основа ({relation_names}): {state}; "
+                    f"URL: {len(origin_group.source_urls)}."
+                )
             if summary.same_source_conflicts:
                 lines.append(
                     f"Внутренне конфликтующие URL: {summary.same_source_conflicts}; "
