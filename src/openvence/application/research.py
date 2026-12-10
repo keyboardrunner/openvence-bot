@@ -372,9 +372,7 @@ def format_report(report: ResearchReport) -> str:
                 )
                 lines.append(f"  {_one_line(link.explanation, 260)}")
             if len(report.provenance.links) > 8:
-                lines.append(
-                    f"Показаны 8 из {len(report.provenance.links)} найденных связей."
-                )
+                lines.append(f"Показаны 8 из {len(report.provenance.links)} найденных связей.")
         else:
             lines.append("Автоматических связей между публикациями не обнаружено.")
         lines.append(
