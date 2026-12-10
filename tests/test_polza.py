@@ -109,7 +109,7 @@ async def test_response_size_is_bounded() -> None:
 
 
 def test_client_requires_https_base_url() -> None:
-    with pytest.raises(ValueError, match="HTTPS"):
+    with pytest.raises(ValueError, match="official https"):
         PolzaClient(api_key=SecretStr("pza-test-secret"), base_url="http://polza.ai/api/v1")
 
 
