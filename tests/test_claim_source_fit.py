@@ -100,3 +100,21 @@ def test_non_checkable_claims_are_skipped() -> None:
     )
 
     assert assess_claim_source_fit((claim,), (page,), ()) == ()
+
+
+def test_all_claim_numbers_must_be_present_in_source() -> None:
+    claim = Claim(
+        "The city recorded 120 cases in March 2025.",
+        ClaimKind.FACTUAL,
+        True,
+        "test",
+    )
+    page = _page(
+        "https://data.example.gov/dataset/cases",
+        "Monthly cases dataset",
+        "The city recorded 120 cases in March 2024. Dataset observations by month.",
+    )
+
+    fit = assess_claim_source_fit((claim,), (page,), ())[0]
+
+    assert fit.role == "critical_detail_mismatch"
