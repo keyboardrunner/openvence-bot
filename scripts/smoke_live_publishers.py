@@ -40,7 +40,7 @@ def _find_chrome_markers(text: str) -> list[str]:
     import re
 
     patterns = {
-        "navigation": r"(?i)\\b(главная|новости|подписаться|войти|меню|навигация)\\b",
+        "navigation": r"(?i)\b(главная|новости|подписаться|войти|меню|навигация)\b",
         "cookie_notice": r"(?i)(cookie|куки).{0,50}(соглас|принять|настро)",
         "related_content": r"(?i)(читайте также|похожие материалы|вам может быть интересно)",
         "newsletter": r"(?i)(рассылка|newsletter|получать письма)",
