@@ -249,3 +249,58 @@ async def test_research_runs_neutral_and_counter_queries_per_claim() -> None:
     rendered = format_report(report)
     assert "нейтральный" in rendered
     assert "поиск возможного опровержения" in rendered
+
+
+@pytest.mark.asyncio
+async def test_research_combines_publisher_rss_as_fourth_provider() -> None:
+    primary = FakeSearch([])
+    secondary = FakeSearch([])
+    tertiary = FakeSearch([])
+    publisher_rss = FakeSearch(
+        [
+            SearchResult(
+                title="Publisher RSS result",
+                url="https://zona.media/article/123",
+                content="Publisher supplied feed description",
+                provider="Publisher RSS",
+                publisher="Медиазона",
+            )
+        ]
+    )
+    report = await ResearchService(
+        primary,
+        secondary_search=secondary,
+        tertiary_search=tertiary,
+        quaternary_search=publisher_rss,
+    ).check("A factual claim")
+
+    assert report.status == "sources_found"
+    assert len(report.sources) == 1
+    assert report.sources[0].provider == "Publisher RSS"
+    assert "Медиазона" in format_report(report)
+
+
+@pytest.mark.asyncio
+async def test_research_continues_when_publisher_rss_fails() -> None:
+    from openvence.providers.search.publisher_rss import PublisherRSSError
+
+    class BrokenPublisherRSS(FakeSearch):
+        async def search(
+            self,
+            query: str,
+            max_results: int = 5,
+            search_depth: str = "basic",
+        ) -> list[SearchResult]:
+            raise PublisherRSSError("offline")
+
+    primary = FakeSearch(
+        [SearchResult(title="Primary", url="https://example.org/primary", content="Lead")]
+    )
+    report = await ResearchService(
+        primary,
+        quaternary_search=BrokenPublisherRSS([]),
+    ).check("A factual claim")
+
+    assert report.status == "sources_found"
+    assert len(report.sources) == 1
+    assert report.sources[0].provider == "Tavily"
