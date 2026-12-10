@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from openvence.processing.assessment import AssessmentLabel, PassageAssessment
+from openvence.processing.assessment import PassageAssessment
 from openvence.processing.claims import Claim
 from openvence.processing.semantic_assessment import SemanticPassageAssessment
 
@@ -96,7 +96,10 @@ def summarize_claim_evidence(
                 conflicts += 1
                 label = "inconclusive"
                 quote = ""
-                rationale = "Фрагменты одного URL дают разные сигналы; источник не засчитан ни за, ни против."
+                rationale = (
+                    "Фрагменты одного URL дают разные сигналы; источник не засчитан "
+                    "ни за, ни против."
+                )
             else:
                 label = next(iter(labels))
                 chosen = max(entries, key=lambda entry: len(entry[3]))
