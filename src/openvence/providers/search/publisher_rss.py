@@ -156,6 +156,7 @@ class PublisherRSSSearch:
 async def _safe_get(client: httpx.AsyncClient, url: str) -> bytes:
     """Fetch a bounded public feed, validating every redirect destination."""
     current = url
+    initial_host = urlsplit(url).hostname
     for redirect_count in range(MAX_REDIRECTS + 1):
         host, _ = _validate_url(current)
         await asyncio.wait_for(_resolve_public(host), timeout=5.0)
@@ -164,7 +165,11 @@ async def _safe_get(client: httpx.AsyncClient, url: str) -> bytes:
                 location = response.headers.get("location")
                 if not location or redirect_count >= MAX_REDIRECTS:
                     raise ValueError("publisher feed redirect limit reached")
-                current = urljoin(current, location)
+                redirected_url = urljoin(current, location)
+                redirected_host = urlsplit(redirected_url).hostname
+                if not initial_host or redirected_host != initial_host:
+                    raise ValueError("publisher feed redirect changed hosts")
+                current = redirected_url
                 continue
             response.raise_for_status()
             content_type = response.headers.get("content-type", "").split(";", 1)[0].lower()
