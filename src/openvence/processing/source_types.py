@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from urllib.parse import urlsplit
 
 from openvence.processing.provenance import normalize_source_url
-from openvence.providers.web.page_fetcher import ArticleCitation, PageDocument
+from openvence.providers.web.page_fetcher import PageDocument
 
 MAX_CITATION_FOLLOWUPS = 3
 
