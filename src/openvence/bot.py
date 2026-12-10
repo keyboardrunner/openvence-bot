@@ -49,6 +49,7 @@ async def main() -> None:
         if settings.google_news_enabled
         else None
     )
+    publisher_rss_search = PublisherRSSSearch() if settings.publisher_rss_enabled else None
     research_service = ResearchService(
         search=search,
         secondary_search=secondary_search,
