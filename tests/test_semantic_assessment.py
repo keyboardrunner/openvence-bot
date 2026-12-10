@@ -72,6 +72,34 @@ def test_numeric_detail_mismatch_downgrades_to_inconclusive() -> None:
     assert result.confidence == "low"
 
 
+@pytest.mark.parametrize(
+    ("claim", "passage_text", "quote"),
+    [
+        (
+            "The project cost 5 billion euros.",
+            "The project cost 5 million euros.",
+            "The project cost 5 million euros.",
+        ),
+        (
+            "Проект стоил 5 миллиардов евро.",
+            "Проект стоил 5 миллионов евро.",
+            "Проект стоил 5 миллионов евро.",
+        ),
+    ],
+)
+def test_quantity_scale_mismatch_downgrades_to_inconclusive(
+    claim: str, passage_text: str, quote: str
+) -> None:
+    passage = _passage(passage_text)
+    result = parse_semantic_assessment(
+        _payload(quote=quote),
+        claim,
+        passage,
+    )
+    assert result.label is SemanticLabel.INCONCLUSIVE
+    assert result.confidence == "low"
+
+
 def test_inconclusive_may_have_no_quote() -> None:
     passage = _passage("The report discusses the annual budget.")
     result = parse_semantic_assessment(
