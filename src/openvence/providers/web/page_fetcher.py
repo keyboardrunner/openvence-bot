@@ -193,8 +193,7 @@ class _TextExtractor(HTMLParser):
         if not self.skip_depth and not any(blocked for _, blocked in self._element_stack):
             self.parts.append(data)
             if any(
-                tag in {"article", "main"} and not blocked
-                for tag, blocked in self._element_stack
+                tag in {"article", "main"} and not blocked for tag, blocked in self._element_stack
             ):
                 self.primary_parts.append(data)
 
