@@ -4,6 +4,7 @@ Model output is an interpretation candidate, never a source of evidence. Any
 quoted evidence must be an exact substring of the retrieved passage. This
 module does not synthesize claim-level verdicts or assess source independence.
 """
+
 from __future__ import annotations
 
 import json
