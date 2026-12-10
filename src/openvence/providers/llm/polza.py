@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import math
 from dataclasses import dataclass
-from typing import Literal, TypedDict
+from typing import Any, Literal, TypedDict
 from urllib.parse import urlsplit
 
 import httpx
@@ -67,8 +67,16 @@ class PolzaClient:
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         parsed = urlsplit(base_url)
-        if parsed.scheme != "https" or not parsed.hostname:
-            raise ValueError("Polza base_url must be an HTTPS URL")
+        if (
+            parsed.scheme != "https"
+            or parsed.hostname != "polza.ai"
+            or parsed.username is not None
+            or parsed.password is not None
+            or parsed.port not in {None, 443}
+            or parsed.query
+            or parsed.fragment
+        ):
+            raise ValueError("Polza base_url must use the official https://polza.ai host")
         if timeout <= 0:
             raise ValueError("timeout must be positive")
         if max_response_bytes < 1:
@@ -174,7 +182,7 @@ class PolzaClient:
         method: str,
         path: str,
         payload: dict[str, object] | None = None,
-    ) -> dict[str, object]:
+    ) -> dict[str, Any]:
         headers = {
             "Authorization": f"Bearer {self._api_key}",
             "Accept": "application/json",
