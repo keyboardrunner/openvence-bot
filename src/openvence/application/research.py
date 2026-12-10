@@ -17,6 +17,7 @@ from openvence.processing.provenance import (
 )
 from openvence.processing.ranking import RankedSource, rank_sources
 from openvence.processing.research_engine import SearchTrace, run_independent_search
+from openvence.processing.source_types import classify_source, select_citation_followups
 from openvence.providers.search.tavily import SearchResult
 from openvence.providers.web.page_fetcher import PageDocument, PageFetchError
 
@@ -218,6 +219,47 @@ class ResearchService:
                 except (PageFetchError, ValueError, httpx.HTTPError):
                     pages_failed += 1
 
+        # One bounded follow-up pass: inspect only explicit, document-like
+        # citations. The same safe fetcher applies all URL and redirect checks.
+        if self._page_fetcher is not None:
+            already_retrieved = {
+                value
+                for page in pages
+                for value in (page.requested_url, page.final_url, page.canonical_url or "")
+                if value
+            }
+            already_retrieved.update(source.url for source in safe_results)
+            followups = select_citation_followups(
+                pages,
+                already_retrieved_urls=already_retrieved,
+            )
+            for followup in followups:
+                try:
+                    cited_page = await self._page_fetcher.fetch(followup.url)
+                except (PageFetchError, ValueError, httpx.HTTPError):
+                    pages_failed += 1
+                    continue
+                cited_key = normalize_source_url(cited_page.final_url) or cited_page.final_url
+                known_keys = {
+                    normalize_source_url(value) or value
+                    for page in pages
+                    for value in (page.requested_url, page.final_url, page.canonical_url or "")
+                    if value
+                }
+                if cited_key in known_keys:
+                    continue
+                pages.append(cited_page)
+                safe_results.append(
+                    SearchResult(
+                        title=cited_page.title or followup.label or "Cited document",
+                        url=followup.url,
+                        content=cited_page.description or cited_page.text[:300],
+                        provider="Cited source",
+                        publisher=cited_page.publisher,
+                        published_date=cited_page.published_at,
+                    )
+                )
+
         ranked = rank_sources(
             analysis_text,
             safe_results,
@@ -317,6 +359,11 @@ def format_report(report: ResearchReport) -> str:
         f"Поиск завершён: найдено источников-кандидатов — {len(report.sources)}.",
         f"Страниц успешно загружено: {len(report.pages)}; "
         f"не удалось загрузить: {report.pages_failed}.",
+        (
+            f"Среди них получено по явным ссылкам из статей: "
+            f"{sum(1 for item in report.sources if item.provider == 'Cited source')}. "
+            "Это кандидаты для проверки, а не автоматически подтверждённые первоисточники."
+        ),
         "",
         (
             f"Локальное ранжирование: "
@@ -434,6 +481,29 @@ def format_report(report: ResearchReport) -> str:
         )
         page = page_by_url.get(source.url)
         if page is not None:
+            classification = classify_source(
+                url=page.final_url,
+                title=page.title or source.title,
+                publisher=page.publisher or source.publisher,
+                text=page.text,
+            )
+            category_labels = {
+                "dataset_candidate": "кандидат на набор данных / статистический источник",
+                "research_publication_candidate": "кандидат на научную публикацию",
+                "official_document_candidate": "кандидат на официальный документ",
+                "unknown": "тип не определён",
+            }
+            lines.append(
+                "Тип источника (эвристика): "
+                + category_labels.get(classification.category, classification.category)
+                + (
+                    "; возможный первичный материал — требует проверки"
+                    if classification.primary_candidate
+                    else ""
+                )
+            )
+            if classification.signals:
+                lines.append("Сигналы: " + ", ".join(classification.signals))
             if page.title:
                 lines.append(f"Заголовок страницы: {_one_line(page.title, 120)}")
             if page.authors:
