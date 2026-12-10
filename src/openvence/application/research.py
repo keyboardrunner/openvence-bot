@@ -10,6 +10,11 @@ from openvence.processing.assessment import PassageAssessment, assess_passages
 from openvence.processing.claims import Claim, extract_claims
 from openvence.processing.clustering import StoryGroup, group_related_stories
 from openvence.processing.evidence import CandidatePassage, extract_candidate_passages
+from openvence.processing.provenance import (
+    ProvenanceReport,
+    analyze_source_provenance,
+    normalize_source_url,
+)
 from openvence.processing.ranking import RankedSource, rank_sources
 from openvence.processing.research_engine import SearchTrace, run_independent_search
 from openvence.providers.search.tavily import SearchResult
@@ -59,6 +64,7 @@ class ResearchReport:
     story_groups: tuple[StoryGroup, ...] = ()
     candidate_passages: tuple[CandidatePassage, ...] = ()
     passage_assessments: tuple[PassageAssessment, ...] = ()
+    provenance: ProvenanceReport | None = None
     pages_failed: int = 0
     query_was_truncated: bool = False
     input_url: str | None = None
@@ -221,6 +227,10 @@ class ResearchService:
         groups = group_related_stories(ranked)
         passages = extract_candidate_passages(claims, ranked, pages)
         assessments = assess_passages(claims, passages)
+        provenance = analyze_source_provenance(
+            tuple(item.source for item in ranked),
+            pages,
+        )
         return ResearchReport(
             submitted_text=text,
             status="sources_found",
@@ -232,6 +242,7 @@ class ResearchService:
             story_groups=tuple(groups),
             candidate_passages=passages,
             passage_assessments=assessments,
+            provenance=provenance,
             pages_failed=pages_failed,
             query_was_truncated=len(analysis_text) > MAX_QUERY_CHARS,
             input_url=input_url,
@@ -349,6 +360,33 @@ def format_report(report: ResearchReport) -> str:
                     f"{_one_line(publisher, 70)}"
                 )
 
+    if report.provenance is not None:
+        lines.extend(["", "СВЯЗИ МЕЖДУ ИСТОЧНИКАМИ"])
+        relation_labels = {
+            "same_url_or_canonical": "ОДНА СТРАНИЦА / CANONICAL",
+            "near_duplicate_content": "ПОХОЖИЙ ТЕКСТ",
+            "same_publisher": "ОДИН ИЗДАТЕЛЬ",
+        }
+        if report.provenance.links:
+            for link in report.provenance.links[:8]:
+                label = relation_labels.get(link.relation, link.relation.upper())
+                lines.append(
+                    f"• [{label}] {_one_line(link.left_url, 150)} ↔ "
+                    f"{_one_line(link.right_url, 150)}"
+                )
+                lines.append(f"  {_one_line(link.explanation, 260)}")
+            if len(report.provenance.links) > 8:
+                lines.append(f"Показаны 8 из {len(report.provenance.links)} найденных связей.")
+        else:
+            lines.append("Автоматических связей между публикациями не обнаружено.")
+        lines.append(
+            f"Без выявленной связи: {len(report.provenance.unlinked_source_urls)} из "
+            f"{report.provenance.source_count}. Это неизвестное происхождение, "
+            "а не доказательство независимости."
+        )
+        if report.provenance.truncated:
+            lines.append("Анализ происхождения ограничен первыми 120 источниками.")
+
     if report.passage_assessments:
         labels = {
             "supports": "ПОДДЕРЖИВАЕТ",
@@ -451,10 +489,7 @@ def _deduplicate_sources(results: list[SearchResult]) -> list[SearchResult]:
     unique: list[SearchResult] = []
     seen: set[str] = set()
     for result in results:
-        parsed = urlsplit(result.url)
-        key = (
-            f"{parsed.scheme.lower()}://{(parsed.hostname or '').lower()}{parsed.path.rstrip('/')}"
-        )
+        key = normalize_source_url(result.url) or result.url
         if key not in seen:
             seen.add(key)
             unique.append(result)

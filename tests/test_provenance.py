@@ -1,0 +1,109 @@
+"""Tests for conservative source-origin relationship detection."""
+
+from openvence.processing.provenance import (
+    analyze_source_provenance,
+    normalize_source_url,
+)
+from openvence.providers.search.tavily import SearchResult
+from openvence.providers.web.page_fetcher import PageDocument
+
+
+def _source(url: str, publisher: str | None = None) -> SearchResult:
+    return SearchResult(title="Story", url=url, content="Search snippet", publisher=publisher)
+
+
+def _page(
+    url: str,
+    text: str,
+    *,
+    canonical: str | None = None,
+    publisher: str | None = None,
+) -> PageDocument:
+    return PageDocument(
+        requested_url=url,
+        final_url=url,
+        status_code=200,
+        content_type="text/html",
+        title="Story",
+        text=text,
+        canonical_url=canonical,
+        publisher=publisher,
+    )
+
+
+def test_normalizes_tracking_parameters_and_fragments_but_keeps_meaningful_query() -> None:
+    assert normalize_source_url("https://www.example.org/story/?utm_source=x&ref=home#top") == (
+        "example.org/story?ref=home"
+    )
+    assert normalize_source_url("https://example.org/video?id=42&utm_campaign=x") == (
+        "example.org/video?id=42"
+    )
+
+
+def test_detects_same_canonical_url_across_different_domains() -> None:
+    left = "https://publisher-a.example/story"
+    right = "https://publisher-b.example/reprint"
+    report = analyze_source_provenance(
+        [_source(left), _source(right)],
+        [
+            _page(left, "First article text.", canonical="https://wire.example/original"),
+            _page(right, "Second article text.", canonical="https://wire.example/original"),
+        ],
+    )
+
+    assert len(report.links) == 1
+    assert report.links[0].relation == "same_url_or_canonical"
+    assert report.unlinked_source_urls == ()
+
+
+def test_detects_near_duplicate_article_but_does_not_infer_direction() -> None:
+    article = " ".join(
+        f"The agency published detailed findings about public policy item number {index}."
+        for index in range(60)
+    )
+    copied = article + " Additional editorial note."
+    report = analyze_source_provenance(
+        [_source("https://one.example/a"), _source("https://two.example/b")],
+        [
+            _page("https://one.example/a", article),
+            _page("https://two.example/b", copied),
+        ],
+    )
+
+    assert report.links[0].relation == "near_duplicate_content"
+    assert "возможна перепечатка" in report.links[0].explanation
+
+
+def test_same_publisher_is_weak_signal_not_syndication() -> None:
+    report = analyze_source_provenance(
+        [
+            _source("https://one.example/a", "Example Media"),
+            _source("https://two.example/b", "Example Media"),
+        ],
+        [],
+    )
+
+    assert report.links[0].relation == "same_publisher"
+    assert "не доказывает перепечатку" in report.links[0].explanation
+
+
+def test_different_domains_without_evidence_remain_unknown() -> None:
+    report = analyze_source_provenance(
+        [_source("https://one.example/a"), _source("https://two.example/b")],
+        [],
+    )
+
+    assert report.links == ()
+    assert len(report.unlinked_source_urls) == 2
+
+
+def test_duplicate_normalized_source_urls_are_counted_once() -> None:
+    report = analyze_source_provenance(
+        [
+            _source("https://www.example.org/story?utm_source=a"),
+            _source("https://example.org/story"),
+        ],
+        [],
+    )
+
+    assert report.source_count == 1
