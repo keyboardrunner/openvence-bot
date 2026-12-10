@@ -508,16 +508,16 @@ def format_report(report: ResearchReport) -> str:
             "Предварительная интерпретация модели; цитаты сверены с текстом страницы. "
             "Это не итоговый вердикт."
         )
-        for item in report.semantic_assessments:
+        for semantic_item in report.semantic_assessments:
             lines.append(
-                f"• [{semantic_labels[item.label.value]}] "
-                f"{_one_line(item.passage.page_title, 110)} "
-                f"(уверенность модели: {item.confidence})"
+                f"• [{semantic_labels[semantic_item.label.value]}] "
+                f"{_one_line(semantic_item.passage.page_title, 110)} "
+                f"(уверенность модели: {semantic_item.confidence})"
             )
-            if item.quote:
-                lines.append(f"  Дословная цитата: «{_one_line(item.quote, 500)}»")
-            lines.append(f"  Обоснование модели: {_one_line(item.rationale, 350)}")
-            lines.append(f"  {_one_line(item.passage.final_url, 300)}")
+            if semantic_item.quote:
+                lines.append(f"  Дословная цитата: «{_one_line(semantic_item.quote, 500)}»")
+            lines.append(f"  Обоснование модели: {_one_line(semantic_item.rationale, 350)}")
+            lines.append(f"  {_one_line(semantic_item.passage.final_url, 300)}")
         if report.semantic_assessment_failures:
             lines.append(
                 f"AI не смог оценить фрагментов: {report.semantic_assessment_failures}; "
