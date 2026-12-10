@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from openvence.providers.search.tavily import SearchResult
 from openvence.providers.web.page_fetcher import PageDocument
@@ -188,12 +188,13 @@ def _relationship(
     if left.aliases & right.aliases:
         return (
             "same_url_or_canonical",
-            "URL, redirect target or publisher-declared canonical URL совпадает после нормализации.",
+            "URL, redirect target или canonical URL совпадает после нормализации.",
         )
     if _near_duplicate(left, right):
         return (
             "near_duplicate_content",
-            "Тексты содержат очень похожие последовательности слов; возможна перепечатка или общий текстовый источник.",
+            "Тексты содержат очень похожие последовательности слов; возможна перепечатка "
+            "или общий текстовый источник.",
         )
     if (
         left.publisher_key
@@ -202,7 +203,8 @@ def _relationship(
     ):
         return (
             "same_publisher",
-            "В метаданных указан один издатель. Это не доказывает перепечатку и не подтверждает независимость редакций.",
+            "В метаданных указан один издатель. Это не доказывает перепечатку и не "
+            "подтверждает независимость редакций.",
         )
     return None
 
