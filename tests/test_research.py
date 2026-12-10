@@ -397,6 +397,7 @@ async def test_research_uses_ai_claims_to_plan_search_queries() -> None:
     assert report.claims == (ai_claim,)
     assert report.ai_claim_analysis_used is True
     assert report.ai_claim_analysis_fallback is False
+    assert "AI-модуль" in format_report(report)
     assert search.queries[0] == ai_claim.text
 
 
@@ -410,6 +411,7 @@ async def test_research_falls_back_to_deterministic_claims_when_ai_fails() -> No
     assert report.claims[0].text == source
     assert report.ai_claim_analysis_used is False
     assert report.ai_claim_analysis_fallback is True
+    assert "детерминированное выделение" in format_report(report)
     assert search.queries[0] == source
 
 
