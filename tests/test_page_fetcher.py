@@ -335,7 +335,8 @@ async def test_extracts_article_citations_and_ignores_navigation_links() -> None
     html = """<html><body>
       <nav><a href="https://noise.example/menu">Navigation</a></nav>
       <main><article>
-        <p>The report cites <a href="/reports/primary?utm_source=article">the original report</a>.</p>
+        <p>The report cites
+          <a href="/reports/primary?utm_source=article">the original report</a>.</p>
         <p>It also links to <a href="https://data.example/dataset">the dataset</a>.</p>
       </article></main>
       <footer><a href="https://noise.example/footer">Footer</a></footer>
