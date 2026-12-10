@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -80,7 +81,7 @@ async def main() -> None:
         summary += f"- **{result['publisher']}**: {result['status']} — "
         summary += result.get("title") or result.get("error", "incomplete extraction")
         summary += "\n"
-    summary_path = Path(__import__("os").environ.get("GITHUB_STEP_SUMMARY", "/tmp/live-smoke-summary.md"))
+    summary_path = Path(os.environ.get("GITHUB_STEP_SUMMARY", "/tmp/live-smoke-summary.md"))
     summary_path.write_text(summary, encoding="utf-8")
 
 
