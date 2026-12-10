@@ -18,6 +18,7 @@ MAX_PROVENANCE_SOURCES = 120
 MIN_DUPLICATE_TOKENS = 40
 SHINGLE_SIZE = 5
 _TRACKING_KEYS = {
+    "utm",
     "fbclid",
     "gclid",
     "dclid",
