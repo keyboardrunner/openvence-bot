@@ -42,8 +42,10 @@ Exit: submitted text reaches Tavily when configured; results are labelled as lea
 Exit: accessible public pages can be inspected safely; inaccessible pages are reported honestly.
 
 ## Phase 4 — Claim and evidence workflow
-- [ ] Select an accessible LLM provider only after account access, privacy terms, and free-tier limits are verified.
-- [ ] Implement provider-neutral model contracts and structured claim extraction.
+- [x] Select Polza.ai as the optional first LLM provider; keep its key in Actions secrets.
+- [x] Implement a provider adapter for model listing, chat completions, and embeddings.
+- [x] Add a manual, bounded Polza API smoke test; do not log full request/response bodies.
+- [ ] Implement provider-neutral structured claim extraction.
 - [ ] Generate neutral queries and counter-queries.
 - [ ] Extract evidence excerpts from retrieved pages with source locations.
 - [ ] Evaluate source quality, independence, date, scope, and methodology.
