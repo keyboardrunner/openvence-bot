@@ -1,5 +1,6 @@
 from openvence.processing.assessment import AssessmentLabel, PassageAssessment
 from openvence.processing.claim_evidence import summarize_claim_evidence
+from openvence.processing.provenance import ProvenanceLink
 from openvence.processing.claims import Claim, ClaimKind
 from openvence.processing.evidence import CandidatePassage
 from openvence.processing.semantic_assessment import SemanticLabel, SemanticPassageAssessment
@@ -94,3 +95,87 @@ def test_semantic_assessment_replaces_heuristic_for_same_passage() -> None:
 def test_non_checkable_claims_are_not_summarized() -> None:
     claim = Claim("I love this city.", ClaimKind.OPINION, False, "opinion")
     assert summarize_claim_evidence((claim,), ()) == ()
+
+
+
+def test_near_duplicate_urls_collapse_to_one_origin_group() -> None:
+    first_url = "https://wire.example/story"
+    second_url = "https://paper.example/reprint"
+    first = _passage(first_url, "The city approved the plan.")
+    second = _passage(second_url, "The city approved the plan.")
+    link = ProvenanceLink(
+        left_url=first_url,
+        right_url=second_url,
+        relation="near_duplicate_content",
+        explanation="Near-duplicate text.",
+    )
+
+    summary = summarize_claim_evidence(
+        (_claim(),),
+        (
+            _assessment(first, AssessmentLabel.SUPPORTS),
+            _assessment(second, AssessmentLabel.SUPPORTS),
+        ),
+        provenance_links=(link,),
+    )[0]
+
+    assert summary.distinct_sources == 2
+    assert summary.supports == 2
+    assert summary.distinct_origin_groups == 1
+    assert summary.origin_group_supports == 1
+    assert summary.origin_groups[0].source_urls == (first_url, second_url)
+
+
+def test_conflicting_signals_inside_shared_origin_group_become_inconclusive() -> None:
+    first_url = "https://wire.example/story"
+    second_url = "https://paper.example/reprint"
+    first = _passage(first_url, "The city approved the plan.")
+    second = _passage(second_url, "The city did not approve the plan.")
+    link = ProvenanceLink(
+        left_url=first_url,
+        right_url=second_url,
+        relation="near_duplicate_content",
+        explanation="Near-duplicate text.",
+    )
+
+    summary = summarize_claim_evidence(
+        (_claim(),),
+        (
+            _assessment(first, AssessmentLabel.SUPPORTS),
+            _assessment(second, AssessmentLabel.CONTRADICTS),
+        ),
+        provenance_links=(link,),
+    )[0]
+
+    assert summary.supports == 1
+    assert summary.contradicts == 1
+    assert summary.origin_group_supports == 0
+    assert summary.origin_group_contradicts == 0
+    assert summary.origin_group_inconclusive == 1
+    assert summary.origin_groups[0].conflict is True
+
+
+def test_weak_provenance_relationships_do_not_merge_origin_groups() -> None:
+    first_url = "https://one.example/story"
+    second_url = "https://two.example/story"
+    first = _passage(first_url, "The city approved the plan.")
+    second = _passage(second_url, "The city approved the plan.")
+    link = ProvenanceLink(
+        left_url=first_url,
+        right_url=second_url,
+        relation="shared_cited_url",
+        explanation="Both cite the same URL.",
+    )
+
+    summary = summarize_claim_evidence(
+        (_claim(),),
+        (
+            _assessment(first, AssessmentLabel.SUPPORTS),
+            _assessment(second, AssessmentLabel.SUPPORTS),
+        ),
+        provenance_links=(link,),
+    )[0]
+
+    assert summary.distinct_sources == 2
+    assert summary.distinct_origin_groups == 2
+    assert summary.origin_group_supports == 2
