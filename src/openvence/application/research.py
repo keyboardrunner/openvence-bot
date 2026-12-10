@@ -16,7 +16,7 @@ from openvence.providers.search.freenewsapi import FreeNewsAPIError
 from openvence.providers.search.google_news import GoogleNewsError
 from openvence.providers.search.publisher_rss import PublisherRSSError
 from openvence.providers.search.tavily import SearchResult, TavilyAPIError
-from openvence.providers.web.page_fetcher import PageDocument, PageFetchError, SafePageFetcher
+from openvence.providers.web.page_fetcher import PageDocument, PageFetchError
 
 MAX_INPUT_CHARS = 2000
 MAX_QUERY_CHARS = 500
