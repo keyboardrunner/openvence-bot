@@ -79,3 +79,10 @@ async def test_analyzer_discards_paraphrases_and_unknown_claim_kinds() -> None:
 async def test_analyzer_rejects_non_json_model_output() -> None:
     with pytest.raises(ClaimAnalysisError, match="valid JSON"):
         await _analyzer("Here are the claims").analyze("A factual statement happened.")
+
+
+@pytest.mark.asyncio
+async def test_analyzer_rejects_oversized_source_instead_of_silently_truncating() -> None:
+    analyzer = _analyzer('{"claims": []}')
+    with pytest.raises(ClaimAnalysisError, match="exceeds the 2000-character AI analysis limit"):
+        await analyzer.analyze("x" * 2_001)
