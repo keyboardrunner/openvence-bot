@@ -82,7 +82,8 @@ def parse_semantic_assessment(
         or not isinstance(rationale, str)
         or not rationale.strip()
         or len(rationale) > MAX_RATIONALE_CHARS
-        or not isinstance(confidence, str)\n        or confidence not in {"low", "medium", "high"}
+        or not isinstance(confidence, str)
+        or confidence not in {"low", "medium", "high"}
     ):
         raise SemanticAssessmentError("semantic response does not match the expected schema")
     if label is SemanticLabel.INCONCLUSIVE:
