@@ -4,7 +4,7 @@ import pytest
 
 from openvence.application.research import ResearchService, format_report
 from openvence.providers.search.tavily import SearchResult
-from openvence.providers.web.page_fetcher import PageDocument, PageFetchError
+from openvence.providers.web.page_fetcher import ArticleCitation, PageDocument, PageFetchError
 
 
 class FakeSearch:
