@@ -246,7 +246,6 @@ def test_methodology_and_publisher_metadata_are_reported_as_signals() -> None:
     assert fit.publication_date_present is True
 
 
-
 def test_explicit_geography_mismatch_is_reported() -> None:
     claim = Claim(
         "The survey covered residents in Germany.", ClaimKind.FACTUAL, True, "test"
@@ -264,7 +263,9 @@ def test_explicit_geography_mismatch_is_reported() -> None:
 
 
 def test_geography_scope_matches_across_english_and_russian_aliases() -> None:
-    claim = Claim("The survey covered residents in Germany.", ClaimKind.FACTUAL, True, "test")
+    claim = Claim(
+        "The survey covered residents in Germany.", ClaimKind.FACTUAL, True, "test"
+    )
     page = _page(
         "https://data.example.gov/survey",
         "Survey results",
