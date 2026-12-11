@@ -111,6 +111,7 @@ async def main() -> None:
         causal_assessor=causal_assessor,
     )
     bot = Bot(token=settings.telegram_bot_token.get_secret_value())
+
     async def report_formatter(report: ResearchReport) -> str:
         return await format_ai_report(report, fact_checker)
 
