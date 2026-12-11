@@ -142,11 +142,11 @@ def summarize_claim_evidence(
             by_source.setdefault(url, []).append((title, publisher, label, quote, rationale))
 
         signals: list[EvidenceSignal] = []
-        conflicts = 0
+        conflict_count = 0
         for url, entries in by_source.items():
             labels = {entry[2] for entry in entries}
             if len(labels) > 1:
-                conflicts += 1
+                conflict_count += 1
                 label = "inconclusive"
                 quote = ""
                 rationale = (
@@ -185,7 +185,7 @@ def summarize_claim_evidence(
         group_counts = {
             label: sum(group.label == label for group in origin_groups) for label in _LABELS
         }
-        conflicts = _describe_cross_group_conflicts(signals, origin_groups)
+        conflict_details = _describe_cross_group_conflicts(signals, origin_groups)
         summaries.append(
             ClaimEvidenceSummary(
                 claim_text=claim.text,
@@ -194,13 +194,13 @@ def summarize_claim_evidence(
                 contradicts=url_labels["contradicts"],
                 context=url_labels["context"],
                 inconclusive=url_labels["inconclusive"],
-                same_source_conflicts=conflicts,
+                same_source_conflicts=conflict_count,
                 origin_groups=origin_groups,
                 origin_group_supports=group_counts["supports"],
                 origin_group_contradicts=group_counts["contradicts"],
                 origin_group_context=group_counts["context"],
                 origin_group_inconclusive=group_counts["inconclusive"],
-                conflicts=conflicts,
+                conflicts=conflict_details,
             )
         )
     return tuple(summaries)
