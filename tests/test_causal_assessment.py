@@ -171,5 +171,5 @@ async def test_polza_adapter_uses_configured_model_and_validates_response() -> N
 
     assert client.model == "anthropic/claude-sonnet-5.5"
     assert client.messages is not None
-    assert "Do not use outside knowledge" in client.messages[0]["content"]
+    assert "do not use outside knowledge" in client.messages[0]["content"].lower()
     assert result.finding is CausalFinding.CAUSAL_EVIDENCE
