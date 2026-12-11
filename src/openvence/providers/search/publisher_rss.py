@@ -42,9 +42,13 @@ DEFAULT_FEEDS = (
     ),
     # UK
     FeedSource("BBC News", "https://feeds.bbci.co.uk/news/world/rss.xml", ("bbc.com", "bbc.co.uk")),
+    FeedSource(
+        "The Independent (US)", "https://www.independent.co.uk/us/rss", ("independent.co.uk",)
+    ),
     FeedSource("The Guardian", "https://www.theguardian.com/world/rss", ("theguardian.com",)),
     # Germany
     FeedSource("Deutsche Welle", "https://rss.dw.com/xml/rss-en-all", ("dw.com",)),
+    FeedSource("Frankfurter Allgemeine Zeitung", "https://www.faz.net/rss/aktuell/", ("faz.net",)),
     # France
     FeedSource("France 24", "https://www.france24.com/en/rss", ("france24.com",)),
     # Qatar / pan-Arab international reporting
