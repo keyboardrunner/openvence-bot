@@ -457,6 +457,41 @@ def format_report(report: ResearchReport) -> str:
     if report.query_was_truncated:
         lines.append("Поисковый запрос ограничен первыми 500 символами сообщения.")
 
+    if report.causal_assessments or report.causal_assessment_failures:
+        causal_labels = {
+            "causal_evidence": "ЕСТЬ ПРИЗНАКИ КАУЗАЛЬНОГО ДИЗАЙНА",
+            "association_only": "ТОЛЬКО АССОЦИАЦИЯ",
+            "mechanism_only": "ГИПОТЕЗА О МЕХАНИЗМЕ",
+            "contradicts_causal_claim": "ПРОТИВОРЕЧИТ ПРИЧИННОМУ ТЕЗИСУ",
+            "inconclusive": "НЕДОСТАТОЧНО ДАННЫХ",
+        }
+        lines.extend(["", "AI-АНАЛИЗ ПРИЧИННО-СЛЕДСТВЕННОЙ СВЯЗИ"])
+        lines.append(
+            "Предварительный анализ дизайна и ограничений по фрагменту источника; "
+            "это не доказательство причинности и не итоговый вердикт."
+        )
+        for causal_item in report.causal_assessments:
+            lines.append(
+                f"• [{causal_labels[causal_item.finding.value]}] "
+                f"{_one_line(causal_item.passage.page_title, 110)} "
+                f"(уверенность модели: {causal_item.confidence})"
+            )
+            lines.append(
+                f"  Дизайн: {causal_item.study_design.value}; стратегия идентификации: "
+                f"{causal_item.identification_strategy.value}; временной порядок: "
+                f"{causal_item.temporal_order.value}; смешивающие факторы: "
+                f"{causal_item.confounding.value}."
+            )
+            if causal_item.quote:
+                lines.append(f"  Дословная цитата: «{_one_line(causal_item.quote, 500)}»")
+            lines.append(f"  Обоснование: {_one_line(causal_item.rationale, 450)}")
+            lines.append(f"  {_one_line(causal_item.passage.final_url, 300)}")
+        if report.causal_assessment_failures:
+            lines.append(
+                f"AI не смог оценить причинность в {report.causal_assessment_failures} "
+                "фрагментах; исходные свидетельства сохранены без причинного вывода."
+            )
+
     if report.search_traces:
         lines.extend(["", "ПОИСК ПО ТЕЗИСАМ"])
         for trace in report.search_traces:
@@ -567,41 +602,6 @@ def format_report(report: ResearchReport) -> str:
             lines.append(
                 f"AI не смог оценить фрагментов: {report.semantic_assessment_failures}; "
                 "для них сохранена детерминированная эвристическая оценка."
-            )
-
-    if report.causal_assessments or report.causal_assessment_failures:
-        causal_labels = {
-            "causal_evidence": "ЕСТЬ ПРИЗНАКИ КАУЗАЛЬНОГО ДИЗАЙНА",
-            "association_only": "ТОЛЬКО АССОЦИАЦИЯ",
-            "mechanism_only": "ГИПОТЕЗА О МЕХАНИЗМЕ",
-            "contradicts_causal_claim": "ПРОТИВОРЕЧИТ ПРИЧИННОМУ ТЕЗИСУ",
-            "inconclusive": "НЕДОСТАТОЧНО ДАННЫХ",
-        }
-        lines.extend(["", "AI-АНАЛИЗ ПРИЧИННО-СЛЕДСТВЕННОЙ СВЯЗИ"])
-        lines.append(
-            "Предварительный анализ дизайна и ограничений по фрагменту источника; "
-            "это не доказательство причинности и не итоговый вердикт."
-        )
-        for causal_item in report.causal_assessments:
-            lines.append(
-                f"• [{causal_labels[causal_item.finding.value]}] "
-                f"{_one_line(causal_item.passage.page_title, 110)} "
-                f"(уверенность модели: {causal_item.confidence})"
-            )
-            lines.append(
-                f"  Дизайн: {causal_item.study_design.value}; стратегия идентификации: "
-                f"{causal_item.identification_strategy.value}; временной порядок: "
-                f"{causal_item.temporal_order.value}; смешивающие факторы: "
-                f"{causal_item.confounding.value}."
-            )
-            if causal_item.quote:
-                lines.append(f"  Дословная цитата: «{_one_line(causal_item.quote, 500)}»")
-            lines.append(f"  Обоснование: {_one_line(causal_item.rationale, 450)}")
-            lines.append(f"  {_one_line(causal_item.passage.final_url, 300)}")
-        if report.causal_assessment_failures:
-            lines.append(
-                f"AI не смог оценить причинность в {report.causal_assessment_failures} "
-                "фрагментах; исходные свидетельства сохранены без причинного вывода."
             )
 
     if report.claim_evidence_summaries:
