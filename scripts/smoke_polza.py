@@ -52,7 +52,7 @@ async def run() -> int:
     print(f"Polza authentication/catalog: OK ({len(models)} models visible).")
     results: list[bool] = []
 
-    async def chat(model: str, messages: list[ChatMessage], label: str) -> str:
+    async def chat(model: str, messages: list[ChatMessage]) -> str:
         if model not in models:
             raise RuntimeError("model not in account catalog")
         result = await client.chat_completion(model, messages, max_tokens=48)
@@ -100,28 +100,35 @@ async def run() -> int:
         ),
     ))
     results.append(await _check("Claude Sonnet 5.5 semantic assessment", semantic))
-    results.append(await _check(
-        "Tencent Hy-MT2 translation",
-        lambda: chat(
-            settings.polza_translation_model,
-            [{
-                "role": "user",
-                "content": (
-                    "Translate this Russian sentence into English. "
-                    "Return only the translation: Москва — столица России."
-                ),
-            }],
-            "translation",
-        ),
-    ))
-    results.append(await _check(
-        "Yandex Text Embeddings v2 Query",
-        lambda: embedding(settings.polza_embedding_query_model),
-    ))
-    results.append(await _check(
-        "Yandex Text Embeddings v2 Doc",
-        lambda: embedding(settings.polza_embedding_doc_model),
-    ))
+    results.append(
+        await _check(
+            "Tencent Hy-MT2 translation",
+            lambda: chat(
+                settings.polza_translation_model,
+                [
+                    {
+                        "role": "user",
+                        "content": (
+                            "Translate this Russian sentence into English. "
+                            "Return only the translation: Москва — столица России."
+                        ),
+                    }
+                ],
+            ),
+        )
+    )
+    results.append(
+        await _check(
+            "Yandex Text Embeddings v2 Query",
+            lambda: embedding(settings.polza_embedding_query_model),
+        )
+    )
+    results.append(
+        await _check(
+            "Yandex Text Embeddings v2 Doc",
+            lambda: embedding(settings.polza_embedding_doc_model),
+        )
+    )
 
     return 0 if all(results) else 1
 
