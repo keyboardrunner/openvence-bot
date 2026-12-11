@@ -208,8 +208,8 @@ def assess_claim_source_fit(
 
 
 def _compare_numeric_details(claim_text: str, evidence_text: str) -> bool | None:
-    claim_numbers = set(_NUMBER.findall(claim_text))
-    evidence_numbers = set(_NUMBER.findall(evidence_text))
+    claim_numbers = set(_NUMBER.findall(claim_text)) - set(_YEAR.findall(claim_text))
+    evidence_numbers = set(_NUMBER.findall(evidence_text)) - set(_YEAR.findall(evidence_text))
     if not claim_numbers:
         return True
     if not evidence_numbers:
