@@ -183,8 +183,7 @@ def parse_causal_assessment(
             finding = CausalFinding.ASSOCIATION_ONLY
             rationale = (
                 "Контроль смешивающих факторов не подтверждён; "
-                "причинный вывод понижен до ассоциации. "
-                + rationale.strip()
+                "причинный вывод понижен до ассоциации. " + rationale.strip()
             )
             confidence = "low"
         rationale = rationale[:MAX_CAUSAL_RATIONALE_CHARS]
