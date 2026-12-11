@@ -37,6 +37,8 @@ class EvidenceSignal:
     population_scope_match: bool | None = None
     geographic_scope_match: bool | None = None
     study_design_match: bool | None = None
+    sample_size_match: bool | None = None
+    data_collection_method_match: bool | None = None
 
 
 @dataclass(frozen=True)
@@ -179,6 +181,10 @@ def summarize_claim_evidence(
                     population_scope_match=fit.population_scope_match if fit else None,
                     geographic_scope_match=fit.geographic_scope_match if fit else None,
                     study_design_match=fit.study_design_match if fit else None,
+                    sample_size_match=fit.sample_size_match if fit else None,
+                    data_collection_method_match=(
+                        fit.data_collection_method_match if fit else None
+                    ),
                 )
             )
 
@@ -302,6 +308,12 @@ def _describe_cross_group_conflicts(
                     "дизайн исследования",
                     support.study_design_match,
                     contradiction.study_design_match,
+                ),
+                ("размер выборки", support.sample_size_match, contradiction.sample_size_match),
+                (
+                    "метод сбора данных",
+                    support.data_collection_method_match,
+                    contradiction.data_collection_method_match,
                 ),
             ):
                 if left is False or right is False:
