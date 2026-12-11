@@ -46,9 +46,7 @@ class PolzaFactChecker:
             }
             for evidence_id, passage in selected
         ]
-        claim_payload = [
-            claim.text for claim in claims if claim.checkable
-        ][:8]
+        claim_payload = [claim.text for claim in claims if claim.checkable][:8]
         completion = await self._client.chat_completion(
             self._model,
             [
