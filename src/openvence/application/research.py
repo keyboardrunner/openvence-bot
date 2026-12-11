@@ -480,25 +480,25 @@ def format_report(report: ResearchReport) -> str:
             "Предварительный анализ дизайна и ограничений по фрагменту источника; "
             "это не доказательство причинности и не итоговый вердикт."
         )
-        for summary in report.causal_evidence_summaries:
+        for causal_summary in report.causal_evidence_summaries:
             lines.append(
-                f"Сводка по тезису: {summary.source_count} URL; "
-                f"групп с сильными связями происхождения: {summary.distinct_origin_groups}."
+                f"Сводка по тезису: {causal_summary.source_count} URL; "
+                f"групп с сильными связями происхождения: {causal_summary.distinct_origin_groups}."
             )
             lines.append(
                 "Группы с признаками причинного дизайна: "
-                f"{summary.causal_evidence_groups}; только ассоциация: "
-                f"{summary.association_only_groups}; противоречат причинному тезису: "
-                f"{summary.contradicting_groups}; неопределённые: "
-                f"{summary.inconclusive_groups}."
+                f"{causal_summary.causal_evidence_groups}; только ассоциация: "
+                f"{causal_summary.association_only_groups}; противоречат причинному тезису: "
+                f"{causal_summary.contradicting_groups}; неопределённые: "
+                f"{causal_summary.inconclusive_groups}."
             )
-            if summary.has_cross_group_conflict:
+            if causal_summary.has_cross_group_conflict:
                 lines.append(
                     "Есть противоположные причинные сигналы между группами без "
                     "обнаруженной сильной связи. Это не доказывает независимость групп "
                     "и не разрешает противоречие."
                 )
-            elif summary.distinct_origin_groups > 1:
+            elif causal_summary.distinct_origin_groups > 1:
                 lines.append(
                     "Отдельные группы не имеют обнаруженной сильной связи; их "
                     "независимость не доказана. Подсчёт групп не является голосованием."
