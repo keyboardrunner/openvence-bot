@@ -116,7 +116,7 @@ def test_near_duplicate_urls_collapse_to_one_origin_group() -> None:
             _assessment(second, AssessmentLabel.SUPPORTS),
         ),
         provenance_links=(link,),
-    )[0]
+    )
 
     assert summary.distinct_sources == 2
     assert summary.supports == 2
@@ -144,7 +144,7 @@ def test_conflicting_signals_inside_shared_origin_group_become_inconclusive() ->
             _assessment(second, AssessmentLabel.CONTRADICTS),
         ),
         provenance_links=(link,),
-    )[0]
+    )
 
     assert summary.supports == 1
     assert summary.contradicts == 1
@@ -173,12 +173,11 @@ def test_weak_provenance_relationships_do_not_merge_origin_groups() -> None:
             _assessment(second, AssessmentLabel.SUPPORTS),
         ),
         provenance_links=(link,),
-    )[0]
+    )
 
     assert summary.distinct_sources == 2
     assert summary.distinct_origin_groups == 2
     assert summary.origin_group_supports == 2
-
 
 
 def test_flags_conflict_between_unlinked_groups_without_claiming_independence() -> None:
