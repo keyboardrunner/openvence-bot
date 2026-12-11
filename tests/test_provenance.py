@@ -153,7 +153,6 @@ def test_detects_article_linking_to_another_retrieved_page() -> None:
     assert report.links[0].relation == "cites_retrieved_source"
 
 
-
 def test_near_duplicate_direction_is_only_a_temporal_textual_hint() -> None:
     earlier_text = " ".join(
         f"The agency published detailed findings about public policy item number {index}."
