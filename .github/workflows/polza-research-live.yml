@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - test/polza-research-live
+    paths:
+      - scripts/smoke_polza_research.py
   workflow_dispatch:
 
 permissions:
