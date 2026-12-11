@@ -56,7 +56,7 @@ def test_rejects_queries_over_provider_limit() -> None:
     too_long = "x" * 501
     payload = (
         '{"plans":[{"claim":"The city raised its transit fares in 2025.",'
-        f'"neutral":"{too_long}","counter":"a distinct counter query"}]}'
+        f'"neutral":"{too_long}","counter":"a distinct counter query"}}]}}'
     )
     with pytest.raises(SearchPlanningError):
         parse_search_plan(payload, (claim,))
