@@ -98,16 +98,19 @@ _DATA_COLLECTION_METHODS = {
     "interview": re.compile(r"\b(?:interviews?|in-depth interviews?)\b|интервью", re.I),
     "focus_group": re.compile(r"\bfocus groups?\b|фокус[- ]групп", re.I),
     "administrative_records": re.compile(
-        r"\b(?:administrative records?|registry data|register data)\b|административн(?:ые|ых) данн(?:ые|ых)|данн(?:ые|ых) реестр",
+        r"\b(?:administrative records?|registry data|register data)\b|"
+        r"административн(?:ые|ых) данн(?:ые|ых)|данн(?:ые|ых) реестр",
         re.I,
     ),
     "census": re.compile(r"\bcensus\b|перепис(?:ь|и населения)", re.I),
     "remote_sensing": re.compile(
-        r"\b(?:remote sensing|satellite imagery)\b|дистанционн(?:ое|ого) зондировани|спутников(?:ые|ых) снимк",
+        r"\b(?:remote sensing|satellite imagery)\b|"
+        r"дистанционн(?:ое|ого) зондировани|спутников(?:ые|ых) снимк",
         re.I,
     ),
     "experiment": re.compile(
-        r"\b(?:laboratory experiment|field experiment)\b|лабораторн(?:ый|ого) эксперимент|полев(?:ой|ого) эксперимент",
+        r"\b(?:laboratory experiment|field experiment)\b|"
+        r"лабораторн(?:ый|ого) эксперимент|полев(?:ой|ого) эксперимент",
         re.I,
     ),
 }
