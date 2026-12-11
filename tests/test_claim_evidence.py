@@ -254,6 +254,8 @@ def test_cross_group_conflict_describes_observed_scope_mismatch() -> None:
             numeric_details_match=True,
             temporal_scope_match=False,
             population_scope_match=None,
+            geographic_scope_match=False,
+            study_design_match=False,
             methodology_signals=("survey",),
             author_metadata_present=True,
             publication_date_present=True,
@@ -271,7 +273,12 @@ def test_cross_group_conflict_describes_observed_scope_mismatch() -> None:
     )[0]
 
     assert len(summary.conflicts) == 1
-    assert summary.conflicts[0].mismatch_dimensions == ("период", "роль источника")
+    assert summary.conflicts[0].mismatch_dimensions == (
+        "период",
+        "география",
+        "дизайн исследования",
+        "роль источника",
+    )
     assert "а не его разрешение" in summary.conflicts[0].explanation
 
 

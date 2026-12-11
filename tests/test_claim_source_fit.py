@@ -244,3 +244,68 @@ def test_methodology_and_publisher_metadata_are_reported_as_signals() -> None:
     assert "confidence_interval" in fit.methodology_signals
     assert fit.author_metadata_present is True
     assert fit.publication_date_present is True
+
+
+def test_explicit_geography_mismatch_is_reported() -> None:
+    claim = Claim("The survey covered residents in Germany.", ClaimKind.FACTUAL, True, "test")
+    page = _page(
+        "https://data.example.gov/survey",
+        "Survey results",
+        "The survey covered residents in France. Survey dataset.",
+    )
+
+    fit = assess_claim_source_fit((claim,), (page,), ())[0]
+
+    assert fit.geographic_scope_match is False
+    assert fit.role == "critical_detail_mismatch"
+
+
+def test_geography_scope_matches_across_english_and_russian_aliases() -> None:
+    claim = Claim("The survey covered residents in Germany.", ClaimKind.FACTUAL, True, "test")
+    page = _page(
+        "https://data.example.gov/survey",
+        "Survey results",
+        "Опрос охватывал жителей Германии. Survey dataset.",
+    )
+
+    fit = assess_claim_source_fit((claim,), (page,), ())[0]
+
+    assert fit.geographic_scope_match is True
+
+
+def test_missing_geography_and_design_markers_remain_unknown() -> None:
+    claim = Claim(
+        "The study in Germany was a randomized controlled trial.",
+        ClaimKind.FACTUAL,
+        True,
+        "test",
+    )
+    page = _page(
+        "https://data.example.gov/study",
+        "Study report",
+        "The study reported outcomes among participants. Research publication.",
+    )
+
+    fit = assess_claim_source_fit((claim,), (page,), ())[0]
+
+    assert fit.geographic_scope_match is None
+    assert fit.study_design_match is None
+
+
+def test_conflicting_explicit_study_designs_are_flagged() -> None:
+    claim = Claim(
+        "The observational study found an association.",
+        ClaimKind.FACTUAL,
+        True,
+        "test",
+    )
+    page = _page(
+        "https://data.example.gov/study",
+        "Study report",
+        "The randomized controlled trial found an association. Research publication.",
+    )
+
+    fit = assess_claim_source_fit((claim,), (page,), ())[0]
+
+    assert fit.study_design_match is False
+    assert fit.role == "critical_detail_mismatch"

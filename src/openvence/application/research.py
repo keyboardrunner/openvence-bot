@@ -666,7 +666,9 @@ def format_report(report: ResearchReport) -> str:
                         "  Область тезиса (эвристика): период — "
                         f"{scope_labels[fit.temporal_scope_match]}; популяция — "
                         f"{scope_labels[fit.population_scope_match]}; числа/единицы — "
-                        f"{scope_labels[fit.numeric_details_match]}."
+                        f"{scope_labels[fit.numeric_details_match]}; география — "
+                        f"{scope_labels[fit.geographic_scope_match]}; дизайн исследования — "
+                        f"{scope_labels[fit.study_design_match]}."
                     )
                     if fit.methodology_signals:
                         lines.append(

@@ -35,6 +35,8 @@ class EvidenceSignal:
     numeric_details_match: bool | None = None
     temporal_scope_match: bool | None = None
     population_scope_match: bool | None = None
+    geographic_scope_match: bool | None = None
+    study_design_match: bool | None = None
 
 
 @dataclass(frozen=True)
@@ -175,6 +177,8 @@ def summarize_claim_evidence(
                     numeric_details_match=fit.numeric_details_match if fit else None,
                     temporal_scope_match=fit.temporal_scope_match if fit else None,
                     population_scope_match=fit.population_scope_match if fit else None,
+                    geographic_scope_match=fit.geographic_scope_match if fit else None,
+                    study_design_match=fit.study_design_match if fit else None,
                 )
             )
 
@@ -293,6 +297,12 @@ def _describe_cross_group_conflicts(
                 ),
                 ("период", support.temporal_scope_match, contradiction.temporal_scope_match),
                 ("популяция", support.population_scope_match, contradiction.population_scope_match),
+                ("география", support.geographic_scope_match, contradiction.geographic_scope_match),
+                (
+                    "дизайн исследования",
+                    support.study_design_match,
+                    contradiction.study_design_match,
+                ),
             ):
                 if left is False or right is False:
                     dimensions.append(label)
