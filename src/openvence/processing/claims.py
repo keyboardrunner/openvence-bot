@@ -30,8 +30,11 @@ _PREDICTION = re.compile(
     re.IGNORECASE,
 )
 _CAUSAL = re.compile(
-    r"(?:\b(?:потому что|из-за|в результате|прив[её]л[оаи]? к|"
-    r"стало причиной|вызвал[оаи]?|caused by|because of|led to|resulted in)\b)",
+    r"\b(?:потому что|из-за|в результате|вследствие|благодаря|"
+    r"прив[её]л[оаи]? к|приводит к|стало причиной|вызвал[оаи]?|"
+    r"обусловил[оаи]?|способствовал[оаи]?|повлиял[оаи]? на|"
+    r"caused|because|due to|as a result of|led to|resulted in|"
+    r"contributed to)\b",
     re.IGNORECASE,
 )
 _QUESTION_OR_REQUEST = re.compile(
