@@ -166,6 +166,7 @@ def test_default_feed_pool_covers_multiple_regions_without_duplicate_domains() -
         "The Independent (US)",
         "The Guardian",
         "Deutsche Welle",
+        "Frankfurter Allgemeine Zeitung",
         "France 24",
         "Al Jazeera",
         "NPR",
