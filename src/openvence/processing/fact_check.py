@@ -101,6 +101,7 @@ def parse_fact_check_synthesis(
     expected_claims = {
         claim.text for claim in claims if claim.checkable
     }
+    expected_claims = set(list(expected_claims)[:MAX_SYNTHESIS_CLAIMS])
     passage_by_id = dict(evidence)
     seen_claims: set[str] = set()
     findings: list[ClaimFinding] = []
@@ -125,7 +126,8 @@ def parse_fact_check_synthesis(
         limitations = item.get("limitations")
         raw_evidence = item.get("evidence")
         if (
-            confidence not in {"low", "medium", "high"}
+            not isinstance(confidence, str)
+            or confidence not in {"low", "medium", "high"}
             or not isinstance(rationale, str)
             or not rationale.strip()
             or len(rationale) > MAX_SYNTHESIS_RATIONALE_CHARS
