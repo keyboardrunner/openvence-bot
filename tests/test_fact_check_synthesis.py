@@ -18,7 +18,9 @@ def _claim(text: str = "The city population is 2 million.") -> Claim:
     return Claim(text, ClaimKind.FACTUAL, True, "candidate")
 
 
-def _passage(text: str = "The city population is 2 million according to the census.") -> CandidatePassage:
+def _passage(
+    text: str = "The city population is 2 million according to the census.",
+) -> CandidatePassage:
     return CandidatePassage(
         claim_text="The city population is 2 million.",
         text=text,
@@ -138,8 +140,7 @@ def test_select_synthesis_passages_is_bounded_and_claim_scoped() -> None:
     first = _claim()
     second = Claim("A second measurable claim.", ClaimKind.FACTUAL, True, "candidate")
     first_passages = tuple(
-        _passage(f"Passage {index} about the city population.")
-        for index in range(4)
+        _passage(f"Passage {index} about the city population.") for index in range(4)
     )
     second_passage = CandidatePassage(
         claim_text=second.text,
