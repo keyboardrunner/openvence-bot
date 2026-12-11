@@ -298,7 +298,11 @@ def _describe_cross_group_conflicts(
                 ("период", support.temporal_scope_match, contradiction.temporal_scope_match),
                 ("популяция", support.population_scope_match, contradiction.population_scope_match),
                 ("география", support.geographic_scope_match, contradiction.geographic_scope_match),
-                ("дизайн исследования", support.study_design_match, contradiction.study_design_match),
+                (
+                    "дизайн исследования",
+                    support.study_design_match,
+                    contradiction.study_design_match,
+                ),
             ):
                 if left is False or right is False:
                     dimensions.append(label)
