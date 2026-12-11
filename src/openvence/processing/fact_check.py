@@ -159,11 +159,16 @@ def parse_fact_check_synthesis(
                 raise FactCheckSynthesisError("evidence citation must be an object")
             evidence_id = citation.get("evidence_id")
             quote = citation.get("quote")
+            stance_value = citation.get("stance")
+            if not isinstance(evidence_id, str) or not evidence_id:
+                raise FactCheckSynthesisError("evidence citation has an invalid evidence ID")
+            if not isinstance(stance_value, str):
+                raise FactCheckSynthesisError("evidence citation has an invalid stance")
             try:
-                stance = EvidenceStance(citation.get("stance"))
-            except (ValueError, TypeError) as exc:
+                stance = EvidenceStance(stance_value)
+            except ValueError as exc:
                 raise FactCheckSynthesisError("evidence citation has an invalid stance") from exc
-            passage = passage_by_id.get(evidence_id) if isinstance(evidence_id, str) else None
+            passage = passage_by_id.get(evidence_id)
             if (
                 passage is None
                 or passage.claim_text != claim_text
