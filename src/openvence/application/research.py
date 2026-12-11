@@ -54,9 +54,7 @@ class ClaimAnalyzer(Protocol):
 class SearchPlanner(Protocol):
     """Optional AI query planner; it proposes queries but never supplies evidence."""
 
-    async def plan(
-        self, claims: tuple[Claim, ...], source_text: str
-    ) -> tuple[ClaimQueries, ...]:
+    async def plan(self, claims: tuple[Claim, ...], source_text: str) -> tuple[ClaimQueries, ...]:
         """Return validated neutral and counter-searches for the supplied claims."""
 
 
