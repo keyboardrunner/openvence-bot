@@ -181,7 +181,9 @@ def test_weak_provenance_relationships_do_not_merge_origin_groups() -> None:
 
 
 
-def test_opposing_signals_across_unlinked_groups_are_flagged_without_claiming_independence() -> None:
+def test_opposing_signals_across_unlinked_groups_are_flagged_without_claiming_independence() -> (
+    None
+):
     support_url = "https://one.example/story"
     contradiction_url = "https://two.example/story"
     support = _passage(support_url, "The city approved the plan.")
