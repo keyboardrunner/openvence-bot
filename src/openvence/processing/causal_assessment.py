@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Protocol
 
 from openvence.processing.evidence import CandidatePassage
 
@@ -80,14 +81,14 @@ class CausalPassageAssessment:
     method: str = "polza_causal_candidate_v1"
 
 
-class CausalAssessor:
+class CausalAssessor(Protocol):
     """Provider-neutral contract for optional causal passage assessment."""
 
     async def assess(
         self, claim_text: str, passage: CandidatePassage
     ) -> CausalPassageAssessment:
         """Assess causal support and study limitations for an exact claim/passage pair."""
-        raise NotImplementedError
+        ...
 
 
 _STRONG_IDENTIFICATION = {
@@ -143,10 +144,23 @@ def parse_causal_assessment(
     # A model cannot label ordinary observational association as causal evidence
     # without an explicitly described identification strategy and temporal order.
     if finding is CausalFinding.CAUSAL_EVIDENCE:
-        if (
+        design_has_identification = (
+            study_design is StudyDesign.RANDOMIZED_EXPERIMENT
+            and identification is IdentificationStrategy.RANDOMIZED_ASSIGNMENT
+        ) or (
+            study_design is StudyDesign.QUASI_EXPERIMENTAL
+            and identification
+            in {
+                IdentificationStrategy.NATURAL_EXPERIMENT,
+                IdentificationStrategy.DIFFERENCE_IN_DIFFERENCES,
+                IdentificationStrategy.INSTRUMENTAL_VARIABLE,
+                IdentificationStrategy.REGRESSION_DISCONTINUITY,
+            }
+        ) or (
             study_design in {StudyDesign.OBSERVATIONAL, StudyDesign.DESCRIPTIVE}
-            and identification not in _STRONG_IDENTIFICATION
-        ):
+            and identification in _STRONG_IDENTIFICATION
+        )
+        if not design_has_identification:
             finding = CausalFinding.ASSOCIATION_ONLY
             rationale = (
                 "В источнике не распознана достаточно сильная стратегия причинной "
