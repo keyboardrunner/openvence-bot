@@ -582,21 +582,21 @@ def format_report(report: ResearchReport) -> str:
             "Предварительный анализ дизайна и ограничений по фрагменту источника; "
             "это не доказательство причинности и не итоговый вердикт."
         )
-        for item in report.causal_assessments:
+        for causal_item in report.causal_assessments:
             lines.append(
-                f"• [{causal_labels[item.finding.value]}] "
-                f"{_one_line(item.passage.page_title, 110)} "
-                f"(уверенность модели: {item.confidence})"
+                f"• [{causal_labels[causal_item.finding.value]}] "
+                f"{_one_line(causal_item.passage.page_title, 110)} "
+                f"(уверенность модели: {causal_item.confidence})"
             )
             lines.append(
-                f"  Дизайн: {item.study_design.value}; стратегия идентификации: "
-                f"{item.identification_strategy.value}; временной порядок: "
-                f"{item.temporal_order.value}; смешивающие факторы: {item.confounding.value}."
+                f"  Дизайн: {causal_item.study_design.value}; стратегия идентификации: "
+                f"{causal_item.identification_strategy.value}; временной порядок: "
+                f"{causal_item.temporal_order.value}; смешивающие факторы: {causal_item.confounding.value}."
             )
-            if item.quote:
-                lines.append(f"  Дословная цитата: «{_one_line(item.quote, 500)}»")
-            lines.append(f"  Обоснование: {_one_line(item.rationale, 450)}")
-            lines.append(f"  {_one_line(item.passage.final_url, 300)}")
+            if causal_item.quote:
+                lines.append(f"  Дословная цитата: «{_one_line(causal_item.quote, 500)}»")
+            lines.append(f"  Обоснование: {_one_line(causal_item.rationale, 450)}")
+            lines.append(f"  {_one_line(causal_item.passage.final_url, 300)}")
         if report.causal_assessment_failures:
             lines.append(
                 f"AI не смог оценить причинность в {report.causal_assessment_failures} "
