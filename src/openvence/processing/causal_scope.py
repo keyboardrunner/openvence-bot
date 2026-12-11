@@ -35,9 +35,7 @@ def apply_causal_scope_guardrail(
         return assessment
 
     mismatches = tuple(
-        label
-        for label, attribute in _SCOPE_DIMENSIONS
-        if getattr(source_fit, attribute) is False
+        label for label, attribute in _SCOPE_DIMENSIONS if getattr(source_fit, attribute) is False
     )
     if not mismatches:
         return assessment
