@@ -281,7 +281,9 @@ def test_cross_group_conflict_does_not_invent_scope_mismatch_when_unknown() -> N
     summary = summarize_claim_evidence(
         (_claim(),),
         (
-            _assessment(_passage(support_url, "The city approved the plan."), AssessmentLabel.SUPPORTS),
+            _assessment(
+                _passage(support_url, "The city approved the plan."), AssessmentLabel.SUPPORTS
+            ),
             _assessment(
                 _passage(contradiction_url, "The city did not approve the plan."),
                 AssessmentLabel.CONTRADICTS,
