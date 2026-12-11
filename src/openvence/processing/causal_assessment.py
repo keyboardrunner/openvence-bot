@@ -84,9 +84,7 @@ class CausalPassageAssessment:
 class CausalAssessor(Protocol):
     """Provider-neutral contract for optional causal passage assessment."""
 
-    async def assess(
-        self, claim_text: str, passage: CandidatePassage
-    ) -> CausalPassageAssessment:
+    async def assess(self, claim_text: str, passage: CandidatePassage) -> CausalPassageAssessment:
         """Assess causal support and study limitations for an exact claim/passage pair."""
         ...
 
