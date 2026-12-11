@@ -306,9 +306,7 @@ class ResearchService:
                     semantic_assessment_failures += 1
         causal_assessments: list[CausalPassageAssessment] = []
         causal_assessment_failures = 0
-        causal_claim_texts = {
-            claim.text for claim in claims if claim.kind is ClaimKind.CAUSAL
-        }
+        causal_claim_texts = {claim.text for claim in claims if claim.kind is ClaimKind.CAUSAL}
         if self._causal_assessor is not None and causal_claim_texts:
             for passage in passages:
                 if passage.claim_text not in causal_claim_texts:
