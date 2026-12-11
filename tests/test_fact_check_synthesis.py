@@ -137,6 +137,7 @@ def test_parse_fact_check_synthesis_rejects_wrong_claim_evidence_pair() -> None:
 
 
 def test_select_synthesis_passages_is_bounded_and_claim_scoped() -> None:
+    """Reserve one passage per claim before selecting second passages."""
     first = _claim()
     second = Claim("A second measurable claim.", ClaimKind.FACTUAL, True, "candidate")
     first_passages = tuple(
