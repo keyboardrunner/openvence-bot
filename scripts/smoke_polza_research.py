@@ -133,8 +133,8 @@ async def run() -> int:
         if not any("96 participants" in item.quote for item in finding.evidence):
             raise RuntimeError("synthesis ignored the key limitation in the second passage")
         print(
-            "PASS: evidence synthesis — "
-            f"{finding.verdict.value}, confidence {finding.confidence}"
+            f"PASS: evidence synthesis — {finding.verdict.value}, "
+            f"confidence {finding.confidence}"
         )
         print(f"      rationale: {finding.rationale}")
         print(f"      validated exact citations: {len(finding.evidence)}")
@@ -142,9 +142,7 @@ async def run() -> int:
         return 0
     except (TimeoutError, PolzaAPIError) as exc:
         status = (
-            f" HTTP {exc.status_code}"
-            if isinstance(exc, PolzaAPIError) and exc.status_code
-            else ""
+            f" HTTP {exc.status_code}" if isinstance(exc, PolzaAPIError) and exc.status_code else ""
         )
         print(f"FAIL: Polza request failed{status} ({type(exc).__name__}).")
         return 1
