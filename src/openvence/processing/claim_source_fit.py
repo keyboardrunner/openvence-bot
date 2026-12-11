@@ -214,7 +214,34 @@ def _compare_numeric_details(claim_text: str, evidence_text: str) -> bool | None
         return True
     if not evidence_numbers:
         return None
+
+    claim_scales = _number_scale_pairs(claim_text)
+    evidence_scales = _number_scale_pairs(evidence_text)
+    for number, scale in claim_scales:
+        conflicting_scales = {
+            evidence_scale
+            for evidence_number, evidence_scale in evidence_scales
+            if evidence_number == number and evidence_scale != scale
+        }
+        if conflicting_scales:
+            return False
     return claim_numbers.issubset(evidence_numbers)
+
+
+def _number_scale_pairs(value: str) -> set[tuple[str, str]]:
+    """Extract explicit number/scale pairs without guessing omitted units."""
+    tokens = value.split()
+    pairs: set[tuple[str, str]] = set()
+    for index, token in enumerate(tokens):
+        number_match = _NUMBER.fullmatch(token.strip(".,;:()[]{}"))
+        if number_match is None:
+            continue
+        number = number_match.group()
+        nearby = " ".join(tokens[index + 1 : index + 3])
+        for scale, pattern in _SCALE_PATTERNS.items():
+            if pattern.search(nearby):
+                pairs.add((number, scale))
+    return pairs
 
 
 def _compare_year_scope(claim_text: str, evidence_text: str) -> bool | None:
