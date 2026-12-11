@@ -8,8 +8,8 @@ are reported as unknown, not as evidence that sources are independent.
 from __future__ import annotations
 
 import re
-from datetime import datetime
 from dataclasses import dataclass
+from datetime import datetime
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from openvence.providers.search.tavily import SearchResult
