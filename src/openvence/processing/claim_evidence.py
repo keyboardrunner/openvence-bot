@@ -10,8 +10,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from openvence.processing.assessment import PassageAssessment
-from openvence.processing.claims import Claim
 from openvence.processing.claim_source_fit import ClaimSourceFit
+from openvence.processing.claims import Claim
 from openvence.processing.provenance import ProvenanceLink, normalize_source_url
 from openvence.processing.semantic_assessment import SemanticPassageAssessment
 
