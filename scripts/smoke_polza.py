@@ -24,7 +24,10 @@ async def run() -> int:
         models = await client.list_models()
         fast_model = settings.polza_fast_model
         if fast_model not in models:
-            print(f"Polza authentication succeeded, but configured fast model is unavailable: {fast_model}")
+            print(
+                "Polza authentication succeeded, but configured fast model is unavailable: "
+                f"{fast_model}"
+            )
             return 1
 
         messages: list[ChatMessage] = [
