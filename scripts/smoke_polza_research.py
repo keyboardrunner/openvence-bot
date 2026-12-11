@@ -132,10 +132,7 @@ async def run() -> int:
             raise RuntimeError("synthesis failed to cite available retrieved passages")
         if not any("96 participants" in item.quote for item in finding.evidence):
             raise RuntimeError("synthesis ignored the key limitation in the second passage")
-        print(
-            f"PASS: evidence synthesis — {finding.verdict.value}, "
-            f"confidence {finding.confidence}"
-        )
+        print(f"PASS: evidence synthesis — {finding.verdict.value}, confidence {finding.confidence}")
         print(f"      rationale: {finding.rationale}")
         print(f"      validated exact citations: {len(finding.evidence)}")
         print("PASS: all live Polza research checks completed.")
