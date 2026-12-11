@@ -256,6 +256,8 @@ def test_cross_group_conflict_describes_observed_scope_mismatch() -> None:
             population_scope_match=None,
             geographic_scope_match=False,
             study_design_match=False,
+            sample_size_match=False,
+            data_collection_method_match=False,
             methodology_signals=("survey",),
             author_metadata_present=True,
             publication_date_present=True,
@@ -277,6 +279,8 @@ def test_cross_group_conflict_describes_observed_scope_mismatch() -> None:
         "период",
         "география",
         "дизайн исследования",
+        "размер выборки",
+        "метод сбора данных",
         "роль источника",
     )
     assert "а не его разрешение" in summary.conflicts[0].explanation
