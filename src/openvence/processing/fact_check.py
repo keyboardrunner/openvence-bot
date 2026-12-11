@@ -106,8 +106,7 @@ def parse_fact_check_synthesis(
         raise FactCheckSynthesisError("fact-check response has an invalid top-level schema")
 
     expected_claims = {
-        claim.text
-        for claim in [item for item in claims if item.checkable][:MAX_SYNTHESIS_CLAIMS]
+        claim.text for claim in [item for item in claims if item.checkable][:MAX_SYNTHESIS_CLAIMS]
     }
     passage_by_id = dict(evidence)
     seen_claims: set[str] = set()
@@ -122,7 +121,9 @@ def parse_fact_check_synthesis(
             or claim_text not in expected_claims
             or claim_text in seen_claims
         ):
-            raise FactCheckSynthesisError("fact-check response referenced an unknown or duplicate claim")
+            raise FactCheckSynthesisError(
+                "fact-check response referenced an unknown or duplicate claim"
+            )
         try:
             verdict = FactCheckVerdict(item["verdict"])
         except (KeyError, ValueError, TypeError) as exc:
@@ -177,14 +178,20 @@ def parse_fact_check_synthesis(
             seen_evidence.add(evidence_id)
             cited.append(CitedEvidence(passage=passage, stance=stance, quote=quote))
 
-        if verdict in {
-            FactCheckVerdict.SUPPORTED,
-            FactCheckVerdict.MOSTLY_SUPPORTED,
-            FactCheckVerdict.MISLEADING,
-            FactCheckVerdict.MOSTLY_FALSE,
-            FactCheckVerdict.FALSE,
-        } and not cited:
-            raise FactCheckSynthesisError("a substantive verdict requires cited retrieved evidence")
+        if (
+            verdict
+            in {
+                FactCheckVerdict.SUPPORTED,
+                FactCheckVerdict.MOSTLY_SUPPORTED,
+                FactCheckVerdict.MISLEADING,
+                FactCheckVerdict.MOSTLY_FALSE,
+                FactCheckVerdict.FALSE,
+            }
+            and not cited
+        ):
+            raise FactCheckSynthesisError(
+                "a substantive verdict requires cited retrieved evidence"
+            )
 
         seen_claims.add(claim_text)
         findings.append(
