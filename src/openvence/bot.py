@@ -15,6 +15,7 @@ from openvence.providers.llm.causal_assessor import PolzaCausalAssessor
 from openvence.providers.llm.claim_analyzer import PolzaClaimAnalyzer
 from openvence.providers.llm.fact_checker import PolzaFactChecker
 from openvence.providers.llm.polza import PolzaClient
+from openvence.providers.llm.search_planner import PolzaSearchPlanner
 from openvence.providers.llm.semantic_assessor import PolzaSemanticAssessor
 from openvence.providers.search.freenewsapi import FreeNewsApiSearch
 from openvence.providers.search.google_news import GoogleNewsSearch
@@ -68,6 +69,7 @@ async def main() -> None:
         or settings.polza_semantic_assessment_enabled
         or settings.polza_causal_assessment_enabled
         or settings.polza_fact_check_enabled
+        or settings.polza_search_planning_enabled
     ):
         polza_client = PolzaClient(
             api_key=settings.polza_api_key,
@@ -92,6 +94,12 @@ async def main() -> None:
             client=polza_client,
             model=settings.polza_analysis_model,
         )
+    search_planner = None
+    if settings.polza_search_planning_enabled and polza_client is not None:
+        search_planner = PolzaSearchPlanner(
+            client=polza_client,
+            model=settings.polza_fast_model,
+        )
     causal_assessor = None
     if settings.polza_causal_assessment_enabled and polza_client is not None:
         causal_assessor = PolzaCausalAssessor(
@@ -109,6 +117,7 @@ async def main() -> None:
         claim_analyzer=claim_analyzer,
         semantic_assessor=semantic_assessor,
         causal_assessor=causal_assessor,
+        search_planner=search_planner,
     )
     bot = Bot(token=settings.telegram_bot_token.get_secret_value())
 
