@@ -1,9 +1,9 @@
 """Claim-scoped source relevance and cautious primary-record candidacy.
 
 A document type is not enough to establish that a source is primary for a
-specific claim. This module combines the claim's retrieved passage overlap
-with observable source-type signals and critical numeric details. It never
-asserts truth, source quality, or actual independence.
+specific claim. This module checks observable scope markers in the best
+matching retrieved passage. These deterministic signals are triage hints,
+not validation of source quality, methodology, truth, or independence.
 """
 
 from __future__ import annotations
@@ -25,6 +25,45 @@ _PRIMARY_TYPES = frozenset(
     }
 )
 _NUMBER = re.compile(r"(?<!\w)\d+(?:[.,]\d+)?%?(?!\w)")
+_YEAR = re.compile(r"\b(?:19|20|21)\d{2}\b")
+_POPULATION_MARKERS = {
+    "children": re.compile(
+        r"\b(?:child(?:ren)?|kids?|minors?|under[- ]?18)\b|дет(?:и|ей|ям|ьми)|"
+        r"несовершеннолетн(?:ие|их|им|ими)",
+        re.IGNORECASE,
+    ),
+    "adults": re.compile(r"\b(?:adults?|over[- ]?18)\b|взросл(?:ые|ых|ым|ыми)", re.I),
+    "women": re.compile(r"\b(?:women|woman|females?)\b|женщин(?:ы|а|у|ой|ам)", re.I),
+    "men": re.compile(r"\b(?:men|man|males?)\b|мужчин(?:ы|а|у|ой|ам)", re.I),
+    "patients": re.compile(r"\bpatients?\b|пациент(?:ы|ов|ам|ами)", re.I),
+    "residents": re.compile(r"\b(?:residents?|inhabitants?)\b|жител(?:и|ей|ям)", re.I),
+    "workers": re.compile(r"\bworkers?\b|работник(?:и|ов|ам)", re.I),
+    "voters": re.compile(r"\bvoters?\b|избирател(?:и|ей|ям)", re.I),
+    "students": re.compile(r"\bstudents?\b|студент(?:ы|ов|ам)", re.I),
+    "households": re.compile(r"\bhouseholds?\b|домохозяйств(?:о|а|)", re.I),
+}
+_METHODOLOGY_MARKERS = {
+    "randomized_or_controlled": re.compile(
+        r"\b(?:randomi[sz]ed|random allocation|control group|controlled trial)\b|"
+        r"рандомизир|контрольн(?:ая|ой) групп",
+        re.I,
+    ),
+    "sample_size": re.compile(
+        r"\b(?:sample size|participants?\s*\(?n\s*=|n\s*=\s*\d+)\b|"
+        r"размер выборки|участник(?:ов|а)\s*[:=]",
+        re.I,
+    ),
+    "confidence_interval": re.compile(
+        r"\bconfidence interval\b|\b95\s*%\s*CI\b|доверительн(?:ый|ого) интервал",
+        re.I,
+    ),
+    "systematic_review": re.compile(
+        r"\bsystematic review\b|\bmeta[- ]analysis\b|систематическ(?:ий|ого) обзор|метаанализ",
+        re.I,
+    ),
+    "survey": re.compile(r"\bsurvey(?:ed)?\b|опрос(?:а|ов|е)?", re.I),
+    "methodology": re.compile(r"\bmethodolog(?:y|ical)\b|методолог(?:ия|ии|ию)", re.I),
+}
 
 
 @dataclass(frozen=True)
@@ -36,7 +75,12 @@ class ClaimSourceFit:
     source_category: str
     role: str
     lexical_coverage: float
-    numeric_details_match: bool
+    numeric_details_match: bool | None
+    temporal_scope_match: bool | None
+    population_scope_match: bool | None
+    methodology_signals: tuple[str, ...]
+    author_metadata_present: bool
+    publication_date_present: bool
     explanation: str
 
 
@@ -47,10 +91,11 @@ def assess_claim_source_fit(
 ) -> tuple[ClaimSourceFit, ...]:
     """Estimate each retrieved page's role separately for every checkable claim.
 
-    A potential primary-record candidate requires both a document-like source
-    type and a high-overlap retrieved passage with compatible numeric details.
-    Causal claims are routed to research-evidence candidates rather than being
-    labelled as primary records by this lexical heuristic.
+    A potential primary-record candidate requires a document-like source type,
+    a high-overlap passage, and no explicit numeric, period, or population
+    mismatch. Missing scope information remains unknown, not a mismatch.
+    Causal claims are routed to research-evidence candidates. Methodology and
+    author/date fields are reported as observable signals only.
     """
     if not claims or not pages:
         return ()
@@ -59,7 +104,6 @@ def assess_claim_source_fit(
     for claim in claims:
         if not claim.checkable:
             continue
-        claim_numbers = set(_NUMBER.findall(claim.text))
         for page in pages:
             category = classify_source(
                 url=page.final_url,
@@ -76,32 +120,50 @@ def assess_claim_source_fit(
                     or item.passage.requested_url == page.requested_url
                 )
             ]
-            coverage = max(
-                (item.lexical_coverage for item in matching_assessments),
-                default=_text_coverage(claim.text, page.text),
+            best_assessment = max(
+                matching_assessments,
+                key=lambda item: item.lexical_coverage,
+                default=None,
             )
-            page_numbers = set(_NUMBER.findall(page.text))
-            numeric_match = not claim_numbers or claim_numbers.issubset(page_numbers)
+            evidence_text = best_assessment.passage.text if best_assessment else page.text
+            coverage = (
+                best_assessment.lexical_coverage
+                if best_assessment
+                else _text_coverage(claim.text, evidence_text)
+            )
+            numeric_match = _compare_numeric_details(claim.text, evidence_text)
+            temporal_match = _compare_year_scope(claim.text, evidence_text)
+            population_match = _compare_population_scope(claim.text, evidence_text)
+            methodology_signals = tuple(
+                marker
+                for marker, pattern in _METHODOLOGY_MARKERS.items()
+                if pattern.search(evidence_text)
+            )
+            mismatches = [
+                label
+                for label, matched in (
+                    ("числа/единицы", numeric_match),
+                    ("период", temporal_match),
+                    ("популяция", population_match),
+                )
+                if matched is False
+            ]
 
-            if coverage >= 0.62 and not numeric_match:
+            if coverage >= 0.45 and mismatches:
                 role = "critical_detail_mismatch"
                 explanation = (
-                    "Текст похож на тезис, но числовые детали не совпадают; "
-                    "нельзя считать страницу подходящим первичным кандидатом."
+                    "В наиболее подходящем фрагменте есть явное несовпадение "
+                    f"критических деталей: {', '.join(mismatches)}. "
+                    "Это сигнал не переносить вывод на данный тезис."
                 )
-            elif (
-                category in _PRIMARY_TYPES
-                and coverage >= 0.62
-                and numeric_match
-                and claim.kind == ClaimKind.CAUSAL
-            ):
+            elif category in _PRIMARY_TYPES and coverage >= 0.62 and claim.kind == ClaimKind.CAUSAL:
                 role = "research_evidence_candidate"
                 explanation = (
                     "Есть тематически подходящий исследовательский материал, "
                     "но причинность требует оценки дизайна, методологии "
                     "и альтернативных объяснений."
                 )
-            elif category in _PRIMARY_TYPES and coverage >= 0.62 and numeric_match:
+            elif category in _PRIMARY_TYPES and coverage >= 0.62:
                 role = "potential_primary_record"
                 explanation = (
                     "Тип материала и найденный фрагмент подходят этому тезису; "
@@ -134,10 +196,45 @@ def assess_claim_source_fit(
                     role=role,
                     lexical_coverage=coverage,
                     numeric_details_match=numeric_match,
+                    temporal_scope_match=temporal_match,
+                    population_scope_match=population_match,
+                    methodology_signals=methodology_signals,
+                    author_metadata_present=bool(page.authors),
+                    publication_date_present=bool(page.published_at),
                     explanation=explanation,
                 )
             )
     return tuple(output)
+
+
+def _compare_numeric_details(claim_text: str, evidence_text: str) -> bool | None:
+    claim_numbers = set(_NUMBER.findall(claim_text)) - set(_YEAR.findall(claim_text))
+    evidence_numbers = set(_NUMBER.findall(evidence_text)) - set(_YEAR.findall(evidence_text))
+    if not claim_numbers:
+        return True
+    if not evidence_numbers:
+        return None
+    return claim_numbers.issubset(evidence_numbers)
+
+
+def _compare_year_scope(claim_text: str, evidence_text: str) -> bool | None:
+    claim_years = set(_YEAR.findall(claim_text))
+    evidence_years = set(_YEAR.findall(evidence_text))
+    if not claim_years or not evidence_years:
+        return None
+    return bool(claim_years & evidence_years)
+
+
+def _compare_population_scope(claim_text: str, evidence_text: str) -> bool | None:
+    claim_groups = {
+        group for group, pattern in _POPULATION_MARKERS.items() if pattern.search(claim_text)
+    }
+    evidence_groups = {
+        group for group, pattern in _POPULATION_MARKERS.items() if pattern.search(evidence_text)
+    }
+    if not claim_groups or not evidence_groups:
+        return None
+    return claim_groups.issubset(evidence_groups)
 
 
 def _text_coverage(claim_text: str, page_text: str) -> float:

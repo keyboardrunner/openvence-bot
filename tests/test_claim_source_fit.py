@@ -1,9 +1,18 @@
+from openvence.processing.assessment import AssessmentLabel, PassageAssessment
 from openvence.processing.claim_source_fit import assess_claim_source_fit
 from openvence.processing.claims import Claim, ClaimKind
+from openvence.processing.evidence import CandidatePassage
 from openvence.providers.web.page_fetcher import PageDocument
 
 
-def _page(url: str, title: str, text: str) -> PageDocument:
+def _page(
+    url: str,
+    title: str,
+    text: str,
+    *,
+    authors: tuple[str, ...] = (),
+    published_at: str | None = None,
+) -> PageDocument:
     return PageDocument(
         requested_url=url,
         final_url=url,
@@ -11,6 +20,36 @@ def _page(url: str, title: str, text: str) -> PageDocument:
         content_type="text/html",
         title=title,
         text=text,
+        authors=authors,
+        published_at=published_at,
+    )
+
+
+def _assessment(
+    claim: Claim,
+    page: PageDocument,
+    text: str,
+    coverage: float = 0.8,
+) -> PassageAssessment:
+    passage = CandidatePassage(
+        claim_text=claim.text,
+        text=text,
+        requested_url=page.requested_url,
+        final_url=page.final_url,
+        page_title=page.title,
+        publisher=page.publisher,
+        authors=page.authors,
+        published_at=page.published_at,
+        start_offset=0,
+        end_offset=len(text),
+        relevance_score=coverage,
+    )
+    return PassageAssessment(
+        claim_text=claim.text,
+        passage=passage,
+        label=AssessmentLabel.INCONCLUSIVE,
+        rationale="test",
+        lexical_coverage=coverage,
     )
 
 
@@ -118,3 +157,90 @@ def test_all_claim_numbers_must_be_present_in_source() -> None:
     fit = assess_claim_source_fit((claim,), (page,), ())[0]
 
     assert fit.role == "critical_detail_mismatch"
+    assert fit.temporal_scope_match is False
+
+
+def test_irrelevant_page_numbers_cannot_override_selected_passage_mismatch() -> None:
+    claim = Claim(
+        "The city recorded 120 cases in March 2025.",
+        ClaimKind.FACTUAL,
+        True,
+        "test",
+    )
+    page = _page(
+        "https://data.example.gov/dataset/cases",
+        "Monthly cases dataset",
+        "The city recorded 80 cases in March 2024. Dataset identifier: 120. Updated 2025.",
+    )
+    passage = _assessment(claim, page, "The city recorded 80 cases in March 2024.")
+
+    fit = assess_claim_source_fit((claim,), (page,), (passage,))[0]
+
+    assert fit.role == "critical_detail_mismatch"
+    assert fit.numeric_details_match is False
+    assert fit.temporal_scope_match is False
+
+
+def test_population_mismatch_is_reported_as_scope_mismatch() -> None:
+    claim = Claim(
+        "The study surveyed 500 children in the region.",
+        ClaimKind.FACTUAL,
+        True,
+        "test",
+    )
+    page = _page(
+        "https://data.example.gov/dataset/study",
+        "Study dataset",
+        "The study surveyed 500 adults in the region. Dataset observations.",
+    )
+    passage = _assessment(claim, page, page.text)
+
+    fit = assess_claim_source_fit((claim,), (page,), (passage,))[0]
+
+    assert fit.population_scope_match is False
+    assert fit.role == "critical_detail_mismatch"
+
+
+def test_missing_scope_information_remains_unknown_not_mismatch() -> None:
+    claim = Claim(
+        "The city recorded 120 cases in March 2025 among children.",
+        ClaimKind.FACTUAL,
+        True,
+        "test",
+    )
+    page = _page(
+        "https://data.example.gov/dataset/cases",
+        "Monthly cases dataset",
+        "The city recorded 120 cases in March. Dataset observations by month.",
+    )
+
+    fit = assess_claim_source_fit((claim,), (page,), ())[0]
+
+    assert fit.numeric_details_match is True
+    assert fit.temporal_scope_match is None
+    assert fit.population_scope_match is None
+    assert fit.role == "potential_primary_record"
+
+
+def test_methodology_and_publisher_metadata_are_reported_as_signals() -> None:
+    claim = Claim(
+        "The study surveyed 500 adults in 2025.",
+        ClaimKind.FACTUAL,
+        True,
+        "test",
+    )
+    page = _page(
+        "https://data.example.gov/dataset/survey",
+        "Survey dataset",
+        "The study surveyed 500 adults in 2025. Sample size n=500; "
+        "95% confidence interval. Dataset observations.",
+        authors=("Research Unit",),
+        published_at="2025-10-01T10:00:00Z",
+    )
+
+    fit = assess_claim_source_fit((claim,), (page,), ())[0]
+
+    assert "sample_size" in fit.methodology_signals
+    assert "confidence_interval" in fit.methodology_signals
+    assert fit.author_metadata_present is True
+    assert fit.publication_date_present is True
