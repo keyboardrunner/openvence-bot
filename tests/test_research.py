@@ -635,7 +635,9 @@ class FakeCausalAssessor:
             quote=passage.text,
             quote_start=passage.start_offset,
             quote_end=passage.end_offset,
-            rationale="The passage reports an association but does not establish causal identification.",
+            rationale=(
+                "The passage reports an association but does not establish causal identification."
+            ),
             confidence="low",
         )
 
