@@ -3,6 +3,7 @@
 import pytest
 
 from openvence.processing.claims import Claim, ClaimKind
+from openvence.processing.query_planner import ClaimQueries
 from openvence.processing.research_engine import (
     SearchBudget,
     run_independent_search,
@@ -148,10 +149,9 @@ async def test_skips_unsafe_urls_from_provider_results() -> None:
     )
     assert result.sources == ()
 
+
 @pytest.mark.asyncio
 async def test_uses_supplied_search_plan_instead_of_deterministic_queries() -> None:
-    from openvence.processing.query_planner import ClaimQueries
-
     claim = Claim("The central bank raised rates yesterday.", ClaimKind.FACTUAL, True, "")
     provider = FakeProvider("A", [])
     custom = ClaimQueries(
