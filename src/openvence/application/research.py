@@ -591,7 +591,8 @@ def format_report(report: ResearchReport) -> str:
             lines.append(
                 f"  Дизайн: {causal_item.study_design.value}; стратегия идентификации: "
                 f"{causal_item.identification_strategy.value}; временной порядок: "
-                f"{causal_item.temporal_order.value}; смешивающие факторы: {causal_item.confounding.value}."
+                f"{causal_item.temporal_order.value}; смешивающие факторы: "
+                f"{causal_item.confounding.value}."
             )
             if causal_item.quote:
                 lines.append(f"  Дословная цитата: «{_one_line(causal_item.quote, 500)}»")
