@@ -23,6 +23,7 @@ from openvence.processing.provenance import (
     analyze_source_provenance,
     normalize_source_url,
 )
+from openvence.processing.query_planner import ClaimQueries, plan_claim_searches
 from openvence.processing.ranking import RankedSource, rank_sources
 from openvence.processing.research_engine import SearchTrace, run_independent_search
 from openvence.processing.semantic_assessment import SemanticAssessor, SemanticPassageAssessment
@@ -48,6 +49,13 @@ class ClaimAnalyzer(Protocol):
 
     async def analyze(self, source_text: str) -> tuple[Claim, ...]:
         """Return source-grounded candidate claims."""
+
+
+class SearchPlanner(Protocol):
+    """Optional AI query planner; it proposes queries but never supplies evidence."""
+
+    async def plan(self, claims: tuple[Claim, ...], source_text: str) -> tuple[ClaimQueries, ...]:
+        """Return validated neutral and counter-searches for the supplied claims."""
 
 
 class WebSearch(Protocol):
@@ -89,6 +97,8 @@ class ResearchReport:
     input_url: str | None = None
     ai_claim_analysis_used: bool = False
     ai_claim_analysis_fallback: bool = False
+    ai_search_planning_used: bool = False
+    ai_search_planning_fallback: bool = False
 
 
 class ResearchService:
@@ -107,6 +117,7 @@ class ResearchService:
         claim_analyzer: ClaimAnalyzer | None = None,
         semantic_assessor: SemanticAssessor | None = None,
         causal_assessor: CausalAssessor | None = None,
+        search_planner: SearchPlanner | None = None,
     ) -> None:
         if ranking_method not in {"bm25", "tfidf"}:
             raise ValueError("ranking_method must be 'bm25' or 'tfidf'")
@@ -121,6 +132,7 @@ class ResearchService:
         self._claim_analyzer = claim_analyzer
         self._semantic_assessor = semantic_assessor
         self._causal_assessor = causal_assessor
+        self._search_planner = search_planner
 
     async def check(self, submitted_text: str) -> ResearchReport:
         """Search a statement, fetch bounded pages, then enrich and rank candidates."""
@@ -191,11 +203,29 @@ class ResearchService:
                 ai_claim_analysis_fallback=ai_claim_analysis_fallback,
             )
 
+        search_plans = None
+        ai_search_planning_used = False
+        ai_search_planning_fallback = False
+        if self._search_planner is not None:
+            try:
+                proposed_plans = await self._search_planner.plan(claims, analysis_text)
+                if proposed_plans:
+                    search_plans = proposed_plans
+                    ai_search_planning_used = True
+                elif any(claim.checkable for claim in claims):
+                    ai_search_planning_fallback = True
+            except Exception:
+                # A failed or invalid AI plan never blocks deterministic search.
+                ai_search_planning_fallback = True
+        if search_plans is None:
+            search_plans = plan_claim_searches(claims)
+
         execution = await run_independent_search(
             claims=claims,
             source_text=analysis_text,
             providers=providers,
             search_depth=self._search_depth,
+            plans=search_plans,
         )
         traces = list(execution.traces)
         results = list(execution.sources)
@@ -227,6 +257,8 @@ class ResearchService:
                 input_url=input_url,
                 ai_claim_analysis_used=ai_claim_analysis_used,
                 ai_claim_analysis_fallback=ai_claim_analysis_fallback,
+                ai_search_planning_used=ai_search_planning_used,
+                ai_search_planning_fallback=ai_search_planning_fallback,
             )
 
         pages: list[PageDocument] = [direct_page] if direct_page is not None else []
@@ -390,6 +422,8 @@ class ResearchService:
             input_url=input_url,
             ai_claim_analysis_used=ai_claim_analysis_used,
             ai_claim_analysis_fallback=ai_claim_analysis_fallback,
+            ai_search_planning_used=ai_search_planning_used,
+            ai_search_planning_fallback=ai_search_planning_fallback,
         )
 
 
@@ -407,12 +441,27 @@ def _claim_analysis_note(report: ResearchReport) -> str:
     return ""
 
 
+def _search_planning_note(report: ResearchReport) -> str:
+    if report.ai_search_planning_used:
+        return (
+            "Стратегия поиска: AI-планирование через Polza; запросы сформированы "
+            "по тезисам, результаты независимо получены от поисковых провайдеров.\n\n"
+        )
+    if report.ai_search_planning_fallback:
+        return (
+            "AI-планирование поиска не сработало; использован стандартный нейтральный "
+            "и контрпоиск.\n\n"
+        )
+    return ""
+
+
 def format_report(report: ResearchReport) -> str:
     """Render enriched source leads while explicitly withholding truth judgments."""
     if report.status == "search_unavailable":
         return (
             _format_claims(report.claims)
             + _claim_analysis_note(report)
+            + _search_planning_note(report)
             + (
                 "Openvence пока не может выполнить веб-поиск: не настроен ни один "
                 "поисковый API key.\n\n"

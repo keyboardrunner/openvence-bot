@@ -37,6 +37,7 @@ class Settings(BaseSettings):
     polza_semantic_assessment_enabled: bool = False
     polza_causal_assessment_enabled: bool = False
     polza_fact_check_enabled: bool = False
+    polza_search_planning_enabled: bool = False
     polza_base_url: str = "https://polza.ai/api/v1"
     polza_timeout_seconds: float = 45.0
     polza_analysis_model: str = "anthropic/claude-sonnet-5.5"
