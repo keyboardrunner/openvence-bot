@@ -1,11 +1,12 @@
 """Tests for bounded Polza search-query planning."""
 
-from types import SimpleNamespace
+from typing import cast
 
 import pytest
 
 from openvence.processing.claims import Claim, ClaimKind
 from openvence.processing.query_planner import ClaimQueries
+from openvence.providers.llm.polza import ChatCompletion, ChatMessage, PolzaClient
 from openvence.providers.llm.search_planner import (
     PolzaSearchPlanner,
     SearchPlanningError,
@@ -55,7 +56,7 @@ def test_rejects_queries_over_provider_limit() -> None:
     too_long = "x" * 501
     payload = (
         '{"plans":[{"claim":"The city raised its transit fares in 2025.",'
-        f'"neutral":"{too_long}","counter":"a distinct counter query"}]}}'
+        f'"neutral":"{too_long}","counter":"a distinct counter query"}]}'
     )
     with pytest.raises(SearchPlanningError):
         parse_search_plan(payload, (claim,))
@@ -65,9 +66,11 @@ class FakePolzaClient:
     def __init__(self) -> None:
         self.calls: list[tuple[str, list[dict[str, str]], int]] = []
 
-    async def chat_completion(self, model, messages, max_tokens):
+    async def chat_completion(
+        self, model: str, messages: list[ChatMessage], max_tokens: int
+    ) -> ChatCompletion:
         self.calls.append((model, messages, max_tokens))
-        return SimpleNamespace(
+        return ChatCompletion(
             content=(
                 '{"plans":[{"claim":"The city raised its transit fares in 2025.",'
                 '"neutral":"city transit fares official 2025",'
@@ -80,7 +83,7 @@ class FakePolzaClient:
 @pytest.mark.asyncio
 async def test_planner_uses_polza_once_with_bounded_context() -> None:
     client = FakePolzaClient()
-    planner = PolzaSearchPlanner(client, "anthropic/claude-sonnet-5.5")
+    planner = PolzaSearchPlanner(cast(PolzaClient, client), "anthropic/claude-sonnet-5.5")
     result = await planner.plan((_claim(),), "Context " * 300)
 
     assert len(client.calls) == 1
@@ -94,7 +97,7 @@ async def test_planner_uses_polza_once_with_bounded_context() -> None:
 @pytest.mark.asyncio
 async def test_planner_skips_llm_when_no_claim_is_checkable() -> None:
     client = FakePolzaClient()
-    planner = PolzaSearchPlanner(client, "model")
+    planner = PolzaSearchPlanner(cast(PolzaClient, client), "model")
     opinion = Claim("This is beautiful.", ClaimKind.OPINION, False, "")
 
     assert await planner.plan((opinion,), "This is beautiful.") == ()
