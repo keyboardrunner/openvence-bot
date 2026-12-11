@@ -19,6 +19,7 @@ def _page(
     canonical: str | None = None,
     publisher: str | None = None,
     citations: tuple[ArticleCitation, ...] = (),
+    published_at: str | None = None,
 ) -> PageDocument:
     return PageDocument(
         requested_url=url,
@@ -30,6 +31,7 @@ def _page(
         canonical_url=canonical,
         publisher=publisher,
         citations=citations,
+        published_at=published_at,
     )
 
 
@@ -149,3 +151,66 @@ def test_detects_article_linking_to_another_retrieved_page() -> None:
     )
 
     assert report.links[0].relation == "cites_retrieved_source"
+
+
+def test_near_duplicate_direction_is_only_a_temporal_textual_hint() -> None:
+    earlier_text = " ".join(
+        f"The agency published detailed findings about public policy item number {index}."
+        for index in range(60)
+    )
+    later_text = earlier_text + " Additional editorial note."
+    report = analyze_source_provenance(
+        [_source("https://one.example/a"), _source("https://two.example/b")],
+        [
+            _page(
+                "https://one.example/a",
+                earlier_text,
+                published_at="2026-01-01T10:00:00+00:00",
+            ),
+            _page(
+                "https://two.example/b",
+                later_text,
+                published_at="2026-01-02T10:00:00+00:00",
+            ),
+        ],
+    )
+
+    assert len(report.links) == 1
+    assert "Направление-кандидат: слева направо" in report.links[0].explanation
+    assert "не доказательство копирования или первичности" in report.links[0].explanation
+
+
+def test_near_duplicate_without_timezone_aware_dates_has_no_direction_hint() -> None:
+    text = " ".join(
+        f"The agency published detailed findings about public policy item number {index}."
+        for index in range(60)
+    )
+    report = analyze_source_provenance(
+        [_source("https://one.example/a"), _source("https://two.example/b")],
+        [
+            _page("https://one.example/a", text, published_at="2026-01-01"),
+            _page("https://two.example/b", text, published_at="2026-01-02"),
+        ],
+    )
+
+    assert "Направление перепечатки не установлено" in report.links[0].explanation
+
+
+def test_explicit_citation_direction_is_not_mistaken_for_copying() -> None:
+    article = "https://publisher.example/story"
+    cited = "https://agency.example/report"
+    report = analyze_source_provenance(
+        [_source(article), _source(cited)],
+        [
+            _page(
+                article,
+                "The publisher article.",
+                citations=(ArticleCitation(cited, "Agency report"),),
+            ),
+            _page(cited, "The agency report."),
+        ],
+    )
+
+    assert report.links[0].relation == "cites_retrieved_source"
+    assert "первая публикация ссылается на вторую" in report.links[0].explanation
+    assert "не доказывает" in report.links[0].explanation
