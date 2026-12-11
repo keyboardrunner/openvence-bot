@@ -160,9 +160,7 @@ def summarize_claim_evidence(
                 rationale = chosen[4]
             title = next((entry[0] for entry in entries if entry[0]), "")
             publisher_value = next((entry[1] for entry in entries if entry[1]), "") or None
-            fit = fit_by_claim_and_url.get(
-                (claim.text, normalize_source_url(url) or url)
-            )
+            fit = fit_by_claim_and_url.get((claim.text, normalize_source_url(url) or url))
             signals.append(
                 EvidenceSignal(
                     claim_text=claim.text,
@@ -278,23 +276,21 @@ def _describe_cross_group_conflicts(
     Differences are diagnostic leads only. They do not decide which source is
     correct, and absence of a detected mismatch does not mean scopes agree.
     """
-    group_by_url = {
-        url: index
-        for index, group in enumerate(groups)
-        for url in group.source_urls
-    }
+    group_by_url = {url: index for index, group in enumerate(groups) for url in group.source_urls}
     supporting = [signal for signal in signals if signal.label == "supports"]
     contradicting = [signal for signal in signals if signal.label == "contradicts"]
     conflicts: list[EvidenceConflict] = []
     for support in supporting:
         for contradiction in contradicting:
-            if group_by_url.get(support.source_url) == group_by_url.get(
-                contradiction.source_url
-            ):
+            if group_by_url.get(support.source_url) == group_by_url.get(contradiction.source_url):
                 continue
             dimensions: list[str] = []
             for label, left, right in (
-                ("числовые детали", support.numeric_details_match, contradiction.numeric_details_match),
+                (
+                    "числовые детали",
+                    support.numeric_details_match,
+                    contradiction.numeric_details_match,
+                ),
                 ("период", support.temporal_scope_match, contradiction.temporal_scope_match),
                 ("популяция", support.population_scope_match, contradiction.population_scope_match),
             ):
