@@ -147,3 +147,27 @@ async def test_skips_unsafe_urls_from_provider_results() -> None:
         ),
     )
     assert result.sources == ()
+
+
+
+@pytest.mark.asyncio
+async def test_uses_supplied_search_plan_instead_of_deterministic_queries() -> None:
+    from openvence.processing.query_planner import ClaimQueries
+
+    claim = Claim("The central bank raised rates yesterday.", ClaimKind.FACTUAL, True, "")
+    provider = FakeProvider("A", [])
+    custom = ClaimQueries(
+        claim=claim,
+        neutral="central bank official rate decision yesterday",
+        counter="central bank rate decision correction yesterday",
+    )
+
+    result = await run_independent_search(
+        claims=(claim,),
+        source_text=claim.text,
+        providers=(provider,),
+        plans=(custom,),
+    )
+
+    assert [trace.query for trace in result.traces] == [custom.neutral, custom.counter]
+    assert provider.queries == [custom.neutral, custom.counter]
