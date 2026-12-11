@@ -45,11 +45,7 @@ def parse_search_plan(
         claim_text = item.get("claim")
         neutral = item.get("neutral")
         counter = item.get("counter")
-        if (
-            not isinstance(claim_text, str)
-            or claim_text not in by_text
-            or claim_text in seen
-        ):
+        if not isinstance(claim_text, str) or claim_text not in by_text or claim_text in seen:
             raise SearchPlanningError("search plan referenced an unknown or duplicate claim")
         if not _valid_query(neutral) or not _valid_query(counter):
             raise SearchPlanningError("search queries must be non-empty and bounded")
