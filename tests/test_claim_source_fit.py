@@ -311,7 +311,6 @@ def test_conflicting_explicit_study_designs_are_flagged() -> None:
     assert fit.role == "critical_detail_mismatch"
 
 
-
 def test_explicit_sample_size_mismatch_is_reported() -> None:
     claim = Claim(
         "The survey used a sample of 500 participants.",
