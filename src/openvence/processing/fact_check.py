@@ -189,9 +189,7 @@ def parse_fact_check_synthesis(
             }
             and not cited
         ):
-            raise FactCheckSynthesisError(
-                "a substantive verdict requires cited retrieved evidence"
-            )
+            raise FactCheckSynthesisError("a substantive verdict requires cited retrieved evidence")
 
         seen_claims.add(claim_text)
         findings.append(
