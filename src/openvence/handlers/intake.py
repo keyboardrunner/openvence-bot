@@ -3,13 +3,17 @@
 from aiogram import F, Router
 from aiogram.filters import Command
 from aiogram.types import Message
+from collections.abc import Awaitable, Callable
 
-from openvence.application.research import ResearchService, format_report
+from openvence.application.research import ResearchReport, ResearchService, format_report
 
 GROUP_USAGE = "В группе ответь командой /check на конкретное сообщение."
 
 
-def create_intake_router(research_service: ResearchService) -> Router:
+def create_intake_router(
+    research_service: ResearchService,
+    report_formatter: Callable[[ResearchReport], Awaitable[str]] | None = None,
+) -> Router:
     """Create intake handlers bound to the configured research service."""
     router = Router(name="intake")
 
@@ -19,7 +23,8 @@ def create_intake_router(research_service: ResearchService) -> Router:
         except ValueError as exc:
             await message.answer(str(exc))
             return
-        await message.answer(format_report(report), disable_web_page_preview=True)
+        rendered = await report_formatter(report) if report_formatter else format_report(report)
+        await message.answer(rendered, disable_web_page_preview=True)
 
     @router.message(Command("check"))
     async def check_reply_handler(message: Message) -> None:
