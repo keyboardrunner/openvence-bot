@@ -308,6 +308,7 @@ class ResearchService:
             assessments,
             tuple(semantic_assessments),
             provenance.links,
+            claim_source_fits,
         )
         return ResearchReport(
             submitted_text=text,
