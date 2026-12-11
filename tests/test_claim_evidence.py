@@ -273,7 +273,12 @@ def test_cross_group_conflict_describes_observed_scope_mismatch() -> None:
     )[0]
 
     assert len(summary.conflicts) == 1
-    assert summary.conflicts[0].mismatch_dimensions == (\n        "период",\n        "география",\n        "дизайн исследования",\n        "роль источника",\n    )
+    assert summary.conflicts[0].mismatch_dimensions == (
+        "период",
+        "география",
+        "дизайн исследования",
+        "роль источника",
+    )
     assert "а не его разрешение" in summary.conflicts[0].explanation
 
 
