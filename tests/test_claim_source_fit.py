@@ -309,3 +309,114 @@ def test_conflicting_explicit_study_designs_are_flagged() -> None:
 
     assert fit.study_design_match is False
     assert fit.role == "critical_detail_mismatch"
+
+
+
+def test_explicit_sample_size_mismatch_is_reported() -> None:
+    claim = Claim(
+        "The survey used a sample of 500 participants.",
+        ClaimKind.FACTUAL,
+        True,
+        "test",
+    )
+    page = _page(
+        "https://data.example.gov/survey",
+        "Survey results",
+        "The survey used a sample of 1200 participants. Survey dataset.",
+    )
+
+    fit = assess_claim_source_fit((claim,), (page,), ())[0]
+
+    assert fit.sample_size_match is False
+    assert fit.role == "critical_detail_mismatch"
+
+
+def test_sample_size_matches_between_english_and_russian_notation() -> None:
+    claim = Claim(
+        "The study included 500 participants.",
+        ClaimKind.FACTUAL,
+        True,
+        "test",
+    )
+    page = _page(
+        "https://data.example.gov/study",
+        "Study report",
+        "В исследовании участвовали 500 человек. Размер выборки составил 500.",
+    )
+
+    fit = assess_claim_source_fit((claim,), (page,), ())[0]
+
+    assert fit.sample_size_match is True
+
+
+def test_missing_sample_size_remains_unknown() -> None:
+    claim = Claim(
+        "The survey used a sample of 500 participants.",
+        ClaimKind.FACTUAL,
+        True,
+        "test",
+    )
+    page = _page(
+        "https://data.example.gov/survey",
+        "Survey results",
+        "The survey collected responses from adult residents. Survey dataset.",
+    )
+
+    fit = assess_claim_source_fit((claim,), (page,), ())[0]
+
+    assert fit.sample_size_match is None
+
+
+def test_explicit_data_collection_method_mismatch_is_reported() -> None:
+    claim = Claim(
+        "The study collected data through an online survey.",
+        ClaimKind.FACTUAL,
+        True,
+        "test",
+    )
+    page = _page(
+        "https://data.example.gov/study",
+        "Study report",
+        "The study collected data through in-depth interviews. Research publication.",
+    )
+
+    fit = assess_claim_source_fit((claim,), (page,), ())[0]
+
+    assert fit.data_collection_method_match is False
+    assert fit.role == "critical_detail_mismatch"
+
+
+def test_data_collection_method_matches_across_english_and_russian() -> None:
+    claim = Claim(
+        "The study collected data through interviews.",
+        ClaimKind.FACTUAL,
+        True,
+        "test",
+    )
+    page = _page(
+        "https://data.example.gov/study",
+        "Study report",
+        "Данные были собраны методом интервью. Research publication.",
+    )
+
+    fit = assess_claim_source_fit((claim,), (page,), ())[0]
+
+    assert fit.data_collection_method_match is True
+
+
+def test_missing_data_collection_method_remains_unknown() -> None:
+    claim = Claim(
+        "The study collected data through an online survey.",
+        ClaimKind.FACTUAL,
+        True,
+        "test",
+    )
+    page = _page(
+        "https://data.example.gov/study",
+        "Study report",
+        "The report summarizes findings from adult participants. Research publication.",
+    )
+
+    fit = assess_claim_source_fit((claim,), (page,), ())[0]
+
+    assert fit.data_collection_method_match is None
