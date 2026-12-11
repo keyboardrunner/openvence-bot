@@ -560,6 +560,12 @@ def format_report(report: ResearchReport) -> str:
                 f"неопределённо: {summary.origin_group_inconclusive}. "
                 "Это не число независимых источников."
             )
+            if summary.has_cross_group_conflict:
+                lines.append(
+                    "⚠️ Противоречащие сигналы обнаружены между группами, "
+                    "для которых не выявлена сильная общая публикационная основа. "
+                    "Это не доказывает независимость источников; требуется разбор контекста."
+                )
             for origin_group in summary.origin_groups:
                 if len(origin_group.source_urls) < 2:
                     continue
