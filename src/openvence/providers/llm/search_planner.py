@@ -104,11 +104,13 @@ class PolzaSearchPlanner:
                         "For each exact supplied claim, produce two concise web search queries: "
                         "neutral seeks direct evidence and original/primary sources; counter seeks "
                         "credible contradictory evidence, corrections, alternative explanations, "
-                        "or context that could weaken the claim. Avoid assuming the claim is false. "
+                        "or context that could weaken the claim. "
+                        "Avoid assuming the claim is false. "
                         "Preserve dates, quantities, units, places, and named entities. Use the "
                         "claim's language, adding an alternate-language query only when clearly "
                         "helpful. Return JSON only: "
-                        '{"plans":[{"claim":"exact input claim","neutral":"query","counter":"query"}]}. '
+                        '{"plans":[{"claim":"exact input claim",'
+                        '"neutral":"query","counter":"query"}]}. '
                         "Include exactly one plan for every supplied checkable claim. "
                         "Each query must be at most 500 characters."
                     ),
