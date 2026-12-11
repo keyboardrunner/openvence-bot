@@ -8,6 +8,7 @@ are reported as unknown, not as evidence that sources are independent.
 from __future__ import annotations
 
 import re
+from datetime import datetime
 from dataclasses import dataclass
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
@@ -60,6 +61,7 @@ class _SourceRecord:
     shingles: frozenset[tuple[str, ...]]
     token_count: int
     cited_urls: frozenset[str]
+    published_at: datetime | None
 
 
 def normalize_source_url(value: str) -> str | None:
@@ -120,7 +122,7 @@ def analyze_source_provenance(
                     left_url=left.url,
                     right_url=right.url,
                     relation=relation[0],
-                    explanation=relation[1],
+                    explanation=_explain_direction(left, right, relation[0], relation[1]),
                 )
             )
             linked.update((left.url, right.url))
@@ -191,6 +193,7 @@ def _build_records(
                 text=text,
                 shingles=shingles,
                 token_count=len(tokens),
+                published_at=_parse_published_at(matched_page.published_at if matched_page else None),
                 cited_urls=frozenset(
                     normalized
                     for citation in (matched_page.citations if matched_page else ())
@@ -248,6 +251,54 @@ def _near_duplicate(left: _SourceRecord, right: _SourceRecord) -> bool:
     containment = shared / smaller if smaller else 0.0
     jaccard = shared / union if union else 0.0
     return containment >= 0.92 and jaccard >= 0.70
+
+
+def _explain_direction(
+    left: _SourceRecord,
+    right: _SourceRecord,
+    relation: str,
+    explanation: str,
+) -> str:
+    """Add cautious chronology/citation hints without asserting copying."""
+    if relation == "cites_retrieved_source":
+        return (
+            explanation
+            + " Направление ссылки установлено явно: первая публикация ссылается на вторую; "
+            "это не доказывает, что вторая является первоисточником."
+        )
+    if relation != "near_duplicate_content":
+        return explanation
+    if left.published_at is None or right.published_at is None:
+        return explanation + " Направление перепечатки не установлено: нет сопоставимых дат."
+    if left.published_at == right.published_at:
+        return explanation + " Направление перепечатки не установлено: даты совпадают."
+
+    earlier, later = (left, right) if left.published_at < right.published_at else (right, left)
+    if not earlier.shingles or not later.shingles:
+        return explanation + " Направление перепечатки не установлено."
+    earlier_text_coverage = len(earlier.shingles & later.shingles) / len(earlier.shingles)
+    if earlier_text_coverage < 0.92:
+        return explanation + (
+            " Более ранняя дата сама по себе не устанавливает направление заимствования."
+        )
+    direction = "слева направо" if earlier is left else "справа налево"
+    return explanation + (
+        f" Направление-кандидат: {direction} — более ранняя публикация по времени "
+        "предшествует более поздней, а её текст почти полностью присутствует в поздней. "
+        "Это временно-текстовый сигнал, не доказательство копирования или первичности."
+    )
+
+
+def _parse_published_at(value: str | None) -> datetime | None:
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        return None
+    return parsed
 
 
 def _normalize_publisher(value: str | None) -> str | None:
