@@ -212,5 +212,74 @@ def test_explicit_citation_direction_is_not_mistaken_for_copying() -> None:
     )
 
     assert report.links[0].relation == "cites_retrieved_source"
-    assert "первая публикация ссылается на вторую" in report.links[0].explanation
+    assert "левая публикация ссылается на правую" in report.links[0].explanation
     assert "не доказывает" in report.links[0].explanation
+
+
+def test_explicit_citation_direction_points_from_citing_page_to_cited_page() -> None:
+    article = "https://publisher.example/story"
+    cited = "https://agency.example/report"
+    report = analyze_source_provenance(
+        [_source(article), _source(cited)],
+        [
+            _page(
+                article,
+                "The publisher article.",
+                citations=(ArticleCitation(cited, "Agency report"),),
+            ),
+            _page(cited, "The agency report."),
+        ],
+    )
+
+    link = report.links[0]
+    assert link.direction == "left_to_right"
+    assert link.direction_basis == "explicit_citation"
+
+
+def test_explicit_citation_direction_handles_reverse_record_order() -> None:
+    citing = "https://publisher.example/story"
+    cited = "https://agency.example/report"
+    report = analyze_source_provenance(
+        [_source(cited), _source(citing)],
+        [
+            _page(cited, "The agency report."),
+            _page(
+                citing,
+                "The publisher article.",
+                citations=(ArticleCitation(cited, "Agency report"),),
+            ),
+        ],
+    )
+
+    link = report.links[0]
+    assert link.relation == "cites_retrieved_source"
+    assert link.direction == "right_to_left"
+    assert link.direction_basis == "explicit_citation"
+    assert "правая публикация ссылается на левую" in link.explanation
+
+
+def test_temporal_textual_direction_is_available_as_structured_candidate() -> None:
+    earlier_text = " ".join(
+        f"The agency published detailed findings about public policy item number {index}."
+        for index in range(60)
+    )
+    later_text = earlier_text + " Additional editorial note."
+    report = analyze_source_provenance(
+        [_source("https://one.example/a"), _source("https://two.example/b")],
+        [
+            _page(
+                "https://one.example/a",
+                earlier_text,
+                published_at="2026-01-01T10:00:00+00:00",
+            ),
+            _page(
+                "https://two.example/b",
+                later_text,
+                published_at="2026-01-02T10:00:00+00:00",
+            ),
+        ],
+    )
+
+    link = report.links[0]
+    assert link.direction == "left_to_right"
+    assert link.direction_basis == "temporal_textual_candidate"

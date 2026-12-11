@@ -39,6 +39,8 @@ class ProvenanceLink:
     right_url: str
     relation: str
     explanation: str
+    direction: str | None = None
+    direction_basis: str | None = None
 
 
 @dataclass(frozen=True)
@@ -117,12 +119,15 @@ def analyze_source_provenance(
             relation = _relationship(left, right)
             if relation is None:
                 continue
+            direction = _direction_hint(left, right, relation[0], relation[1])
             links.append(
                 ProvenanceLink(
                     left_url=left.url,
                     right_url=right.url,
                     relation=relation[0],
-                    explanation=_explain_direction(left, right, relation[0], relation[1]),
+                    explanation=direction[2],
+                    direction=direction[0],
+                    direction_basis=direction[1],
                 )
             )
             linked.update((left.url, right.url))
@@ -255,39 +260,66 @@ def _near_duplicate(left: _SourceRecord, right: _SourceRecord) -> bool:
     return containment >= 0.92 and jaccard >= 0.70
 
 
-def _explain_direction(
+def _direction_hint(
     left: _SourceRecord,
     right: _SourceRecord,
     relation: str,
     explanation: str,
-) -> str:
-    """Add cautious chronology/citation hints without asserting copying."""
+) -> tuple[str | None, str | None, str]:
+    """Return a structured, deliberately cautious direction hint."""
     if relation == "cites_retrieved_source":
-        return (
-            explanation
-            + " Направление ссылки установлено явно: первая публикация ссылается на вторую; "
-            "это не доказывает, что вторая является первоисточником."
-        )
+        if left.cited_urls & right.aliases:
+            return (
+                "left_to_right",
+                "explicit_citation",
+                explanation + " Направление ссылки установлено явно: левая публикация ссылается "
+                "на правую; это не доказывает, что правая является первоисточником.",
+            )
+        if right.cited_urls & left.aliases:
+            return (
+                "right_to_left",
+                "explicit_citation",
+                explanation + " Направление ссылки установлено явно: правая публикация ссылается "
+                "на левую; это не доказывает, что левая является первоисточником.",
+            )
+        return (None, None, explanation + " Направление ссылки не удалось установить.")
+
     if relation != "near_duplicate_content":
-        return explanation
+        return (None, None, explanation)
+
     if left.published_at is None or right.published_at is None:
-        return explanation + " Направление перепечатки не установлено: нет сопоставимых дат."
+        return (
+            None,
+            None,
+            explanation + " Направление перепечатки не установлено: нет сопоставимых дат.",
+        )
     if left.published_at == right.published_at:
-        return explanation + " Направление перепечатки не установлено: даты совпадают."
+        return (
+            None,
+            None,
+            explanation + " Направление перепечатки не установлено: даты совпадают.",
+        )
 
     earlier, later = (left, right) if left.published_at < right.published_at else (right, left)
     if not earlier.shingles or not later.shingles:
-        return explanation + " Направление перепечатки не установлено."
+        return (None, None, explanation + " Направление перепечатки не установлено.")
     earlier_text_coverage = len(earlier.shingles & later.shingles) / len(earlier.shingles)
     if earlier_text_coverage < 0.92:
-        return explanation + (
-            " Более ранняя дата сама по себе не устанавливает направление заимствования."
+        return (
+            None,
+            None,
+            explanation
+            + " Более ранняя дата сама по себе не устанавливает направление заимствования.",
         )
-    direction = "слева направо" if earlier is left else "справа налево"
-    return explanation + (
-        f" Направление-кандидат: {direction} — более ранняя публикация по времени "
+    direction = "left_to_right" if earlier is left else "right_to_left"
+    direction_text = "слева направо" if earlier is left else "справа налево"
+    return (
+        direction,
+        "temporal_textual_candidate",
+        explanation
+        + f" Направление-кандидат: {direction_text} — более ранняя публикация по времени "
         "предшествует более поздней, а её текст почти полностью присутствует в поздней. "
-        "Это временно-текстовый сигнал, не доказательство копирования или первичности."
+        "Это временно-текстовый сигнал, не доказательство копирования или первичности.",
     )
 
 
