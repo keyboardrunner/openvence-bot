@@ -8,9 +8,8 @@ from openvence.processing.claims import Claim
 from openvence.processing.evidence import CandidatePassage
 from openvence.processing.fact_check import (
     FactCheckSynthesis,
-    MAX_SYNTHESIS_PASSAGES,
-    select_synthesis_passages,
     parse_fact_check_synthesis,
+    select_synthesis_passages,
 )
 from openvence.providers.llm.polza import PolzaClient
 
