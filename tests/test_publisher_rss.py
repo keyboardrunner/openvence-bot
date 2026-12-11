@@ -163,6 +163,7 @@ def test_default_feed_pool_covers_multiple_regions_without_duplicate_domains() -
         "Meduza",
         "Вёрстка",
         "BBC News",
+        "The Independent (US)",
         "The Guardian",
         "Deutsche Welle",
         "France 24",
