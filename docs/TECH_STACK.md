@@ -26,8 +26,20 @@
 | Tests | pytest, pytest-asyncio | Automated tests |
 | Quality | Ruff, mypy | Lint, format, types |
 | Packaging | uv | Dependencies and environments |
-| LLM | Deferred | No model account or API key needed for the current phase |
+| LLM | Optional Polza.ai | Separate opt-in claim extraction, semantic passage assessment, and causal-evidence assessment; all disabled by default |
 | Database | Deferred | No database in the current research slice |
+
+## AI provider: Polza.ai
+
+Polza is an optional OpenAI-compatible gateway for bounded interpretation of already retrieved text. It is not a search provider and never supplies source evidence.
+
+- Causal analysis is enabled by default when `POLZA_API_KEY` is configured; set `POLZA_CAUSAL_ASSESSMENT_ENABLED=false` to disable it.
+- The causal assessor runs only for claims deterministically or AI-classified as causal and is capped at four passages per research run.
+- It uses `POLZA_ANALYSIS_MODEL` (currently configured as Claude Sonnet 5.5).
+- Model output must contain a verbatim quote from the retrieved passage; malformed or unsupported output is discarded.
+- Ordinary observational associations, missing temporal order, or unaddressed confounding prevent a causal-evidence label.
+- Provider errors leave deterministic search/evidence processing available. The feature does not create a final verdict.
+- Polza and its downstream model provider receive the submitted claim and selected retrieved passages. Full-body request/response logging must remain disabled.
 
 ## Search provider: Tavily
 
