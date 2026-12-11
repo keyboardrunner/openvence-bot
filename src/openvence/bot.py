@@ -5,12 +5,14 @@ import logging
 
 from aiogram import Bot, Dispatcher
 
-from openvence.application.research import ResearchService
+from openvence.application.ai_report import format_ai_report
+from openvence.application.research import ResearchReport, ResearchService
 from openvence.config import get_settings
 from openvence.handlers import commands
 from openvence.handlers.intake import create_intake_router
 from openvence.providers.llm.causal_assessor import PolzaCausalAssessor
 from openvence.providers.llm.claim_analyzer import PolzaClaimAnalyzer
+from openvence.providers.llm.fact_checker import PolzaFactChecker
 from openvence.providers.llm.polza import PolzaClient
 from openvence.providers.llm.semantic_assessor import PolzaSemanticAssessor
 from openvence.providers.search.freenewsapi import FreeNewsApiSearch
@@ -20,11 +22,16 @@ from openvence.providers.search.tavily import TavilyWebSearch
 from openvence.providers.web.page_fetcher import SafePageFetcher
 
 
-def create_dispatcher(research_service: ResearchService | None = None) -> Dispatcher:
+def create_dispatcher(
+    research_service: ResearchService | None = None,
+    report_formatter=None,
+) -> Dispatcher:
     """Create and configure the Telegram dispatcher."""
     dispatcher = Dispatcher()
     dispatcher.include_router(commands.router)
-    dispatcher.include_router(create_intake_router(research_service or ResearchService(None)))
+    dispatcher.include_router(
+        create_intake_router(research_service or ResearchService(None), report_formatter)
+    )
     return dispatcher
 
 
@@ -59,6 +66,7 @@ async def main() -> None:
         settings.polza_claim_analysis_enabled
         or settings.polza_semantic_assessment_enabled
         or settings.polza_causal_assessment_enabled
+        or settings.polza_fact_check_enabled
     ):
         polza_client = PolzaClient(
             api_key=settings.polza_api_key,
@@ -74,6 +82,12 @@ async def main() -> None:
     semantic_assessor = None
     if settings.polza_semantic_assessment_enabled and polza_client is not None:
         semantic_assessor = PolzaSemanticAssessor(
+            client=polza_client,
+            model=settings.polza_analysis_model,
+        )
+    fact_checker = None
+    if settings.polza_fact_check_enabled and polza_client is not None:
+        fact_checker = PolzaFactChecker(
             client=polza_client,
             model=settings.polza_analysis_model,
         )
@@ -96,7 +110,10 @@ async def main() -> None:
         causal_assessor=causal_assessor,
     )
     bot = Bot(token=settings.telegram_bot_token.get_secret_value())
-    dispatcher = create_dispatcher(research_service)
+    async def report_formatter(report: ResearchReport) -> str:
+        return await format_ai_report(report, fact_checker)
+
+    dispatcher = create_dispatcher(research_service, report_formatter)
     try:
         await dispatcher.start_polling(bot)
     finally:
