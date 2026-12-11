@@ -8,10 +8,6 @@ import pytest
 from openvence.processing.causal_assessment import (
     CausalAssessmentError,
     CausalFinding,
-    ConfoundingAssessment,
-    IdentificationStrategy,
-    StudyDesign,
-    TemporalOrder,
     parse_causal_assessment,
 )
 from openvence.processing.evidence import CandidatePassage
