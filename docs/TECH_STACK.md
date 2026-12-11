@@ -33,7 +33,7 @@
 
 Polza is an optional OpenAI-compatible gateway for bounded interpretation of already retrieved text. It is not a search provider and never supplies source evidence.
 
-- Causal analysis is separately enabled with `POLZA_CAUSAL_ASSESSMENT_ENABLED=true`; default is false.
+- Causal analysis is enabled by default when `POLZA_API_KEY` is configured; set `POLZA_CAUSAL_ASSESSMENT_ENABLED=false` to disable it.
 - The causal assessor runs only for claims deterministically or AI-classified as causal and is capped at four passages per research run.
 - It uses `POLZA_ANALYSIS_MODEL` (currently configured as Claude Sonnet 5.5).
 - Model output must contain a verbatim quote from the retrieved passage; malformed or unsupported output is discarded.
