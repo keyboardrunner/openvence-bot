@@ -567,6 +567,11 @@ def format_report(report: ResearchReport) -> str:
                     "для которых не выявлена сильная общая публикационная основа. "
                     "Это не доказывает независимость источников; требуется разбор контекста."
                 )
+            for conflict in summary.conflicts[:3]:
+                lines.append("  Возможные причины расхождения (не разрешение конфликта):")
+                lines.append(f"    {conflict.explanation}")
+                lines.append(f"    За: {_one_line(conflict.supporting_url, 220)}")
+                lines.append(f"    Против: {_one_line(conflict.contradicting_url, 220)}")
             for origin_group in summary.origin_groups:
                 if len(origin_group.source_urls) < 2:
                     continue
