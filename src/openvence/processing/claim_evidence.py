@@ -10,8 +10,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from openvence.processing.assessment import PassageAssessment
+from openvence.processing.claim_source_fit import ClaimSourceFit
 from openvence.processing.claims import Claim
-from openvence.processing.provenance import ProvenanceLink
+from openvence.processing.provenance import ProvenanceLink, normalize_source_url
 from openvence.processing.semantic_assessment import SemanticPassageAssessment
 
 _STRONG_ORIGIN_RELATIONS = frozenset({"same_url_or_canonical", "near_duplicate_content"})
@@ -30,6 +31,20 @@ class EvidenceSignal:
     quote: str
     rationale: str
     method: str
+    source_role: str | None = None
+    numeric_details_match: bool | None = None
+    temporal_scope_match: bool | None = None
+    population_scope_match: bool | None = None
+
+
+@dataclass(frozen=True)
+class EvidenceConflict:
+    """An opposing source pair with observable scope differences, not a resolution."""
+
+    supporting_url: str
+    contradicting_url: str
+    mismatch_dimensions: tuple[str, ...]
+    explanation: str
 
 
 @dataclass(frozen=True)
@@ -58,6 +73,7 @@ class ClaimEvidenceSummary:
     origin_group_contradicts: int = 0
     origin_group_context: int = 0
     origin_group_inconclusive: int = 0
+    conflicts: tuple[EvidenceConflict, ...] = ()
 
     @property
     def has_cross_group_conflict(self) -> bool:
@@ -81,6 +97,7 @@ def summarize_claim_evidence(
     passage_assessments: tuple[PassageAssessment, ...],
     semantic_assessments: tuple[SemanticPassageAssessment, ...] = (),
     provenance_links: tuple[ProvenanceLink, ...] = (),
+    claim_source_fits: tuple[ClaimSourceFit, ...] = (),
 ) -> tuple[ClaimEvidenceSummary, ...]:
     """Aggregate passage signals per claim and group only strong origin links.
 
@@ -91,6 +108,10 @@ def summarize_claim_evidence(
     Singleton groups mean "no strong link detected", not "independent".
     """
     semantic_by_passage = {(item.claim_text, item.passage): item for item in semantic_assessments}
+    fit_by_claim_and_url = {
+        (fit.claim_text, normalize_source_url(fit.source_url) or fit.source_url): fit
+        for fit in claim_source_fits
+    }
     assessments_by_claim: dict[str, list[tuple[str, str, str, str, str, str]]] = {}
     for item in passage_assessments:
         semantic = semantic_by_passage.get((item.claim_text, item.passage))
@@ -121,11 +142,11 @@ def summarize_claim_evidence(
             by_source.setdefault(url, []).append((title, publisher, label, quote, rationale))
 
         signals: list[EvidenceSignal] = []
-        conflicts = 0
+        conflict_count = 0
         for url, entries in by_source.items():
             labels = {entry[2] for entry in entries}
             if len(labels) > 1:
-                conflicts += 1
+                conflict_count += 1
                 label = "inconclusive"
                 quote = ""
                 rationale = (
@@ -139,6 +160,7 @@ def summarize_claim_evidence(
                 rationale = chosen[4]
             title = next((entry[0] for entry in entries if entry[0]), "")
             publisher_value = next((entry[1] for entry in entries if entry[1]), "") or None
+            fit = fit_by_claim_and_url.get((claim.text, normalize_source_url(url) or url))
             signals.append(
                 EvidenceSignal(
                     claim_text=claim.text,
@@ -149,6 +171,10 @@ def summarize_claim_evidence(
                     quote=quote,
                     rationale=rationale,
                     method="source_level_collapse",
+                    source_role=fit.role if fit else None,
+                    numeric_details_match=fit.numeric_details_match if fit else None,
+                    temporal_scope_match=fit.temporal_scope_match if fit else None,
+                    population_scope_match=fit.population_scope_match if fit else None,
                 )
             )
 
@@ -157,6 +183,7 @@ def summarize_claim_evidence(
         group_counts = {
             label: sum(group.label == label for group in origin_groups) for label in _LABELS
         }
+        conflict_details = _describe_cross_group_conflicts(signals, origin_groups)
         summaries.append(
             ClaimEvidenceSummary(
                 claim_text=claim.text,
@@ -165,12 +192,13 @@ def summarize_claim_evidence(
                 contradicts=url_labels["contradicts"],
                 context=url_labels["context"],
                 inconclusive=url_labels["inconclusive"],
-                same_source_conflicts=conflicts,
+                same_source_conflicts=conflict_count,
                 origin_groups=origin_groups,
                 origin_group_supports=group_counts["supports"],
                 origin_group_contradicts=group_counts["contradicts"],
                 origin_group_context=group_counts["context"],
                 origin_group_inconclusive=group_counts["inconclusive"],
+                conflicts=conflict_details,
             )
         )
     return tuple(summaries)
@@ -237,3 +265,57 @@ def _group_origin_signals(
             )
         )
     return tuple(sorted(groups, key=lambda group: group.source_urls))
+
+
+def _describe_cross_group_conflicts(
+    signals: list[EvidenceSignal],
+    groups: tuple[EvidenceOriginGroup, ...],
+) -> tuple[EvidenceConflict, ...]:
+    """Describe observable scope mismatches for opposing signals across groups.
+
+    Differences are diagnostic leads only. They do not decide which source is
+    correct, and absence of a detected mismatch does not mean scopes agree.
+    """
+    group_by_url = {url: index for index, group in enumerate(groups) for url in group.source_urls}
+    supporting = [signal for signal in signals if signal.label == "supports"]
+    contradicting = [signal for signal in signals if signal.label == "contradicts"]
+    conflicts: list[EvidenceConflict] = []
+    for support in supporting:
+        for contradiction in contradicting:
+            if group_by_url.get(support.source_url) == group_by_url.get(contradiction.source_url):
+                continue
+            dimensions: list[str] = []
+            for label, left, right in (
+                (
+                    "числовые детали",
+                    support.numeric_details_match,
+                    contradiction.numeric_details_match,
+                ),
+                ("период", support.temporal_scope_match, contradiction.temporal_scope_match),
+                ("популяция", support.population_scope_match, contradiction.population_scope_match),
+            ):
+                if left is False or right is False:
+                    dimensions.append(label)
+            if support.source_role != contradiction.source_role and (
+                support.source_role is not None or contradiction.source_role is not None
+            ):
+                dimensions.append("роль источника")
+            explanation = (
+                "Обнаружены различия в области применимости: "
+                + ", ".join(dimensions)
+                + ". Это возможное объяснение расхождения, а не его разрешение."
+                if dimensions
+                else (
+                    "Автоматически распознанные различия области применимости не найдены. "
+                    "Причина противоречия не установлена; требуется ручная проверка контекста."
+                )
+            )
+            conflicts.append(
+                EvidenceConflict(
+                    supporting_url=support.source_url,
+                    contradicting_url=contradiction.source_url,
+                    mismatch_dimensions=tuple(dimensions),
+                    explanation=explanation,
+                )
+            )
+    return tuple(conflicts)

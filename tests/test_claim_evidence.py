@@ -1,5 +1,6 @@
 from openvence.processing.assessment import AssessmentLabel, PassageAssessment
 from openvence.processing.claim_evidence import summarize_claim_evidence
+from openvence.processing.claim_source_fit import ClaimSourceFit
 from openvence.processing.claims import Claim, ClaimKind
 from openvence.processing.evidence import CandidatePassage
 from openvence.processing.provenance import ProvenanceLink
@@ -222,3 +223,74 @@ def test_same_origin_conflict_is_not_reported_as_cross_group_conflict() -> None:
 
     assert summary.has_cross_group_conflict is False
     assert summary.origin_group_inconclusive == 1
+
+
+def test_cross_group_conflict_describes_observed_scope_mismatch() -> None:
+    support_url = "https://one.example/story"
+    contradiction_url = "https://two.example/story"
+    support = _passage(support_url, "The city approved the plan.")
+    contradiction = _passage(contradiction_url, "The city did not approve the plan.")
+    fits = (
+        ClaimSourceFit(
+            claim_text=_claim().text,
+            source_url=support_url,
+            source_category="official_document_candidate",
+            role="potential_primary_record",
+            lexical_coverage=0.8,
+            numeric_details_match=True,
+            temporal_scope_match=True,
+            population_scope_match=None,
+            methodology_signals=(),
+            author_metadata_present=True,
+            publication_date_present=True,
+            explanation="Scope matches.",
+        ),
+        ClaimSourceFit(
+            claim_text=_claim().text,
+            source_url=contradiction_url,
+            source_category="research_publication_candidate",
+            role="research_evidence_candidate",
+            lexical_coverage=0.8,
+            numeric_details_match=True,
+            temporal_scope_match=False,
+            population_scope_match=None,
+            methodology_signals=("survey",),
+            author_metadata_present=True,
+            publication_date_present=True,
+            explanation="Different period.",
+        ),
+    )
+
+    summary = summarize_claim_evidence(
+        (_claim(),),
+        (
+            _assessment(support, AssessmentLabel.SUPPORTS),
+            _assessment(contradiction, AssessmentLabel.CONTRADICTS),
+        ),
+        claim_source_fits=fits,
+    )[0]
+
+    assert len(summary.conflicts) == 1
+    assert summary.conflicts[0].mismatch_dimensions == ("период", "роль источника")
+    assert "а не его разрешение" in summary.conflicts[0].explanation
+
+
+def test_cross_group_conflict_does_not_invent_scope_mismatch_when_unknown() -> None:
+    support_url = "https://one.example/story"
+    contradiction_url = "https://two.example/story"
+    summary = summarize_claim_evidence(
+        (_claim(),),
+        (
+            _assessment(
+                _passage(support_url, "The city approved the plan."), AssessmentLabel.SUPPORTS
+            ),
+            _assessment(
+                _passage(contradiction_url, "The city did not approve the plan."),
+                AssessmentLabel.CONTRADICTS,
+            ),
+        ),
+    )[0]
+
+    assert len(summary.conflicts) == 1
+    assert summary.conflicts[0].mismatch_dimensions == ()
+    assert "Причина противоречия не установлена" in summary.conflicts[0].explanation
