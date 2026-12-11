@@ -3,7 +3,7 @@ name: Live Polza research validation
 on:
   push:
     branches:
-      - test/polza-research-live
+      - main
     paths:
       - scripts/smoke_polza_research.py
   workflow_dispatch:
