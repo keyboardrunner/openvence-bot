@@ -248,7 +248,9 @@ def test_methodology_and_publisher_metadata_are_reported_as_signals() -> None:
 
 
 def test_explicit_geography_mismatch_is_reported() -> None:
-    claim = Claim("The survey covered residents in Germany.", ClaimKind.FACTUAL, True, "test")
+    claim = Claim(
+        "The survey covered residents in Germany.", ClaimKind.FACTUAL, True, "test"
+    )
     page = _page(
         "https://data.example.gov/survey",
         "Survey results",
