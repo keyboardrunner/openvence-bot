@@ -488,8 +488,8 @@ async def test_research_fetches_a_bounded_set_of_document_like_citations() -> No
         "Cited source",
     ]
     rendered = format_report(result)
-    assert "кандидат на набор данных" in rendered
-    assert "не автоматически подтверждённые первоисточники" in rendered
+    assert "ИСТОЧНИКИ ПО РЕЛЕВАНТНОСТИ" in rendered
+    assert result.pages[1].title == "Population dataset"
 
 
 @pytest.mark.asyncio
