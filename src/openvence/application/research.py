@@ -8,6 +8,10 @@ import httpx
 
 from openvence.processing.assessment import PassageAssessment, assess_passages
 from openvence.processing.causal_assessment import CausalAssessor, CausalPassageAssessment
+from openvence.processing.causal_evidence import (
+    CausalEvidenceSummary,
+    summarize_causal_evidence,
+)
 from openvence.processing.claim_evidence import ClaimEvidenceSummary, summarize_claim_evidence
 from openvence.processing.claim_source_fit import ClaimSourceFit, assess_claim_source_fit
 from openvence.processing.claims import Claim, ClaimKind, extract_claims
@@ -76,6 +80,7 @@ class ResearchReport:
     claim_evidence_summaries: tuple[ClaimEvidenceSummary, ...] = ()
     semantic_assessment_failures: int = 0
     causal_assessments: tuple[CausalPassageAssessment, ...] = ()
+    causal_evidence_summaries: tuple[CausalEvidenceSummary, ...] = ()
     causal_assessment_failures: int = 0
     provenance: ProvenanceReport | None = None
     pages_failed: int = 0
@@ -343,6 +348,10 @@ class ResearchService:
             provenance.links,
             claim_source_fits,
         )
+        causal_evidence_summaries = summarize_causal_evidence(
+            tuple(causal_assessments),
+            provenance.links,
+        )
         return ResearchReport(
             submitted_text=text,
             status="sources_found",
@@ -359,6 +368,7 @@ class ResearchService:
             claim_evidence_summaries=claim_evidence_summaries,
             semantic_assessment_failures=semantic_assessment_failures,
             causal_assessments=tuple(causal_assessments),
+            causal_evidence_summaries=causal_evidence_summaries,
             causal_assessment_failures=causal_assessment_failures,
             provenance=provenance,
             pages_failed=pages_failed,
@@ -470,6 +480,29 @@ def format_report(report: ResearchReport) -> str:
             "Предварительный анализ дизайна и ограничений по фрагменту источника; "
             "это не доказательство причинности и не итоговый вердикт."
         )
+        for summary in report.causal_evidence_summaries:
+            lines.append(
+                f"Сводка по тезису: {summary.source_count} URL объединены в "
+                f"{summary.distinct_origin_groups} групп(ы) с сильными признаками общего происхождения."
+            )
+            lines.append(
+                "Группы с признаками причинного дизайна: "
+                f"{summary.causal_evidence_groups}; только ассоциация: "
+                f"{summary.association_only_groups}; противоречат причинному тезису: "
+                f"{summary.contradicting_groups}; неопределённые: "
+                f"{summary.inconclusive_groups}."
+            )
+            if summary.has_cross_group_conflict:
+                lines.append(
+                    "Есть противоположные причинные сигналы между группами без "
+                    "обнаруженной сильной связи. Это не доказывает независимость групп "
+                    "и не разрешает противоречие."
+                )
+            elif summary.distinct_origin_groups > 1:
+                lines.append(
+                    "Отдельные группы не имеют обнаруженной сильной связи; их "
+                    "независимость не доказана. Подсчёт групп не является голосованием."
+                )
         for causal_item in report.causal_assessments:
             lines.append(
                 f"• [{causal_labels[causal_item.finding.value]}] "
