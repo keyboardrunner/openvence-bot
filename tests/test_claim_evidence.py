@@ -178,3 +178,48 @@ def test_weak_provenance_relationships_do_not_merge_origin_groups() -> None:
     assert summary.distinct_sources == 2
     assert summary.distinct_origin_groups == 2
     assert summary.origin_group_supports == 2
+
+
+
+def test_opposing_signals_across_unlinked_groups_are_flagged_without_claiming_independence() -> None:
+    support_url = "https://one.example/story"
+    contradiction_url = "https://two.example/story"
+    support = _passage(support_url, "The city approved the plan.")
+    contradiction = _passage(contradiction_url, "The city did not approve the plan.")
+
+    summary = summarize_claim_evidence(
+        (_claim(),),
+        (
+            _assessment(support, AssessmentLabel.SUPPORTS),
+            _assessment(contradiction, AssessmentLabel.CONTRADICTS),
+        ),
+    )[0]
+
+    assert summary.has_cross_group_conflict is True
+    assert summary.origin_group_supports == 1
+    assert summary.origin_group_contradicts == 1
+
+
+def test_same_origin_conflict_is_not_reported_as_cross_group_conflict() -> None:
+    support_url = "https://wire.example/story"
+    contradiction_url = "https://paper.example/reprint"
+    support = _passage(support_url, "The city approved the plan.")
+    contradiction = _passage(contradiction_url, "The city did not approve the plan.")
+    link = ProvenanceLink(
+        left_url=support_url,
+        right_url=contradiction_url,
+        relation="near_duplicate_content",
+        explanation="Shared material candidate.",
+    )
+
+    summary = summarize_claim_evidence(
+        (_claim(),),
+        (
+            _assessment(support, AssessmentLabel.SUPPORTS),
+            _assessment(contradiction, AssessmentLabel.CONTRADICTS),
+        ),
+        provenance_links=(link,),
+    )[0]
+
+    assert summary.has_cross_group_conflict is False
+    assert summary.origin_group_inconclusive == 1
