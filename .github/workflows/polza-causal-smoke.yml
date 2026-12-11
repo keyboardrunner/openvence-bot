@@ -30,6 +30,6 @@ jobs:
       - name: Run one synthetic causal assessment
         env:
           TELEGRAM_BOT_TOKEN: "smoke-test-placeholder"
-          POLZA_API_KEY: \${{ secrets.POLZA_API_KEY }}
+          POLZA_API_KEY: ${{ secrets.POLZA_API_KEY }}
           POLZA_ANALYSIS_MODEL: anthropic/claude-sonnet-5.5
         run: uv run python scripts/smoke_polza_causal.py
