@@ -23,8 +23,8 @@ from openvence.processing.provenance import (
     analyze_source_provenance,
     normalize_source_url,
 )
-from openvence.processing.ranking import RankedSource, rank_sources
 from openvence.processing.query_planner import ClaimQueries, plan_claim_searches
+from openvence.processing.ranking import RankedSource, rank_sources
 from openvence.processing.research_engine import SearchTrace, run_independent_search
 from openvence.processing.semantic_assessment import SemanticAssessor, SemanticPassageAssessment
 from openvence.processing.source_types import classify_source, select_citation_followups
