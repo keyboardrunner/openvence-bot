@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+from collections.abc import Awaitable, Callable
 
 from aiogram import Bot, Dispatcher
 
@@ -24,7 +25,7 @@ from openvence.providers.web.page_fetcher import SafePageFetcher
 
 def create_dispatcher(
     research_service: ResearchService | None = None,
-    report_formatter=None,
+    report_formatter: Callable[[ResearchReport], Awaitable[str]] | None = None,
 ) -> Dispatcher:
     """Create and configure the Telegram dispatcher."""
     dispatcher = Dispatcher()
