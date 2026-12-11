@@ -64,7 +64,7 @@ def test_rejects_queries_over_provider_limit() -> None:
 
 class FakePolzaClient:
     def __init__(self) -> None:
-        self.calls: list[tuple[str, list[dict[str, str]], int]] = []
+        self.calls: list[tuple[str, list[ChatMessage], int]] = []
 
     async def chat_completion(
         self, model: str, messages: list[ChatMessage], max_tokens: int
