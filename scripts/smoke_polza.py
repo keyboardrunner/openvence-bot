@@ -74,12 +74,17 @@ async def run() -> int:
     print(f"Fast chat completion: OK ({result.model}).")
     if result.prompt_tokens is not None and result.completion_tokens is not None:
         print(
-            f"Fast model tokens: {result.prompt_tokens} input, "
-            f"{result.completion_tokens} output."
+            "Fast model tokens:",
+            result.prompt_tokens,
+            "input,",
+            result.completion_tokens,
+            "output.",
         )
     print(
-        "Semantic assessment: OK "
-        f"({analysis_model}, {assessment.label.value}, {assessment.confidence} confidence)."
+        "Semantic assessment: OK",
+        analysis_model,
+        assessment.label.value,
+        assessment.confidence,
     )
     return 0
 
