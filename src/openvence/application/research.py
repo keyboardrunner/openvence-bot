@@ -7,9 +7,10 @@ from urllib.parse import urlsplit
 import httpx
 
 from openvence.processing.assessment import PassageAssessment, assess_passages
+from openvence.processing.causal_assessment import CausalAssessor, CausalPassageAssessment
 from openvence.processing.claim_evidence import ClaimEvidenceSummary, summarize_claim_evidence
 from openvence.processing.claim_source_fit import ClaimSourceFit, assess_claim_source_fit
-from openvence.processing.claims import Claim, extract_claims
+from openvence.processing.claims import Claim, ClaimKind, extract_claims
 from openvence.processing.clustering import StoryGroup, group_related_stories
 from openvence.processing.evidence import CandidatePassage, extract_candidate_passages
 from openvence.processing.provenance import (
@@ -27,6 +28,7 @@ from openvence.providers.web.page_fetcher import PageDocument, PageFetchError
 MAX_INPUT_CHARS = 2000
 MAX_QUERY_CHARS = 500
 MAX_SEMANTIC_ASSESSMENTS_PER_RUN = 6
+MAX_CAUSAL_ASSESSMENTS_PER_RUN = 4
 
 
 class PageFetcher(Protocol):
@@ -73,6 +75,8 @@ class ResearchReport:
     semantic_assessments: tuple[SemanticPassageAssessment, ...] = ()
     claim_evidence_summaries: tuple[ClaimEvidenceSummary, ...] = ()
     semantic_assessment_failures: int = 0
+    causal_assessments: tuple[CausalPassageAssessment, ...] = ()
+    causal_assessment_failures: int = 0
     provenance: ProvenanceReport | None = None
     pages_failed: int = 0
     query_was_truncated: bool = False
@@ -96,6 +100,7 @@ class ResearchService:
         ranking_method: str = "bm25",
         claim_analyzer: ClaimAnalyzer | None = None,
         semantic_assessor: SemanticAssessor | None = None,
+        causal_assessor: CausalAssessor | None = None,
     ) -> None:
         if ranking_method not in {"bm25", "tfidf"}:
             raise ValueError("ranking_method must be 'bm25' or 'tfidf'")
@@ -109,6 +114,7 @@ class ResearchService:
         self._ranking_method = ranking_method
         self._claim_analyzer = claim_analyzer
         self._semantic_assessor = semantic_assessor
+        self._causal_assessor = causal_assessor
 
     async def check(self, submitted_text: str) -> ResearchReport:
         """Search a statement, fetch bounded pages, then enrich and rank candidates."""
@@ -298,6 +304,35 @@ class ResearchService:
                 except Exception:
                     # Keep deterministic assessment and search results available.
                     semantic_assessment_failures += 1
+        causal_assessments: list[CausalPassageAssessment] = []
+        causal_assessment_failures = 0
+        causal_claim_texts = {
+            claim.text for claim in claims if claim.kind is ClaimKind.CAUSAL
+        }
+        if self._causal_assessor is not None and causal_claim_texts:
+            for passage in passages:
+                if passage.claim_text not in causal_claim_texts:
+                    continue
+                try:
+                    causal_result = await self._causal_assessor.assess(
+                        passage.claim_text,
+                        passage,
+                    )
+                    if (
+                        causal_result.claim_text != passage.claim_text
+                        or causal_result.passage != passage
+                    ):
+                        causal_assessment_failures += 1
+                        continue
+                    causal_assessments.append(causal_result)
+                except Exception:
+                    # Causal analysis is optional; deterministic evidence remains available.
+                    causal_assessment_failures += 1
+                if (
+                    len(causal_assessments) + causal_assessment_failures
+                    >= MAX_CAUSAL_ASSESSMENTS_PER_RUN
+                ):
+                    break
         claim_source_fits = assess_claim_source_fit(claims, pages, assessments)
         provenance = analyze_source_provenance(
             tuple(item.source for item in ranked),
@@ -325,6 +360,8 @@ class ResearchService:
             semantic_assessments=tuple(semantic_assessments),
             claim_evidence_summaries=claim_evidence_summaries,
             semantic_assessment_failures=semantic_assessment_failures,
+            causal_assessments=tuple(causal_assessments),
+            causal_assessment_failures=causal_assessment_failures,
             provenance=provenance,
             pages_failed=pages_failed,
             query_was_truncated=len(analysis_text) > MAX_QUERY_CHARS,
@@ -532,6 +569,40 @@ def format_report(report: ResearchReport) -> str:
             lines.append(
                 f"AI не смог оценить фрагментов: {report.semantic_assessment_failures}; "
                 "для них сохранена детерминированная эвристическая оценка."
+            )
+
+    if report.causal_assessments or report.causal_assessment_failures:
+        causal_labels = {
+            "causal_evidence": "ЕСТЬ ПРИЗНАКИ КАУЗАЛЬНОГО ДИЗАЙНА",
+            "association_only": "ТОЛЬКО АССОЦИАЦИЯ",
+            "mechanism_only": "ГИПОТЕЗА О МЕХАНИЗМЕ",
+            "contradicts_causal_claim": "ПРОТИВОРЕЧИТ ПРИЧИННОМУ ТЕЗИСУ",
+            "inconclusive": "НЕДОСТАТОЧНО ДАННЫХ",
+        }
+        lines.extend(["", "AI-АНАЛИЗ ПРИЧИННО-СЛЕДСТВЕННОЙ СВЯЗИ"])
+        lines.append(
+            "Предварительный анализ дизайна и ограничений по фрагменту источника; "
+            "это не доказательство причинности и не итоговый вердикт."
+        )
+        for item in report.causal_assessments:
+            lines.append(
+                f"• [{causal_labels[item.finding.value]}] "
+                f"{_one_line(item.passage.page_title, 110)} "
+                f"(уверенность модели: {item.confidence})"
+            )
+            lines.append(
+                f"  Дизайн: {item.study_design.value}; стратегия идентификации: "
+                f"{item.identification_strategy.value}; временной порядок: "
+                f"{item.temporal_order.value}; смешивающие факторы: {item.confounding.value}."
+            )
+            if item.quote:
+                lines.append(f"  Дословная цитата: «{_one_line(item.quote, 500)}»")
+            lines.append(f"  Обоснование: {_one_line(item.rationale, 450)}")
+            lines.append(f"  {_one_line(item.passage.final_url, 300)}")
+        if report.causal_assessment_failures:
+            lines.append(
+                f"AI не смог оценить причинность в {report.causal_assessment_failures} "
+                "фрагментах; исходные свидетельства сохранены без причинного вывода."
             )
 
     if report.claim_evidence_summaries:
