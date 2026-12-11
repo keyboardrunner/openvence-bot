@@ -108,12 +108,12 @@ class ClaimSourceFit:
     numeric_details_match: bool | None
     temporal_scope_match: bool | None
     population_scope_match: bool | None
-    geographic_scope_match: bool | None
-    study_design_match: bool | None
     methodology_signals: tuple[str, ...]
     author_metadata_present: bool
     publication_date_present: bool
     explanation: str
+    geographic_scope_match: bool | None = None
+    study_design_match: bool | None = None
 
 
 def assess_claim_source_fit(
