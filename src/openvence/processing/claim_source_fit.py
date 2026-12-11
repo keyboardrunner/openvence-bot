@@ -43,13 +43,9 @@ _POPULATION_MARKERS = {
     "households": re.compile(r"\bhouseholds?\b|домохозяйств(?:о|а|)", re.I),
 }
 _GEOGRAPHY_MARKERS = {
-    "Russia": re.compile(
-        r"\b(?:Russia|Russian Federation)\b|\bРосс(?:ия|ии|ию|ией)\b", re.I
-    ),
+    "Russia": re.compile(r"\b(?:Russia|Russian Federation)\b|\bРосс(?:ия|ии|ию|ией)\b", re.I),
     "Ukraine": re.compile(r"\bUkraine\b|\bУкраин(?:а|ы|е|у|ой)\b", re.I),
-    "United States": re.compile(
-        r"\b(?:United States|USA|U\.S\.)\b|\bСША\b", re.I
-    ),
+    "United States": re.compile(r"\b(?:United States|USA|U\.S\.)\b|\bСША\b", re.I),
     "United Kingdom": re.compile(
         r"\b(?:United Kingdom|UK|Britain|British)\b|\bВеликобритани[яи]\b", re.I
     ),
@@ -183,9 +179,7 @@ def assess_claim_source_fit(
             numeric_match = _compare_numeric_details(claim.text, evidence_text)
             temporal_match = _compare_year_scope(claim.text, evidence_text)
             population_match = _compare_population_scope(claim.text, evidence_text)
-            geography_match = _compare_named_scope(
-                claim.text, evidence_text, _GEOGRAPHY_MARKERS
-            )
+            geography_match = _compare_named_scope(claim.text, evidence_text, _GEOGRAPHY_MARKERS)
             study_design_match = _compare_named_scope(claim.text, evidence_text, _STUDY_DESIGN_MARKERS)
             methodology_signals = tuple(
                 marker
