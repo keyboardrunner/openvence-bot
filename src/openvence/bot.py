@@ -9,6 +9,7 @@ from openvence.application.research import ResearchService
 from openvence.config import get_settings
 from openvence.handlers import commands
 from openvence.handlers.intake import create_intake_router
+from openvence.providers.llm.causal_assessor import PolzaCausalAssessor
 from openvence.providers.llm.claim_analyzer import PolzaClaimAnalyzer
 from openvence.providers.llm.polza import PolzaClient
 from openvence.providers.llm.semantic_assessor import PolzaSemanticAssessor
@@ -55,7 +56,9 @@ async def main() -> None:
     publisher_rss_search = PublisherRSSSearch() if settings.publisher_rss_enabled else None
     polza_client = None
     if settings.polza_api_key is not None and (
-        settings.polza_claim_analysis_enabled or settings.polza_semantic_assessment_enabled
+        settings.polza_claim_analysis_enabled
+        or settings.polza_semantic_assessment_enabled
+        or settings.polza_causal_assessment_enabled
     ):
         polza_client = PolzaClient(
             api_key=settings.polza_api_key,
@@ -74,6 +77,12 @@ async def main() -> None:
             client=polza_client,
             model=settings.polza_analysis_model,
         )
+    causal_assessor = None
+    if settings.polza_causal_assessment_enabled and polza_client is not None:
+        causal_assessor = PolzaCausalAssessor(
+            client=polza_client,
+            model=settings.polza_analysis_model,
+        )
     research_service = ResearchService(
         search=search,
         secondary_search=secondary_search,
@@ -84,6 +93,7 @@ async def main() -> None:
         page_fetcher=SafePageFetcher(),
         claim_analyzer=claim_analyzer,
         semantic_assessor=semantic_assessor,
+        causal_assessor=causal_assessor,
     )
     bot = Bot(token=settings.telegram_bot_token.get_secret_value())
     dispatcher = create_dispatcher(research_service)
