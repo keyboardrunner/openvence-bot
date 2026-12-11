@@ -92,13 +92,24 @@ _SAMPLE_SIZE_PATTERNS = (
     re.compile(r"\b(\d{1,9})\s+участник(?:ов|а)\b", re.I),
 )
 _DATA_COLLECTION_METHODS = {
-    "survey": re.compile(\n        r"\b(?:survey|questionnaire|poll)\b|опросн(?:ый|ого) метод|анкетировани[ея]", re.I\n    ),
+    "survey": re.compile(
+        r"\b(?:survey|questionnaire|poll)\b|опросн(?:ый|ого) метод|анкетировани[ея]", re.I
+    ),
     "interview": re.compile(r"\b(?:interviews?|in-depth interviews?)\b|интервью", re.I),
     "focus_group": re.compile(r"\bfocus groups?\b|фокус[- ]групп", re.I),
-    "administrative_records": re.compile(\n        r"\b(?:administrative records?|registry data|register data)\b|административн(?:ые|ых) данн(?:ые|ых)|данн(?:ые|ых) реестр",\n        re.I,\n    ),
+    "administrative_records": re.compile(
+        r"\b(?:administrative records?|registry data|register data)\b|административн(?:ые|ых) данн(?:ые|ых)|данн(?:ые|ых) реестр",
+        re.I,
+    ),
     "census": re.compile(r"\bcensus\b|перепис(?:ь|и населения)", re.I),
-    "remote_sensing": re.compile(\n        r"\b(?:remote sensing|satellite imagery)\b|дистанционн(?:ое|ого) зондировани|спутников(?:ые|ых) снимк",\n        re.I,\n    ),
-    "experiment": re.compile(\n        r"\b(?:laboratory experiment|field experiment)\b|лабораторн(?:ый|ого) эксперимент|полев(?:ой|ого) эксперимент",\n        re.I,\n    ),
+    "remote_sensing": re.compile(
+        r"\b(?:remote sensing|satellite imagery)\b|дистанционн(?:ое|ого) зондировани|спутников(?:ые|ых) снимк",
+        re.I,
+    ),
+    "experiment": re.compile(
+        r"\b(?:laboratory experiment|field experiment)\b|лабораторн(?:ый|ого) эксперимент|полев(?:ой|ого) эксперимент",
+        re.I,
+    ),
 }
 _METHODOLOGY_MARKERS = {
     "randomized_or_controlled": re.compile(
