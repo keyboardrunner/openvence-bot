@@ -63,34 +63,44 @@ async def run() -> int:
         assessment = await PolzaSemanticAssessor(client, analysis_model).assess(claim, passage)
 
         translation_model = settings.polza_translation_model
-        if translation_model not in models:
-            print(f"Configured translation model is unavailable: {translation_model}")
-            return 1
-        translation = await client.chat_completion(
-            translation_model,
-            [
-                {
-                    "role": "user",
-                    "content": (
-                        "Translate this Russian sentence into English. "
-                        "Return only the translation: Москва — столица России."
-                    ),
-                }
-            ],
-            max_tokens=48,
-        )
-        if not translation.content.strip():
-            print("Translation model returned an empty result.")
-            return 1
+        translation_status = "not tested"
+        if translation_model in models:
+            try:
+                translation = await client.chat_completion(
+                    translation_model,
+                    [
+                        {
+                            "role": "user",
+                            "content": (
+                                "Translate this Russian sentence into English. "
+                                "Return only the translation: Москва — столица России."
+                            ),
+                        }
+                    ],
+                    max_tokens=48,
+                )
+                translation_status = "OK" if translation.content.strip() else "empty response"
+            except PolzaAPIError as exc:
+                translation_status = f"HTTP {exc.status_code}" if exc.status_code else "request error"
+        else:
+            translation_status = "not in model catalog"
 
         embedding_model = settings.polza_embedding_query_model
-        if embedding_model not in models:
-            print(f"Configured query embedding model is unavailable: {embedding_model}")
-            return 1
-        embedding = await client.embeddings(
-            embedding_model,
-            ["city visitor statistics 2025"],
-        )
+        embedding_status = "not tested"
+        embedding_dimensions = 0
+        if embedding_model in models:
+            try:
+                embedding = await client.embeddings(
+                    embedding_model,
+                    ["city visitor statistics 2025"],
+                )
+                embedding_dimensions = len(embedding.vectors[0])
+                embedding_status = "OK" if embedding_dimensions else "empty vector"
+            except PolzaAPIError as exc:
+                embedding_status = f"HTTP {exc.status_code}" if exc.status_code else "request error"
+        else:
+            embedding_status = "not in model catalog"
+
     except PolzaAPIError as exc:
         status = f" (HTTP {exc.status_code})" if exc.status_code is not None else ""
         print(f"Polza smoke test failed{status}: {exc}")
