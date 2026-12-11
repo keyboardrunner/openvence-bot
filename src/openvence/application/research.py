@@ -668,7 +668,9 @@ def format_report(report: ResearchReport) -> str:
                         f"{scope_labels[fit.population_scope_match]}; числа/единицы — "
                         f"{scope_labels[fit.numeric_details_match]}; география — "
                         f"{scope_labels[fit.geographic_scope_match]}; дизайн исследования — "
-                        f"{scope_labels[fit.study_design_match]}."
+                        f"{scope_labels[fit.study_design_match]}; размер выборки — "
+                        f"{scope_labels[fit.sample_size_match]}; метод сбора данных — "
+                        f"{scope_labels[fit.data_collection_method_match]}."
                     )
                     if fit.methodology_signals:
                         lines.append(
