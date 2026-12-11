@@ -12,6 +12,7 @@ from openvence.processing.causal_evidence import (
     CausalEvidenceSummary,
     summarize_causal_evidence,
 )
+from openvence.processing.causal_scope import apply_causal_scope_guardrail
 from openvence.processing.claim_evidence import ClaimEvidenceSummary, summarize_claim_evidence
 from openvence.processing.claim_source_fit import ClaimSourceFit, assess_claim_source_fit
 from openvence.processing.claims import Claim, ClaimKind, extract_claims
@@ -309,6 +310,7 @@ class ResearchService:
                 except Exception:
                     # Keep deterministic assessment and search results available.
                     semantic_assessment_failures += 1
+        claim_source_fits = assess_claim_source_fit(claims, pages, assessments)
         causal_assessments: list[CausalPassageAssessment] = []
         causal_assessment_failures = 0
         causal_claim_texts = {claim.text for claim in claims if claim.kind is ClaimKind.CAUSAL}
@@ -327,6 +329,20 @@ class ResearchService:
                     ):
                         causal_assessment_failures += 1
                         continue
+                    matching_source_fit = next(
+                        (
+                            fit
+                            for fit in claim_source_fits
+                            if fit.claim_text == passage.claim_text
+                            and fit.source_url
+                            in {passage.final_url, passage.requested_url}
+                        ),
+                        None,
+                    )
+                    causal_result = apply_causal_scope_guardrail(
+                        causal_result,
+                        matching_source_fit,
+                    )
                     causal_assessments.append(causal_result)
                 except Exception:
                     # Causal analysis is optional; deterministic evidence remains available.
@@ -336,7 +352,6 @@ class ResearchService:
                     >= MAX_CAUSAL_ASSESSMENTS_PER_RUN
                 ):
                     break
-        claim_source_fits = assess_claim_source_fit(claims, pages, assessments)
         provenance = analyze_source_provenance(
             tuple(item.source for item in ranked),
             pages,
