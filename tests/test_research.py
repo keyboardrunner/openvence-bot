@@ -617,14 +617,12 @@ async def test_semantic_assessment_failure_keeps_deterministic_results() -> None
     assert report.passage_assessments
     assert "детерминированная эвристическая оценка" in format_report(report)
 
- 
+
 class FakeCausalAssessor:
     def __init__(self) -> None:
         self.claims: list[str] = []
 
-    async def assess(
-        self, claim_text: str, passage: CandidatePassage
-    ) -> CausalPassageAssessment:
+    async def assess(self, claim_text: str, passage: CandidatePassage) -> CausalPassageAssessment:
         self.claims.append(claim_text)
         return CausalPassageAssessment(
             claim_text=claim_text,
