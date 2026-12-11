@@ -43,10 +43,16 @@ _POPULATION_MARKERS = {
     "households": re.compile(r"\bhouseholds?\b|домохозяйств(?:о|а|)", re.I),
 }
 _GEOGRAPHY_MARKERS = {
-    "Russia": re.compile(r"\b(?:Russia|Russian Federation)\b|\bРосс(?:ия|ии|ию|ией)\b", re.I),
+    "Russia": re.compile(
+        r"\b(?:Russia|Russian Federation)\b|\bРосс(?:ия|ии|ию|ией)\b", re.I
+    ),
     "Ukraine": re.compile(r"\bUkraine\b|\bУкраин(?:а|ы|е|у|ой)\b", re.I),
-    "United States": re.compile(r"\b(?:United States|USA|U\.S\.)\b|\bСША\b", re.I),
-    "United Kingdom": re.compile(r"\b(?:United Kingdom|UK|Britain|British)\b|\bВеликобритани[яи]\b", re.I),
+    "United States": re.compile(
+        r"\b(?:United States|USA|U\.S\.)\b|\bСША\b", re.I
+    ),
+    "United Kingdom": re.compile(
+        r"\b(?:United Kingdom|UK|Britain|British)\b|\bВеликобритани[яи]\b", re.I
+    ),
     "France": re.compile(r"\bFrance\b|\bФранци[яи]\b", re.I),
     "Germany": re.compile(r"\bGermany\b|\bГерман(?:ия|ии|ию)\b", re.I),
     "Italy": re.compile(r"\bItaly\b|\bИтали[яи]\b", re.I),
@@ -65,12 +71,23 @@ _STUDY_DESIGN_MARKERS = {
         r"рандомизированн(?:ое|ого) контролируем(?:ое|ого) исследовани[ея]",
         re.I,
     ),
-    "observational": re.compile(r"\bobservational study\b|\bнаблюдательн(?:ое|ого) исследовани[ея]", re.I),
+    "observational": re.compile(
+        r"\bobservational study\b|\bнаблюдательн(?:ое|ого) исследовани[ея]", re.I
+    ),
     "cohort": re.compile(r"\bcohort study\b|\bкогортн(?:ое|ого) исследовани[ея]", re.I),
-    "case_control": re.compile(r"\bcase[- ]control study\b|\bисследовани[ея] случай[- ]контроль", re.I),
-    "cross_sectional": re.compile(r"\bcross[- ]sectional study\b|\bпоперечн(?:ое|ого) исследовани[ея]", re.I),
-    "systematic_review": re.compile(r"\bsystematic review\b|\bmeta[- ]analysis\b|систематическ(?:ий|ого) обзор|метаанализ", re.I),
-    "qualitative": re.compile(r"\bqualitative study\b|\bкачественн(?:ое|ого) исследовани[ея]", re.I),
+    "case_control": re.compile(
+        r"\bcase[- ]control study\b|\bисследовани[ея] случай[- ]контроль", re.I
+    ),
+    "cross_sectional": re.compile(
+        r"\bcross[- ]sectional study\b|\bпоперечн(?:ое|ого) исследовани[ея]", re.I
+    ),
+    "systematic_review": re.compile(
+        r"\bsystematic review\b|\bmeta[- ]analysis\b|систематическ(?:ий|ого) обзор|метаанализ",
+        re.I,
+    ),
+    "qualitative": re.compile(
+        r"\bqualitative study\b|\bкачественн(?:ое|ого) исследовани[ея]", re.I
+    ),
 }
 _METHODOLOGY_MARKERS = {
     "randomized_or_controlled": re.compile(
@@ -166,7 +183,9 @@ def assess_claim_source_fit(
             numeric_match = _compare_numeric_details(claim.text, evidence_text)
             temporal_match = _compare_year_scope(claim.text, evidence_text)
             population_match = _compare_population_scope(claim.text, evidence_text)
-            geography_match = _compare_named_scope(claim.text, evidence_text, _GEOGRAPHY_MARKERS)
+            geography_match = _compare_named_scope(
+                claim.text, evidence_text, _GEOGRAPHY_MARKERS
+            )
             study_design_match = _compare_named_scope(claim.text, evidence_text, _STUDY_DESIGN_MARKERS)
             methodology_signals = tuple(
                 marker
