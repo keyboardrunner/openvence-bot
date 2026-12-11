@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 
 from openvence.processing.claims import Claim
 from openvence.processing.provenance import normalize_source_url
-from openvence.processing.query_planner import plan_claim_searches
+from openvence.processing.query_planner import ClaimQueries, plan_claim_searches
 from openvence.providers.search.tavily import SearchResult
 
 
@@ -65,14 +65,15 @@ async def run_independent_search(
     providers: tuple[SearchProvider, ...],
     search_depth: str = "basic",
     budget: SearchBudget = SearchBudget(),
+    plans: tuple[ClaimQueries, ...] | None = None,
 ) -> SearchExecution:
     """Run neutral and counter-searches across providers within a fixed budget."""
     if budget.max_provider_calls < 1 or budget.max_results_per_provider_call < 1:
         raise ValueError("search budget limits must be positive")
 
-    plans = plan_claim_searches(claims)
+    search_plans = plans if plans is not None else plan_claim_searches(claims)
     tasks: list[tuple[str, str, str]] = []
-    for plan in plans:
+    for plan in search_plans:
         tasks.extend(
             (
                 (plan.claim.text, "neutral", plan.neutral),
