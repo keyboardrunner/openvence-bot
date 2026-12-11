@@ -482,8 +482,8 @@ def format_report(report: ResearchReport) -> str:
         )
         for summary in report.causal_evidence_summaries:
             lines.append(
-                f"Сводка по тезису: {summary.source_count} URL объединены в "
-                f"{summary.distinct_origin_groups} групп(ы) с сильными признаками общего происхождения."
+                f"Сводка по тезису: {summary.source_count} URL; "
+                f"групп с сильными связями происхождения: {summary.distinct_origin_groups}."
             )
             lines.append(
                 "Группы с признаками причинного дизайна: "
