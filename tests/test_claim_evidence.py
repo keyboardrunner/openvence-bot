@@ -1,7 +1,7 @@
 from openvence.processing.assessment import AssessmentLabel, PassageAssessment
 from openvence.processing.claim_evidence import summarize_claim_evidence
-from openvence.processing.claims import Claim, ClaimKind
 from openvence.processing.claim_source_fit import ClaimSourceFit
+from openvence.processing.claims import Claim, ClaimKind
 from openvence.processing.evidence import CandidatePassage
 from openvence.processing.provenance import ProvenanceLink
 from openvence.processing.semantic_assessment import SemanticLabel, SemanticPassageAssessment
