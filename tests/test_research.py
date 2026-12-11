@@ -3,6 +3,14 @@
 import pytest
 
 from openvence.application.research import ResearchService, format_report
+from openvence.processing.causal_assessment import (
+    CausalFinding,
+    CausalPassageAssessment,
+    ConfoundingAssessment,
+    IdentificationStrategy,
+    StudyDesign,
+    TemporalOrder,
+)
 from openvence.processing.evidence import CandidatePassage
 from openvence.processing.semantic_assessment import SemanticLabel, SemanticPassageAssessment
 from openvence.providers.search.tavily import SearchResult
@@ -608,3 +616,60 @@ async def test_semantic_assessment_failure_keeps_deterministic_results() -> None
     assert report.semantic_assessment_failures == 1
     assert report.passage_assessments
     assert "детерминированная эвристическая оценка" in format_report(report)
+
+ 
+class FakeCausalAssessor:
+    def __init__(self) -> None:
+        self.claims: list[str] = []
+
+    async def assess(
+        self, claim_text: str, passage: CandidatePassage
+    ) -> CausalPassageAssessment:
+        self.claims.append(claim_text)
+        return CausalPassageAssessment(
+            claim_text=claim_text,
+            passage=passage,
+            finding=CausalFinding.ASSOCIATION_ONLY,
+            study_design=StudyDesign.OBSERVATIONAL,
+            identification_strategy=IdentificationStrategy.STATISTICAL_CONTROLS_ONLY,
+            temporal_order=TemporalOrder.ESTABLISHED,
+            confounding=ConfoundingAssessment.UNKNOWN,
+            quote=passage.text,
+            quote_start=passage.start_offset,
+            quote_end=passage.end_offset,
+            rationale="The passage reports an association but does not establish causal identification.",
+            confidence="low",
+        )
+
+
+@pytest.mark.asyncio
+async def test_causal_assessor_runs_only_for_causal_claims_and_is_reported() -> None:
+    url = "https://example.org/causal-study"
+    page = PageDocument(
+        requested_url=url,
+        final_url=url,
+        status_code=200,
+        content_type="text/html",
+        title="Policy impact study",
+        text=(
+            "The policy led to a reduction in deaths. "
+            "A randomized controlled trial assigned clinics to policy and control groups. "
+            "The intervention occurred before mortality was measured. "
+            "Researchers adjusted for baseline confounders."
+        ),
+        publisher="Example Research",
+    )
+    assessor = FakeCausalAssessor()
+    report = await ResearchService(
+        None,
+        page_fetcher=FakePageFetcher(page=page),
+        causal_assessor=assessor,
+    ).check(url)
+
+    assert assessor.claims
+    assert set(assessor.claims) == {"The policy led to a reduction in deaths."}
+    assert len(report.causal_assessments) == len(assessor.claims)
+    rendered = format_report(report)
+    assert "AI-АНАЛИЗ ПРИЧИННО-СЛЕДСТВЕННОЙ СВЯЗИ" in rendered
+    assert "ТОЛЬКО АССОЦИАЦИЯ" in rendered
+    assert "не итоговый вердикт" in rendered
