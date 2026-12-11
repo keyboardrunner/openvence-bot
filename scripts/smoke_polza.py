@@ -4,7 +4,9 @@ import asyncio
 import sys
 
 from openvence.config import get_settings
+from openvence.processing.evidence import CandidatePassage
 from openvence.providers.llm.polza import ChatMessage, PolzaAPIError, PolzaClient
+from openvence.providers.llm.semantic_assessor import PolzaSemanticAssessor
 
 
 async def run() -> int:
@@ -20,24 +22,53 @@ async def run() -> int:
     )
     try:
         models = await client.list_models()
-        model = settings.polza_fast_model
-        if model not in models:
-            print(f"Polza authentication succeeded, but configured model is unavailable: {model}")
+        fast_model = settings.polza_fast_model
+        if fast_model not in models:
+            print(f"Polza authentication succeeded, but configured fast model is unavailable: {fast_model}")
             return 1
 
         messages: list[ChatMessage] = [
             {"role": "user", "content": "Reply with exactly: OPEN VENCE OK"}
         ]
-        result = await client.chat_completion(model, messages, max_tokens=24)
+        result = await client.chat_completion(fast_model, messages, max_tokens=24)
+
+        analysis_model = settings.polza_analysis_model
+        if analysis_model not in models:
+            print(f"Fast model succeeded, but configured analysis model is unavailable: {analysis_model}")
+            return 1
+
+        claim = "The city recorded 120,000 visitors in 2025."
+        passage = CandidatePassage(
+            claim_text=claim,
+            text=(
+                "The annual report states that the city recorded 120,000 visitors "
+                "in 2025, a 12% increase from 2024."
+            ),
+            requested_url="https://example.org/report",
+            final_url="https://example.org/report",
+            page_title="Annual report",
+            publisher="Example publisher",
+            authors=(),
+            published_at="2026-01-15T10:00:00Z",
+            start_offset=0,
+            end_offset=104,
+            relevance_score=1.0,
+        )
+        assessment = await PolzaSemanticAssessor(client, analysis_model).assess(claim, passage)
     except PolzaAPIError as exc:
         status = f" (HTTP {exc.status_code})" if exc.status_code is not None else ""
         print(f"Polza smoke test failed{status}: {exc}")
         return 1
+    except Exception as exc:
+        # Keep unexpected diagnostics safe: never print provider payloads or prompts.
+        print(f"Polza semantic assessment validation failed ({type(exc).__name__}).")
+        return 1
 
     print(f"Polza authentication: OK ({len(models)} models visible).")
-    print(f"Chat completion: OK ({result.model}).")
+    print(f"Fast chat completion: OK ({result.model}).")
     if result.prompt_tokens is not None and result.completion_tokens is not None:
-        print(f"Tokens used: {result.prompt_tokens} input, {result.completion_tokens} output.")
+        print(f"Fast model tokens: {result.prompt_tokens} input, {result.completion_tokens} output.")
+    print(f"Semantic assessment: OK ({analysis_model}, {assessment.label.value}, {assessment.confidence} confidence).")
     return 0
 
 
