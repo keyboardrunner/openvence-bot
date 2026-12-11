@@ -10,6 +10,7 @@ from openvence.processing.evidence import CandidatePassage
 FIXTURE = Path(__file__).parent / "fixtures" / "causal_assessment_challenges.jsonl"
 CASES = [json.loads(line) for line in FIXTURE.read_text(encoding="utf-8").splitlines() if line]
 
+
 @pytest.mark.parametrize("case", CASES, ids=lambda case: case["case_id"])
 def test_causal_challenge_case(case: dict[str, object]) -> None:
     text = str(case["passage"])
