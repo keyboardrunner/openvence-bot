@@ -81,7 +81,9 @@ async def run() -> int:
                 )
                 translation_status = "OK" if translation.content.strip() else "empty response"
             except PolzaAPIError as exc:
-                translation_status = f"HTTP {exc.status_code}" if exc.status_code else "request error"
+                translation_status = f"HTTP {exc.status_code}" if exc.status_code else "provider response error"
+            except Exception as exc:
+                translation_status = f"invalid response ({type(exc).__name__})"
         else:
             translation_status = "not in model catalog"
 
@@ -97,7 +99,9 @@ async def run() -> int:
                 embedding_dimensions = len(embedding.vectors[0])
                 embedding_status = "OK" if embedding_dimensions else "empty vector"
             except PolzaAPIError as exc:
-                embedding_status = f"HTTP {exc.status_code}" if exc.status_code else "request error"
+                embedding_status = f"HTTP {exc.status_code}" if exc.status_code else "provider response error"
+            except Exception as exc:
+                embedding_status = f"invalid response ({type(exc).__name__})"
         else:
             embedding_status = "not in model catalog"
 
@@ -126,7 +130,7 @@ async def run() -> int:
         assessment.label.value,
         assessment.confidence,
     )
-    return 0
+    return 0 if translation_status == "OK" and embedding_status == "OK" else 1
 
 
 if __name__ == "__main__":
