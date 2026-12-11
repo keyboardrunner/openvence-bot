@@ -49,6 +49,22 @@ class CausalEvidenceSummary:
         return len(self.origin_groups)
 
 
+def _find_root(parent: dict[str, str], url: str) -> str:
+    """Find a source group's representative with path compression."""
+    while parent[url] != url:
+        parent[url] = parent[parent[url]]
+        url = parent[url]
+    return url
+
+
+def _union_roots(parent: dict[str, str], left: str, right: str) -> None:
+    """Join two source groups."""
+    root_left = _find_root(parent, left)
+    root_right = _find_root(parent, right)
+    if root_left != root_right:
+        parent[root_right] = root_left
+
+
 def summarize_causal_evidence(
     assessments: tuple[CausalPassageAssessment, ...],
     provenance_links: tuple[ProvenanceLink, ...] = (),
@@ -75,18 +91,6 @@ def summarize_causal_evidence(
 
         parent = {url: url for url in sources}
 
-        def find(url: str) -> str:
-            while parent[url] != url:
-                parent[url] = parent[parent[url]]
-                url = parent[url]
-            return url
-
-        def union(left: str, right: str) -> None:
-            root_left = find(left)
-            root_right = find(right)
-            if root_left != root_right:
-                parent[root_right] = root_left
-
         applicable_links = [
             link
             for link in provenance_links
@@ -98,11 +102,11 @@ def summarize_causal_evidence(
             left = normalize_source_url(link.left_url)
             right = normalize_source_url(link.right_url)
             if left is not None and right is not None:
-                union(left, right)
+                _union_roots(parent, left, right)
 
         urls_by_root: dict[str, list[str]] = {}
         for url in sources:
-            urls_by_root.setdefault(find(url), []).append(url)
+            urls_by_root.setdefault(_find_root(parent, url), []).append(url)
 
         groups: list[CausalOriginGroup] = []
         for members in urls_by_root.values():
