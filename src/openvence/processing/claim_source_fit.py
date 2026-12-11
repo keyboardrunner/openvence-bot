@@ -85,6 +85,38 @@ _STUDY_DESIGN_MARKERS = {
         r"\bqualitative study\b|\bкачественн(?:ое|ого) исследовани[ея]", re.I
     ),
 }
+_SAMPLE_SIZE_PATTERNS = (
+    re.compile(r"\b(?:sample size|sample of|n\s*[=:])\s*(?:is\s*)?(\d{1,9})\b", re.I),
+    re.compile(r"\b(\d{1,9})\s+participants?\b", re.I),
+    re.compile(
+        r"(?:размер выборки|выборк[аи])\s*(?:составлял[аи]?|составил[аи]?|[:=]|из)?\s*(\d{1,9})",
+        re.I,
+    ),
+    re.compile(r"\b(\d{1,9})\s+(?:участник(?:ов|а)|человек)\b", re.I),
+)
+_DATA_COLLECTION_METHODS = {
+    "survey": re.compile(
+        r"\b(?:survey|questionnaire|poll)\b|опросн(?:ый|ого) метод|анкетировани[ея]", re.I
+    ),
+    "interview": re.compile(r"\b(?:interviews?|in-depth interviews?)\b|интервью", re.I),
+    "focus_group": re.compile(r"\bfocus groups?\b|фокус[- ]групп", re.I),
+    "administrative_records": re.compile(
+        r"\b(?:administrative records?|registry data|register data)\b|"
+        r"административн(?:ые|ых) данн(?:ые|ых)|данн(?:ые|ых) реестр",
+        re.I,
+    ),
+    "census": re.compile(r"\bcensus\b|перепис(?:ь|и населения)", re.I),
+    "remote_sensing": re.compile(
+        r"\b(?:remote sensing|satellite imagery)\b|"
+        r"дистанционн(?:ое|ого) зондировани|спутников(?:ые|ых) снимк",
+        re.I,
+    ),
+    "experiment": re.compile(
+        r"\b(?:laboratory experiment|field experiment)\b|"
+        r"лабораторн(?:ый|ого) эксперимент|полев(?:ой|ого) эксперимент",
+        re.I,
+    ),
+}
 _METHODOLOGY_MARKERS = {
     "randomized_or_controlled": re.compile(
         r"\b(?:randomi[sz]ed|random allocation|control group|controlled trial)\b|"
@@ -127,6 +159,8 @@ class ClaimSourceFit:
     explanation: str
     geographic_scope_match: bool | None = None
     study_design_match: bool | None = None
+    sample_size_match: bool | None = None
+    data_collection_method_match: bool | None = None
 
 
 def assess_claim_source_fit(
@@ -183,6 +217,10 @@ def assess_claim_source_fit(
             study_design_match = _compare_named_scope(
                 claim.text, evidence_text, _STUDY_DESIGN_MARKERS
             )
+            sample_size_match = _compare_sample_size(claim.text, evidence_text)
+            collection_method_match = _compare_named_scope(
+                claim.text, evidence_text, _DATA_COLLECTION_METHODS
+            )
             methodology_signals = tuple(
                 marker
                 for marker, pattern in _METHODOLOGY_MARKERS.items()
@@ -196,6 +234,8 @@ def assess_claim_source_fit(
                     ("популяция", population_match),
                     ("география", geography_match),
                     ("дизайн исследования", study_design_match),
+                    ("размер выборки", sample_size_match),
+                    ("метод сбора данных", collection_method_match),
                 )
                 if matched is False
             ]
@@ -251,6 +291,8 @@ def assess_claim_source_fit(
                     population_scope_match=population_match,
                     geographic_scope_match=geography_match,
                     study_design_match=study_design_match,
+                    sample_size_match=sample_size_match,
+                    data_collection_method_match=collection_method_match,
                     methodology_signals=methodology_signals,
                     author_metadata_present=bool(page.authors),
                     publication_date_present=bool(page.published_at),
@@ -288,6 +330,21 @@ def _compare_population_scope(claim_text: str, evidence_text: str) -> bool | Non
     if not claim_groups or not evidence_groups:
         return None
     return claim_groups.issubset(evidence_groups)
+
+
+def _extract_sample_sizes(text: str) -> set[int]:
+    values: set[int] = set()
+    for pattern in _SAMPLE_SIZE_PATTERNS:
+        values.update(int(value) for value in pattern.findall(text))
+    return values
+
+
+def _compare_sample_size(claim_text: str, evidence_text: str) -> bool | None:
+    claim_sizes = _extract_sample_sizes(claim_text)
+    evidence_sizes = _extract_sample_sizes(evidence_text)
+    if not claim_sizes or not evidence_sizes:
+        return None
+    return bool(claim_sizes & evidence_sizes)
 
 
 def _compare_named_scope(
