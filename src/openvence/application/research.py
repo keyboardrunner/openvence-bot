@@ -645,6 +645,29 @@ def format_report(report: ResearchReport) -> str:
                         f"(покрытие: {fit.lexical_coverage:.2f})"
                     )
                     lines.append(f"  {_one_line(fit.explanation, 260)}")
+                    scope_labels = {
+                        True: "совпадает",
+                        False: "не совпадает",
+                        None: "не установлен",
+                    }
+                    lines.append(
+                        "  Область тезиса (эвристика): период — "
+                        f"{scope_labels[fit.temporal_scope_match]}; популяция — "
+                        f"{scope_labels[fit.population_scope_match]}; числа/единицы — "
+                        f"{scope_labels[fit.numeric_details_match]}."
+                    )
+                    if fit.methodology_signals:
+                        lines.append(
+                            "  Маркеры методологии в фрагменте: "
+                            + ", ".join(fit.methodology_signals)
+                            + " (наличие маркеров не подтверждает качество методологии)."
+                        )
+                    lines.append(
+                        "  Метаданные страницы: автор — "
+                        f"{'указан' if fit.author_metadata_present else 'не указан'}; "
+                        "дата публикации — "
+                        f"{'указана' if fit.publication_date_present else 'не указана'}."
+                    )
             if page.title:
                 lines.append(f"Заголовок страницы: {_one_line(page.title, 120)}")
             if page.authors:
