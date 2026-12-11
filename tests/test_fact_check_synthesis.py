@@ -161,4 +161,5 @@ def test_select_synthesis_passages_is_bounded_and_claim_scoped() -> None:
     )
     assert len(selected) == 3
     assert [item[0] for item in selected] == ["E1", "E2", "E3"]
-    assert selected[-1][1].claim_text == second.text
+    assert selected[1][1].claim_text == second.text
+    assert selected[2][1].claim_text == first.text
