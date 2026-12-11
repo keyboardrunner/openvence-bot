@@ -180,7 +180,9 @@ def assess_claim_source_fit(
             temporal_match = _compare_year_scope(claim.text, evidence_text)
             population_match = _compare_population_scope(claim.text, evidence_text)
             geography_match = _compare_named_scope(claim.text, evidence_text, _GEOGRAPHY_MARKERS)
-            study_design_match = _compare_named_scope(claim.text, evidence_text, _STUDY_DESIGN_MARKERS)
+            study_design_match = _compare_named_scope(
+                claim.text, evidence_text, _STUDY_DESIGN_MARKERS
+            )
             methodology_signals = tuple(
                 marker
                 for marker, pattern in _METHODOLOGY_MARKERS.items()
