@@ -98,7 +98,7 @@ async def main() -> None:
     if settings.polza_search_planning_enabled and polza_client is not None:
         search_planner = PolzaSearchPlanner(
             client=polza_client,
-            model=settings.polza_fast_model,
+            model=settings.polza_analysis_model,
         )
     causal_assessor = None
     if settings.polza_causal_assessment_enabled and polza_client is not None:
