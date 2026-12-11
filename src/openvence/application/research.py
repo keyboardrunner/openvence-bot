@@ -334,8 +334,7 @@ class ResearchService:
                             fit
                             for fit in claim_source_fits
                             if fit.claim_text == passage.claim_text
-                            and fit.source_url
-                            in {passage.final_url, passage.requested_url}
+                            and fit.source_url in {passage.final_url, passage.requested_url}
                         ),
                         None,
                     )
