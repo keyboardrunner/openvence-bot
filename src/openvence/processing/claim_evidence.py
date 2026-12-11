@@ -60,6 +60,14 @@ class ClaimEvidenceSummary:
     origin_group_inconclusive: int = 0
 
     @property
+    def has_cross_group_conflict(self) -> bool:
+        """Whether distinct origin groups carry opposing support/contradiction signals.
+
+        This is a conflict flag, not proof that the groups are independent.
+        """
+        return self.origin_group_supports > 0 and self.origin_group_contradicts > 0
+
+    @property
     def distinct_sources(self) -> int:
         return len(self.signals)
 
