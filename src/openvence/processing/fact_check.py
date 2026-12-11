@@ -71,16 +71,23 @@ def select_synthesis_passages(
     """Select up to two best passages per claim, with a bounded total."""
     selected: list[tuple[str, CandidatePassage]] = []
     checkable = [claim for claim in claims if claim.checkable][:MAX_SYNTHESIS_CLAIMS]
-    for claim in checkable:
-        candidates = sorted(
+    candidates_by_claim = [
+        sorted(
             (item for item in passages if item.claim_text == claim.text),
             key=lambda item: item.relevance_score,
             reverse=True,
         )
-        for passage in candidates[:2]:
+        for claim in checkable
+    ]
+    # First give every claim one evidence slot, then spend remaining slots on
+    # a second passage so early claims cannot consume the whole budget.
+    for pass_index in range(2):
+        for candidates in candidates_by_claim:
+            if len(candidates) <= pass_index:
+                continue
             if len(selected) >= MAX_SYNTHESIS_PASSAGES:
                 return tuple(selected)
-            selected.append((f"E{len(selected) + 1}", passage))
+            selected.append((f"E{len(selected) + 1}", candidates[pass_index]))
     return tuple(selected)
 
 
@@ -99,9 +106,9 @@ def parse_fact_check_synthesis(
         raise FactCheckSynthesisError("fact-check response has an invalid top-level schema")
 
     expected_claims = {
-        claim.text for claim in claims if claim.checkable
+        claim.text
+        for claim in [item for item in claims if item.checkable][:MAX_SYNTHESIS_CLAIMS]
     }
-    expected_claims = set(list(expected_claims)[:MAX_SYNTHESIS_CLAIMS])
     passage_by_id = dict(evidence)
     seen_claims: set[str] = set()
     findings: list[ClaimFinding] = []
