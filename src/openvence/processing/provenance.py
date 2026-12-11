@@ -193,7 +193,9 @@ def _build_records(
                 text=text,
                 shingles=shingles,
                 token_count=len(tokens),
-                published_at=_parse_published_at(matched_page.published_at if matched_page else None),
+                published_at=_parse_published_at(
+                    matched_page.published_at if matched_page else None
+                ),
                 cited_urls=frozenset(
                     normalized
                     for citation in (matched_page.citations if matched_page else ())
