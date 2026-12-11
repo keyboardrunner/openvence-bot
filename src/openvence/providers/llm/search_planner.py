@@ -69,7 +69,7 @@ def parse_search_plan(
 def _valid_query(value: object) -> TypeGuard[str]:
     return (
         isinstance(value, str)
-        and bool(value.strip())
+        and len(value.strip()) >= 3
         and len(value.strip()) <= MAX_QUERY_CHARS
         and not any(ord(character) < 32 for character in value)
     )
