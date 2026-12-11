@@ -156,11 +156,7 @@ def assess_claim_source_fit(
                     f"критических деталей: {', '.join(mismatches)}. "
                     "Это сигнал не переносить вывод на данный тезис."
                 )
-            elif (
-                category in _PRIMARY_TYPES
-                and coverage >= 0.62
-                and claim.kind == ClaimKind.CAUSAL
-            ):
+            elif category in _PRIMARY_TYPES and coverage >= 0.62 and claim.kind == ClaimKind.CAUSAL:
                 role = "research_evidence_candidate"
                 explanation = (
                     "Есть тематически подходящий исследовательский материал, "
