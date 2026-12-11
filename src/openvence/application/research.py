@@ -460,7 +460,8 @@ def format_report(report: ResearchReport) -> str:
     if report.status == "search_unavailable":
         return (
             _format_claims(report.claims)
-            + _claim_analysis_note(report) + _search_planning_note(report)
+            + _claim_analysis_note(report)
+            + _search_planning_note(report)
             + (
                 "Openvence пока не может выполнить веб-поиск: не настроен ни один "
                 "поисковый API key.\n\n"
