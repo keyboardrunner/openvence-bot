@@ -33,8 +33,17 @@ def test_polza_is_optional_and_has_selected_model_defaults() -> None:
     assert settings.polza_api_key is None
     assert settings.polza_claim_analysis_enabled is False
     assert settings.polza_semantic_assessment_enabled is False
-    assert settings.polza_causal_assessment_enabled is True
+    assert settings.polza_causal_assessment_enabled is False
     assert settings.polza_base_url == "https://polza.ai/api/v1"
+
+
+def test_causal_assessment_can_be_explicitly_enabled() -> None:
+    settings = Settings(
+        _env_file=None,
+        telegram_bot_token="123456:secret",
+        polza_causal_assessment_enabled=True,
+    )  # type: ignore[call-arg]
+    assert settings.polza_causal_assessment_enabled is True
     assert settings.polza_analysis_model == "anthropic/claude-sonnet-5.5"
     assert settings.polza_fast_model == "deepseek/deepseek-v4.1-flash"
     assert settings.polza_translation_model == "tencent/hy-mt2-30b-a3b"
