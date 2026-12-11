@@ -88,7 +88,10 @@ _STUDY_DESIGN_MARKERS = {
 _SAMPLE_SIZE_PATTERNS = (
     re.compile(r"\b(?:sample size|sample of|n\s*[=:])\s*(?:is\s*)?(\d{1,9})\b", re.I),
     re.compile(r"\b(\d{1,9})\s+participants?\b", re.I),
-    re.compile(\n        r"(?:размер выборки|выборк[аи])\s*(?:составлял[аи]?|составил[аи]?|[:=]|из)?\s*(\d{1,9})",\n        re.I,\n    ),
+    re.compile(
+        r"(?:размер выборки|выборк[аи])\s*(?:составлял[аи]?|составил[аи]?|[:=]|из)?\s*(\d{1,9})",
+        re.I,
+    ),
     re.compile(r"\b(\d{1,9})\s+(?:участник(?:ов|а)|человек)\b", re.I),
 )
 _DATA_COLLECTION_METHODS = {
