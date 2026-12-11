@@ -34,8 +34,7 @@ async def format_ai_report(
     except Exception:
         return (
             "AI-синтез доказательств временно не сработал. "
-            "Ниже — найденные материалы без итогового AI-вердикта.\n\n"
-            + format_report(report)
+            "Ниже — найденные материалы без итогового AI-вердикта.\n\n" + format_report(report)
         )
     return render_fact_check_synthesis(synthesis)
 
