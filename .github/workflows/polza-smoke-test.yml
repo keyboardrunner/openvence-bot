@@ -2,6 +2,9 @@ name: Polza API smoke test
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - test/polza-live-smoke
 
 permissions:
   contents: read
