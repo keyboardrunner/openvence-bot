@@ -23,9 +23,7 @@ class PolzaCausalAssessor:
         self._client = client
         self._model = model
 
-    async def assess(
-        self, claim_text: str, passage: CandidatePassage
-    ) -> CausalPassageAssessment:
+    async def assess(self, claim_text: str, passage: CandidatePassage) -> CausalPassageAssessment:
         if not claim_text.strip() or len(claim_text) > MAX_CAUSAL_CLAIM_CHARS:
             raise CausalAssessmentError("causal claim is empty or exceeds the analysis limit")
         if not passage.text.strip() or len(passage.text) > MAX_CAUSAL_PASSAGE_CHARS:
