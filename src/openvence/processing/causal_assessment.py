@@ -79,6 +79,7 @@ class CausalPassageAssessment:
     rationale: str
     confidence: str
     method: str = "polza_causal_candidate_v1"
+    scope_mismatches: tuple[str, ...] = ()
 
 
 class CausalAssessor(Protocol):

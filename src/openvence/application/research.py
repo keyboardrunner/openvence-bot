@@ -8,6 +8,11 @@ import httpx
 
 from openvence.processing.assessment import PassageAssessment, assess_passages
 from openvence.processing.causal_assessment import CausalAssessor, CausalPassageAssessment
+from openvence.processing.causal_evidence import (
+    CausalEvidenceSummary,
+    summarize_causal_evidence,
+)
+from openvence.processing.causal_scope import apply_causal_scope_guardrail
 from openvence.processing.claim_evidence import ClaimEvidenceSummary, summarize_claim_evidence
 from openvence.processing.claim_source_fit import ClaimSourceFit, assess_claim_source_fit
 from openvence.processing.claims import Claim, ClaimKind, extract_claims
@@ -76,6 +81,7 @@ class ResearchReport:
     claim_evidence_summaries: tuple[ClaimEvidenceSummary, ...] = ()
     semantic_assessment_failures: int = 0
     causal_assessments: tuple[CausalPassageAssessment, ...] = ()
+    causal_evidence_summaries: tuple[CausalEvidenceSummary, ...] = ()
     causal_assessment_failures: int = 0
     provenance: ProvenanceReport | None = None
     pages_failed: int = 0
@@ -304,6 +310,7 @@ class ResearchService:
                 except Exception:
                     # Keep deterministic assessment and search results available.
                     semantic_assessment_failures += 1
+        claim_source_fits = assess_claim_source_fit(claims, pages, assessments)
         causal_assessments: list[CausalPassageAssessment] = []
         causal_assessment_failures = 0
         causal_claim_texts = {claim.text for claim in claims if claim.kind is ClaimKind.CAUSAL}
@@ -322,6 +329,19 @@ class ResearchService:
                     ):
                         causal_assessment_failures += 1
                         continue
+                    matching_source_fit = next(
+                        (
+                            fit
+                            for fit in claim_source_fits
+                            if fit.claim_text == passage.claim_text
+                            and fit.source_url in {passage.final_url, passage.requested_url}
+                        ),
+                        None,
+                    )
+                    causal_result = apply_causal_scope_guardrail(
+                        causal_result,
+                        matching_source_fit,
+                    )
                     causal_assessments.append(causal_result)
                 except Exception:
                     # Causal analysis is optional; deterministic evidence remains available.
@@ -331,7 +351,6 @@ class ResearchService:
                     >= MAX_CAUSAL_ASSESSMENTS_PER_RUN
                 ):
                     break
-        claim_source_fits = assess_claim_source_fit(claims, pages, assessments)
         provenance = analyze_source_provenance(
             tuple(item.source for item in ranked),
             pages,
@@ -342,6 +361,10 @@ class ResearchService:
             tuple(semantic_assessments),
             provenance.links,
             claim_source_fits,
+        )
+        causal_evidence_summaries = summarize_causal_evidence(
+            tuple(causal_assessments),
+            provenance.links,
         )
         return ResearchReport(
             submitted_text=text,
@@ -359,6 +382,7 @@ class ResearchService:
             claim_evidence_summaries=claim_evidence_summaries,
             semantic_assessment_failures=semantic_assessment_failures,
             causal_assessments=tuple(causal_assessments),
+            causal_evidence_summaries=causal_evidence_summaries,
             causal_assessment_failures=causal_assessment_failures,
             provenance=provenance,
             pages_failed=pages_failed,
@@ -470,6 +494,29 @@ def format_report(report: ResearchReport) -> str:
             "Предварительный анализ дизайна и ограничений по фрагменту источника; "
             "это не доказательство причинности и не итоговый вердикт."
         )
+        for causal_summary in report.causal_evidence_summaries:
+            lines.append(
+                f"Сводка по тезису: {causal_summary.source_count} URL; "
+                f"групп с сильными связями происхождения: {causal_summary.distinct_origin_groups}."
+            )
+            lines.append(
+                "Группы с признаками причинного дизайна: "
+                f"{causal_summary.causal_evidence_groups}; только ассоциация: "
+                f"{causal_summary.association_only_groups}; противоречат причинному тезису: "
+                f"{causal_summary.contradicting_groups}; неопределённые: "
+                f"{causal_summary.inconclusive_groups}."
+            )
+            if causal_summary.has_cross_group_conflict:
+                lines.append(
+                    "Есть противоположные причинные сигналы между группами без "
+                    "обнаруженной сильной связи. Это не доказывает независимость групп "
+                    "и не разрешает противоречие."
+                )
+            elif causal_summary.distinct_origin_groups > 1:
+                lines.append(
+                    "Отдельные группы не имеют обнаруженной сильной связи; их "
+                    "независимость не доказана. Подсчёт групп не является голосованием."
+                )
         for causal_item in report.causal_assessments:
             lines.append(
                 f"• [{causal_labels[causal_item.finding.value]}] "
@@ -482,6 +529,12 @@ def format_report(report: ResearchReport) -> str:
                 f"{causal_item.temporal_order.value}; смешивающие факторы: "
                 f"{causal_item.confounding.value}."
             )
+            if causal_item.scope_mismatches:
+                lines.append(
+                    "  ⚠️ Несовпадение области исследования: "
+                    f"{', '.join(causal_item.scope_mismatches)}. "
+                    "Причинный вывод не переносится на заявленный тезис."
+                )
             if causal_item.quote:
                 lines.append(f"  Дословная цитата: «{_one_line(causal_item.quote, 500)}»")
             lines.append(f"  Обоснование: {_one_line(causal_item.rationale, 450)}")
