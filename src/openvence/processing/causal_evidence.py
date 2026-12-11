@@ -109,11 +109,7 @@ def summarize_causal_evidence(
             members.sort()
             labels = {labels_by_url[url] for url in members}
             conflict = len(labels) > 1
-            finding = (
-                CausalFinding.INCONCLUSIVE.value
-                if conflict
-                else next(iter(labels))
-            )
+            finding = CausalFinding.INCONCLUSIVE.value if conflict else next(iter(labels))
             member_set = set(members)
             relations = tuple(
                 sorted(
@@ -127,9 +123,7 @@ def summarize_causal_evidence(
             )
             groups.append(
                 CausalOriginGroup(
-                    source_urls=tuple(
-                        display_urls[(claim_text, url)] for url in members
-                    ),
+                    source_urls=tuple(display_urls[(claim_text, url)] for url in members),
                     finding=finding,
                     relation_types=relations,
                     conflict=conflict,
