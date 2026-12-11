@@ -322,6 +322,7 @@ def _direction_hint(
         "Это временно-текстовый сигнал, не доказательство копирования или первичности.",
     )
 
+
 def _parse_published_at(value: str | None) -> datetime | None:
     if not value:
         return None
