@@ -1,0 +1,213 @@
+"""Claim-level synthesis contract for source-grounded fact-checking."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from enum import StrEnum
+
+from openvence.processing.claims import Claim
+from openvence.processing.evidence import CandidatePassage
+
+MAX_SYNTHESIS_CLAIMS = 8
+MAX_SYNTHESIS_PASSAGES = 12
+MAX_SYNTHESIS_RATIONALE_CHARS = 900
+MAX_SYNTHESIS_LIMITATION_CHARS = 240
+
+
+class FactCheckVerdict(StrEnum):
+    SUPPORTED = "supported"
+    MOSTLY_SUPPORTED = "mostly_supported"
+    MISLEADING = "misleading"
+    MOSTLY_FALSE = "mostly_false"
+    FALSE = "false"
+    UNVERIFIED = "unverified"
+    NOT_VERIFIABLE = "not_verifiable"
+
+
+class EvidenceStance(StrEnum):
+    SUPPORTS = "supports"
+    CONTRADICTS = "contradicts"
+    CONTEXT = "context"
+
+
+class FactCheckSynthesisError(RuntimeError):
+    """The model output could not be tied safely to retrieved source material."""
+
+
+@dataclass(frozen=True)
+class CitedEvidence:
+    """A model interpretation tied to an exact quote from one retrieved passage."""
+
+    passage: CandidatePassage
+    stance: EvidenceStance
+    quote: str
+
+
+@dataclass(frozen=True)
+class ClaimFinding:
+    """A cautious claim-level synthesis, not a source of new factual evidence."""
+
+    claim_text: str
+    verdict: FactCheckVerdict
+    confidence: str
+    rationale: str
+    limitations: tuple[str, ...]
+    evidence: tuple[CitedEvidence, ...]
+
+
+@dataclass(frozen=True)
+class FactCheckSynthesis:
+    """Validated findings for the submitted checkable claims."""
+
+    findings: tuple[ClaimFinding, ...]
+    model: str
+
+
+def select_synthesis_passages(
+    claims: tuple[Claim, ...],
+    passages: tuple[CandidatePassage, ...],
+) -> tuple[tuple[str, CandidatePassage], ...]:
+    """Select up to two best passages per claim, with a bounded total."""
+    selected: list[tuple[str, CandidatePassage]] = []
+    checkable = [claim for claim in claims if claim.checkable][:MAX_SYNTHESIS_CLAIMS]
+    candidates_by_claim = [
+        sorted(
+            (item for item in passages if item.claim_text == claim.text),
+            key=lambda item: item.relevance_score,
+            reverse=True,
+        )
+        for claim in checkable
+    ]
+    # First give every claim one evidence slot, then spend remaining slots on
+    # a second passage so early claims cannot consume the whole budget.
+    for pass_index in range(2):
+        for candidates in candidates_by_claim:
+            if len(candidates) <= pass_index:
+                continue
+            if len(selected) >= MAX_SYNTHESIS_PASSAGES:
+                return tuple(selected)
+            selected.append((f"E{len(selected) + 1}", candidates[pass_index]))
+    return tuple(selected)
+
+
+def parse_fact_check_synthesis(
+    payload: str,
+    claims: tuple[Claim, ...],
+    evidence: tuple[tuple[str, CandidatePassage], ...],
+    model: str,
+) -> FactCheckSynthesis:
+    """Validate every claim, evidence ID, and exact quote before rendering."""
+    try:
+        decoded = json.loads(payload)
+    except json.JSONDecodeError as exc:
+        raise FactCheckSynthesisError("fact-check response was not valid JSON") from exc
+    if not isinstance(decoded, dict) or not isinstance(decoded.get("assessments"), list):
+        raise FactCheckSynthesisError("fact-check response has an invalid top-level schema")
+
+    expected_claims = {
+        claim.text for claim in [item for item in claims if item.checkable][:MAX_SYNTHESIS_CLAIMS]
+    }
+    passage_by_id = dict(evidence)
+    seen_claims: set[str] = set()
+    findings: list[ClaimFinding] = []
+
+    for item in decoded["assessments"]:
+        if not isinstance(item, dict):
+            raise FactCheckSynthesisError("fact-check assessment must be an object")
+        claim_text = item.get("claim")
+        if (
+            not isinstance(claim_text, str)
+            or claim_text not in expected_claims
+            or claim_text in seen_claims
+        ):
+            raise FactCheckSynthesisError(
+                "fact-check response referenced an unknown or duplicate claim"
+            )
+        try:
+            verdict = FactCheckVerdict(item["verdict"])
+        except (KeyError, ValueError, TypeError) as exc:
+            raise FactCheckSynthesisError("fact-check response has an invalid verdict") from exc
+
+        confidence = item.get("confidence")
+        rationale = item.get("rationale")
+        limitations = item.get("limitations")
+        raw_evidence = item.get("evidence")
+        if (
+            not isinstance(confidence, str)
+            or confidence not in {"low", "medium", "high"}
+            or not isinstance(rationale, str)
+            or not rationale.strip()
+            or len(rationale) > MAX_SYNTHESIS_RATIONALE_CHARS
+            or not isinstance(limitations, list)
+            or len(limitations) > 5
+            or not all(
+                isinstance(value, str)
+                and value.strip()
+                and len(value) <= MAX_SYNTHESIS_LIMITATION_CHARS
+                for value in limitations
+            )
+            or not isinstance(raw_evidence, list)
+            or len(raw_evidence) > 6
+        ):
+            raise FactCheckSynthesisError("fact-check response does not match the expected schema")
+
+        cited: list[CitedEvidence] = []
+        seen_evidence: set[str] = set()
+        for citation in raw_evidence:
+            if not isinstance(citation, dict):
+                raise FactCheckSynthesisError("evidence citation must be an object")
+            evidence_id = citation.get("evidence_id")
+            quote = citation.get("quote")
+            stance_value = citation.get("stance")
+            if not isinstance(evidence_id, str) or not evidence_id:
+                raise FactCheckSynthesisError("evidence citation has an invalid evidence ID")
+            if not isinstance(stance_value, str):
+                raise FactCheckSynthesisError("evidence citation has an invalid stance")
+            try:
+                stance = EvidenceStance(stance_value)
+            except ValueError as exc:
+                raise FactCheckSynthesisError("evidence citation has an invalid stance") from exc
+            passage = passage_by_id.get(evidence_id)
+            if (
+                passage is None
+                or passage.claim_text != claim_text
+                or evidence_id in seen_evidence
+                or not isinstance(quote, str)
+                or not quote.strip()
+                or quote not in passage.text
+            ):
+                raise FactCheckSynthesisError(
+                    "evidence citation is not an exact quote from a passage for this claim"
+                )
+            seen_evidence.add(evidence_id)
+            cited.append(CitedEvidence(passage=passage, stance=stance, quote=quote))
+
+        if (
+            verdict
+            in {
+                FactCheckVerdict.SUPPORTED,
+                FactCheckVerdict.MOSTLY_SUPPORTED,
+                FactCheckVerdict.MISLEADING,
+                FactCheckVerdict.MOSTLY_FALSE,
+                FactCheckVerdict.FALSE,
+            }
+            and not cited
+        ):
+            raise FactCheckSynthesisError("a substantive verdict requires cited retrieved evidence")
+
+        seen_claims.add(claim_text)
+        findings.append(
+            ClaimFinding(
+                claim_text=claim_text,
+                verdict=verdict,
+                confidence=confidence,
+                rationale=rationale.strip(),
+                limitations=tuple(value.strip() for value in limitations),
+                evidence=tuple(cited),
+            )
+        )
+
+    if seen_claims != expected_claims:
+        raise FactCheckSynthesisError("fact-check response omitted one or more checkable claims")
+    return FactCheckSynthesis(findings=tuple(findings), model=model)
