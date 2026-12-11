@@ -116,7 +116,7 @@ def test_near_duplicate_urls_collapse_to_one_origin_group() -> None:
             _assessment(second, AssessmentLabel.SUPPORTS),
         ),
         provenance_links=(link,),
-    )
+    )[0][0][0]
 
     assert summary.distinct_sources == 2
     assert summary.supports == 2
