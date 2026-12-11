@@ -7,8 +7,8 @@ import sys
 from collections.abc import Awaitable, Callable
 
 from openvence.config import get_settings
-from openvence.providers.llm.polza import ChatMessage, PolzaAPIError, PolzaClient
 from openvence.processing.evidence import CandidatePassage
+from openvence.providers.llm.polza import ChatMessage, PolzaAPIError, PolzaClient
 from openvence.providers.llm.semantic_assessor import PolzaSemanticAssessor
 
 
