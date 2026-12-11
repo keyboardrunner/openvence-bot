@@ -45,7 +45,11 @@ async def run() -> int:
     try:
         models = await asyncio.wait_for(client.list_models(), timeout=25)
     except Exception as exc:
-        status = f" (HTTP {exc.status_code})" if isinstance(exc, PolzaAPIError) and exc.status_code else ""
+        status = (
+            f" (HTTP {exc.status_code})"
+            if isinstance(exc, PolzaAPIError) and exc.status_code
+            else ""
+        )
         print(f"Polza authentication/catalog: FAILED{status} ({type(exc).__name__})")
         return 1
 
@@ -91,14 +95,15 @@ async def run() -> int:
             raise RuntimeError("empty embedding")
         return f" — {model}, {dimensions} dimensions"
 
-    results.append(await _check(
-        "DeepSeek V4.1 Flash chat",
-        lambda: chat(
-            settings.polza_fast_model,
-            [{"role": "user", "content": "Reply with exactly: OPEN VENCE OK"}],
-            "fast",
-        ),
-    ))
+    results.append(
+        await _check(
+            "DeepSeek V4.1 Flash chat",
+            lambda: chat(
+                settings.polza_fast_model,
+                [{"role": "user", "content": "Reply with exactly: OPEN VENCE OK"}],
+            ),
+        )
+    )
     results.append(await _check("Claude Sonnet 5.5 semantic assessment", semantic))
     results.append(
         await _check(
