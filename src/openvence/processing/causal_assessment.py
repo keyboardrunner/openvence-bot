@@ -143,35 +143,37 @@ def parse_causal_assessment(
     # without an explicitly described identification strategy and temporal order.
     if finding is CausalFinding.CAUSAL_EVIDENCE:
         design_has_identification = (
-            study_design is StudyDesign.RANDOMIZED_EXPERIMENT
-            and identification is IdentificationStrategy.RANDOMIZED_ASSIGNMENT
-        ) or (
-            study_design is StudyDesign.QUASI_EXPERIMENTAL
-            and identification
-            in {
-                IdentificationStrategy.NATURAL_EXPERIMENT,
-                IdentificationStrategy.DIFFERENCE_IN_DIFFERENCES,
-                IdentificationStrategy.INSTRUMENTAL_VARIABLE,
-                IdentificationStrategy.REGRESSION_DISCONTINUITY,
-            }
-        ) or (
-            study_design in {StudyDesign.OBSERVATIONAL, StudyDesign.DESCRIPTIVE}
-            and identification in _STRONG_IDENTIFICATION
+            (
+                study_design is StudyDesign.RANDOMIZED_EXPERIMENT
+                and identification is IdentificationStrategy.RANDOMIZED_ASSIGNMENT
+            )
+            or (
+                study_design is StudyDesign.QUASI_EXPERIMENTAL
+                and identification
+                in {
+                    IdentificationStrategy.NATURAL_EXPERIMENT,
+                    IdentificationStrategy.DIFFERENCE_IN_DIFFERENCES,
+                    IdentificationStrategy.INSTRUMENTAL_VARIABLE,
+                    IdentificationStrategy.REGRESSION_DISCONTINUITY,
+                }
+            )
+            or (
+                study_design in {StudyDesign.OBSERVATIONAL, StudyDesign.DESCRIPTIVE}
+                and identification in _STRONG_IDENTIFICATION
+            )
         )
         if not design_has_identification:
             finding = CausalFinding.ASSOCIATION_ONLY
             rationale = (
                 "В источнике не распознана достаточно сильная стратегия причинной "
-                "идентификации; результат понижен до ассоциации. "
-                + rationale.strip()
+                "идентификации; результат понижен до ассоциации. " + rationale.strip()
             )
             confidence = "low"
         if temporal_order is not TemporalOrder.ESTABLISHED:
             finding = CausalFinding.ASSOCIATION_ONLY
             rationale = (
                 "Временной порядок причины и эффекта не установлен; "
-                "причинный вывод понижен до ассоциации. "
-                + rationale.strip()
+                "причинный вывод понижен до ассоциации. " + rationale.strip()
             )
             confidence = "low"
         if confounding in {
