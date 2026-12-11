@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from typing import TypeGuard
 
 from openvence.processing.claims import Claim
 from openvence.processing.query_planner import (
@@ -65,7 +66,7 @@ def parse_search_plan(
     return tuple(plans)
 
 
-def _valid_query(value: object) -> bool:
+def _valid_query(value: object) -> TypeGuard[str]:
     return (
         isinstance(value, str)
         and bool(value.strip())
