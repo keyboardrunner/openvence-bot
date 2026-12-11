@@ -34,7 +34,10 @@ async def run() -> int:
 
         analysis_model = settings.polza_analysis_model
         if analysis_model not in models:
-            print(f"Fast model succeeded, but configured analysis model is unavailable: {analysis_model}")
+            print(
+                "Fast model succeeded, but configured analysis model is unavailable: "
+                f"{analysis_model}"
+            )
             return 1
 
         claim = "The city recorded 120,000 visitors in 2025."
