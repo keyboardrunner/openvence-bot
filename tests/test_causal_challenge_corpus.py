@@ -1,4 +1,5 @@
 """Regression checks for the bilingual causal-assessment challenge fixture."""
+
 import json
 from pathlib import Path
 
