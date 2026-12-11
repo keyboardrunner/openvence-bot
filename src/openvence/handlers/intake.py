@@ -1,9 +1,10 @@
 """Explicit text intake for private chats and group replies."""
 
+from collections.abc import Awaitable, Callable
+
 from aiogram import F, Router
 from aiogram.filters import Command
 from aiogram.types import Message
-from collections.abc import Awaitable, Callable
 
 from openvence.application.research import ResearchReport, ResearchService, format_report
 
