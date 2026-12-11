@@ -61,6 +61,36 @@ async def run() -> int:
             relevance_score=1.0,
         )
         assessment = await PolzaSemanticAssessor(client, analysis_model).assess(claim, passage)
+
+        translation_model = settings.polza_translation_model
+        if translation_model not in models:
+            print(f"Configured translation model is unavailable: {translation_model}")
+            return 1
+        translation = await client.chat_completion(
+            translation_model,
+            [
+                {
+                    "role": "user",
+                    "content": (
+                        "Translate this Russian sentence into English. "
+                        "Return only the translation: Москва — столица России."
+                    ),
+                }
+            ],
+            max_tokens=48,
+        )
+        if not translation.content.strip():
+            print("Translation model returned an empty result.")
+            return 1
+
+        embedding_model = settings.polza_embedding_query_model
+        if embedding_model not in models:
+            print(f"Configured query embedding model is unavailable: {embedding_model}")
+            return 1
+        embedding = await client.embeddings(
+            embedding_model,
+            ["city visitor statistics 2025"],
+        )
     except PolzaAPIError as exc:
         status = f" (HTTP {exc.status_code})" if exc.status_code is not None else ""
         print(f"Polza smoke test failed{status}: {exc}")
