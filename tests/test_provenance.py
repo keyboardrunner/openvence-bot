@@ -212,7 +212,7 @@ def test_explicit_citation_direction_is_not_mistaken_for_copying() -> None:
     )
 
     assert report.links[0].relation == "cites_retrieved_source"
-    assert "первая публикация ссылается на вторую" in report.links[0].explanation
+    assert "левая публикация ссылается на правую" in report.links[0].explanation
     assert "не доказывает" in report.links[0].explanation
 
 
