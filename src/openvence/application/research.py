@@ -530,6 +530,12 @@ def format_report(report: ResearchReport) -> str:
                 f"{causal_item.temporal_order.value}; смешивающие факторы: "
                 f"{causal_item.confounding.value}."
             )
+            if causal_item.scope_mismatches:
+                lines.append(
+                    "  ⚠️ Несовпадение области исследования: "
+                    f"{', '.join(causal_item.scope_mismatches)}. "
+                    "Причинный вывод не переносится на заявленный тезис."
+                )
             if causal_item.quote:
                 lines.append(f"  Дословная цитата: «{_one_line(causal_item.quote, 500)}»")
             lines.append(f"  Обоснование: {_one_line(causal_item.rationale, 450)}")
