@@ -54,3 +54,20 @@ def test_ambiguous_short_or_question_segment_is_not_checkable() -> None:
 def test_invalid_limit_is_rejected() -> None:
     with pytest.raises(ValueError, match="at least 1"):
         extract_claims("A factual statement.", limit=0)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "The policy caused mortality to decline.",
+        "The decline happened because the policy changed.",
+        "The reform contributed to lower unemployment.",
+        "Реформа обусловила снижение безработицы.",
+        "Новая программа способствовала росту занятости.",
+        "Снижение смертности произошло благодаря вакцинации.",
+    ],
+)
+def test_detects_common_causal_claim_phrasings(text: str) -> None:
+    claim = extract_claims(text)[0]
+    assert claim.kind is ClaimKind.CAUSAL
+    assert claim.checkable is True
