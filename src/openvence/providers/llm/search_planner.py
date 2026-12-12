@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import TypeGuard
 
 from openvence.processing.claims import Claim
@@ -46,10 +47,18 @@ def parse_search_plan(
         claim_text = item.get("claim")
         neutral = item.get("neutral")
         counter = item.get("counter")
+        jurisdiction = item.get("jurisdiction_country")
         if not isinstance(claim_text, str) or claim_text not in by_text or claim_text in seen:
             raise SearchPlanningError("search plan referenced an unknown or duplicate claim")
         if not _valid_query(neutral) or not _valid_query(counter):
             raise SearchPlanningError("search queries must be non-empty and bounded")
+        if jurisdiction is not None and (
+            not isinstance(jurisdiction, str)
+            or not jurisdiction.strip()
+            or len(jurisdiction.strip()) > 80
+            or any(ord(character) < 32 for character in jurisdiction)
+        ):
+            raise SearchPlanningError("jurisdiction country must be null or a bounded country name")
         if neutral.strip().casefold() == counter.strip().casefold():
             raise SearchPlanningError("neutral and counter queries must differ")
         plans.append(
@@ -57,6 +66,7 @@ def parse_search_plan(
                 claim=by_text[claim_text],
                 neutral=neutral.strip(),
                 counter=counter.strip(),
+                jurisdiction_country=jurisdiction.strip() if isinstance(jurisdiction, str) else None,
             )
         )
         seen.add(claim_text)
@@ -129,6 +139,22 @@ class PolzaSearchPlanner:
                         "claim's language, adding an alternate-language query only when clearly "
                         "helpful. Return JSON only: "
                         '{"plans":[{"claim":"exact input claim",'
+                        '"neutral":"query","counter":"query"}]}. '
+                        "For each claim, infer the country whose laws, institutions, events, "
+                        "or population are actually being discussed (the claim's jurisdiction), "
+                        "not the country suggested merely by the text language or the source "
+                        "publisher. If evidence is insufficient or the claim genuinely spans "
+                        "multiple countries, set jurisdiction_country to null. Otherwise return "
+                        "the country's common short name. When a country is identified, make "
+                        "BOTH queries country-specific and use the country's language where "
+                        "appropriate. The neutral query must prioritize that country's primary "
+                        "sources (relevant ministry, regulator, parliament, court, statistical "
+                        "office, official statements) and reputable national media. The counter "
+                        "query must first seek local corrections, opposition, and alternative "
+                        "national reporting; it may broaden internationally only if useful. "
+                        "Do not treat language or .ru/.de/.com domains alone as proof of "
+                        "jurisdiction. Return JSON only with shape: "
+                        '{"plans":[{"claim":"exact input claim","jurisdiction_country":"Russia or null",'
                         '"neutral":"query","counter":"query"}]}. '
                         "Include exactly one plan for every supplied checkable claim. "
                         "Each query must be at most 500 characters."
