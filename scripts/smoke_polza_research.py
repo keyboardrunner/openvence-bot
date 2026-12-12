@@ -145,6 +145,10 @@ async def run() -> int:
         )
         print(f"FAIL: Polza request failed{status} ({type(exc).__name__}).")
         return 1
+    except RuntimeError as exc:
+        # RuntimeError messages above are fixed, sanitized validation diagnostics.
+        print(f"FAIL: {exc}")
+        return 1
     except Exception as exc:
         print(f"FAIL: research behavior validation ({type(exc).__name__}).")
         return 1
