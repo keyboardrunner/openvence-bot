@@ -4,7 +4,8 @@ from collections.abc import Awaitable, Callable
 
 from aiogram import F, Router
 from aiogram.filters import Command
-from aiogram.enums import ParseMode\nfrom aiogram.types import Message
+from aiogram.enums import ParseMode
+from aiogram.types import Message
 
 from openvence.application.research import ResearchReport, ResearchService, format_report
 
@@ -25,7 +26,11 @@ def create_intake_router(
             await message.answer(str(exc))
             return
         rendered = await report_formatter(report) if report_formatter else format_report(report)
-        await message.answer(\n            rendered,\n            disable_web_page_preview=True,\n            parse_mode=ParseMode.HTML if report_formatter else None,\n        )
+        await message.answer(
+            rendered,
+            disable_web_page_preview=True,
+            parse_mode=ParseMode.HTML if report_formatter else None,
+        )
 
     @router.message(Command("check"))
     async def check_reply_handler(message: Message) -> None:
