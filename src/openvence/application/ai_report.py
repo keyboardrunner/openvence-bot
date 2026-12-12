@@ -43,7 +43,7 @@ async def format_ai_report(
     except Exception:
         fallback = (
             "AI-синтез доказательств временно не сработал. "
-            "Ниже — найденные материалы без итогового AI-вердикта.\\n\\n"
+            "Ниже — найденные материалы без итогового AI-вердикта.\n\n"
             + format_report(report)
         )
         return escape(fallback)
@@ -90,4 +90,4 @@ def render_fact_check_synthesis(synthesis: FactCheckSynthesis) -> str:
                 lines.append(f"• {linked_title}{publisher_label}")
 
     lines.extend(["", "<i>OPEN THE EVIDENCE</i>"])
-    return "\\n".join(lines)
+    return "\n".join(lines)
