@@ -342,8 +342,7 @@ def _parse_freshness(
     if status in {FreshnessStatus.CURRENT, FreshnessStatus.OUTDATED} and (
         not cited
         or not any(
-            item.passage.published_at or _TEMPORAL_ANCHOR.search(item.quote)
-            for item in cited
+            item.passage.published_at or _TEMPORAL_ANCHOR.search(item.quote) for item in cited
         )
     ):
         raise FactCheckSynthesisError(
