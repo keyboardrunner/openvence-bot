@@ -85,9 +85,7 @@ def select_synthesis_passages(
     checkable = [claim for claim in claims if claim.checkable][:MAX_SYNTHESIS_CLAIMS]
     candidates_by_claim: list[list[CandidatePassage]] = []
     for claim in checkable:
-        candidates = [
-            item for item in passages if item.claim_text == claim.text
-        ]
+        candidates = [item for item in passages if item.claim_text == claim.text]
         if not candidates:
             candidates_by_claim.append([])
             continue
