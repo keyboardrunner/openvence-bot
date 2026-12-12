@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import StrEnum
@@ -14,6 +15,7 @@ MAX_SYNTHESIS_CLAIMS = 8
 MAX_SYNTHESIS_PASSAGES = 12
 MAX_SYNTHESIS_RATIONALE_CHARS = 900
 MAX_SYNTHESIS_LIMITATION_CHARS = 240
+_TEMPORAL_ANCHOR = re.compile(r"\\b(?:19|20)\\d{2}\\b|\\b\\d{1,2}[./-]\\d{1,2}[./-]\\d{2,4}\\b")
 
 
 class FactCheckVerdict(StrEnum):
@@ -337,8 +339,14 @@ def _parse_freshness(
         seen_ids.add(evidence_id)
         cited.append(CitedEvidence(passage=passage, stance=EvidenceStance.CONTEXT, quote=quote))
 
-    if status in {FreshnessStatus.CURRENT, FreshnessStatus.OUTDATED} and not cited:
+    if status in {FreshnessStatus.CURRENT, FreshnessStatus.OUTDATED} and (
+        not cited
+        or not any(
+            item.passage.published_at or _TEMPORAL_ANCHOR.search(item.quote)
+            for item in cited
+        )
+    ):
         raise FactCheckSynthesisError(
-            "current or outdated freshness status requires exact cited temporal evidence"
+            "current or outdated freshness status requires dated retrieved evidence"
         )
     return status, rationale.strip(), tuple(cited)
