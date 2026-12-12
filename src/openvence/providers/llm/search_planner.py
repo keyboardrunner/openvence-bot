@@ -150,6 +150,7 @@ class PolzaSearchPlanner:
                         "claim's language, adding an alternate-language query only when clearly "
                         "helpful. Return JSON only: "
                         '{"plans":[{"claim":"exact input claim",'
+                        '"jurisdiction_country":"country name or null",'
                         '"neutral":"query","counter":"query"}]}. '
                         "For each claim, infer the country whose laws, institutions, events, "
                         "or population are actually being discussed (the claim's jurisdiction), "
