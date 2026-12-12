@@ -7,6 +7,7 @@ on:
     paths:
       - scripts/smoke_polza_research.py
       - scripts/smoke_real_alcohol_claim.py
+      - scripts/smoke_sunjay_kapur_claim.py
       - .github/workflows/polza-research-live.yml
   workflow_dispatch:
 
@@ -42,10 +43,18 @@ jobs:
           POLZA_TIMEOUT_SECONDS: "25"
         run: uv run python scripts/smoke_polza_research.py
 
-      - name: Run bounded real-post research validation
+      - name: Run bounded Sunjay Kapur post research validation
         env:
           TELEGRAM_BOT_TOKEN: "smoke-test-placeholder"
           POLZA_API_KEY: ${{ secrets.POLZA_API_KEY }}
           TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
           POLZA_TIMEOUT_SECONDS: "25"
         run: uv run python scripts/smoke_real_alcohol_claim.py
+
+      - name: Run bounded Sunjay Kapur post research validation
+        env:
+          TELEGRAM_BOT_TOKEN: "smoke-test-placeholder"
+          POLZA_API_KEY: ${{ secrets.POLZA_API_KEY }}
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+          POLZA_TIMEOUT_SECONDS: "25"
+        run: uv run python scripts/smoke_sunjay_kapur_claim.py
