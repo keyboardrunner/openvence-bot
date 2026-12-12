@@ -168,7 +168,6 @@ def test_select_synthesis_passages_is_bounded_and_claim_scoped() -> None:
     assert selected[2][1].claim_text == first.text
 
 
-
 def test_freshness_is_independent_and_requires_exact_temporal_evidence() -> None:
     claim = _claim()
     passage = replace(
