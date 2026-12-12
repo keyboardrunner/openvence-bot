@@ -17,6 +17,7 @@ VERDICT_LABELS = {
     FactCheckVerdict.FALSE: "Не соответствует доказательствам",
     FactCheckVerdict.UNVERIFIED: "Не подтверждено",
     FactCheckVerdict.NOT_VERIFIABLE: "Нельзя проверить",
+}
 VERDICT_ICONS = {
     FactCheckVerdict.SUPPORTED: "✅",
     FactCheckVerdict.MOSTLY_SUPPORTED: "✅",
@@ -25,6 +26,7 @@ VERDICT_ICONS = {
     FactCheckVerdict.FALSE: "❌",
     FactCheckVerdict.UNVERIFIED: "⚪",
     FactCheckVerdict.NOT_VERIFIABLE: "⚪",
+}
 
 
 async def format_ai_report(
@@ -41,11 +43,11 @@ async def format_ai_report(
     except Exception:
         fallback = (
             "AI-синтез доказательств временно не сработал. "
-            "Ниже — найденные материалы без итогового AI-вердикта.\n\n"
+            "Ниже — найденные материалы без итогового AI-вердикта.\\n\\n"
             + format_report(report)
         )
         return escape(fallback)
-    return "\n".join(lines)
+    return render_fact_check_synthesis(synthesis)
 
 
 def render_fact_check_synthesis(synthesis: FactCheckSynthesis) -> str:
@@ -88,4 +90,4 @@ def render_fact_check_synthesis(synthesis: FactCheckSynthesis) -> str:
                 lines.append(f"• {linked_title}{publisher_label}")
 
     lines.extend(["", "<i>OPEN THE EVIDENCE</i>"])
-    return "\n".join(lines)
+    return "\\n".join(lines)
