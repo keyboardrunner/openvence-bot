@@ -96,12 +96,25 @@ def parse_fact_check_synthesis(
     claims: tuple[Claim, ...],
     evidence: tuple[tuple[str, CandidatePassage], ...],
     model: str,
+    finish_reason: str | None = None,
 ) -> FactCheckSynthesis:
     """Validate every claim, evidence ID, and exact quote before rendering."""
+    if finish_reason == "length":
+        raise FactCheckSynthesisError("fact-check response was truncated at the output token limit")
+    candidate = payload.strip()
+    if candidate.startswith("```"):
+        lines = candidate.splitlines()
+        if len(lines) >= 3 and lines[-1].strip() == "```":
+            language = lines[0].strip().lower()
+            if language in {"```", "```json"}:
+                candidate = "\n".join(lines[1:-1]).strip()
     try:
-        decoded = json.loads(payload)
+        decoded = json.loads(candidate)
     except json.JSONDecodeError as exc:
-        raise FactCheckSynthesisError("fact-check response was not valid JSON") from exc
+        raise FactCheckSynthesisError(
+            f"fact-check response was not valid JSON (length {len(payload)}, "
+            f"parse offset {exc.pos})"
+        ) from exc
     if not isinstance(decoded, dict) or not isinstance(decoded.get("assessments"), list):
         raise FactCheckSynthesisError("fact-check response has an invalid top-level schema")
 
