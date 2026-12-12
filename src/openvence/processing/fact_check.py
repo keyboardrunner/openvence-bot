@@ -15,7 +15,7 @@ MAX_SYNTHESIS_CLAIMS = 8
 MAX_SYNTHESIS_PASSAGES = 12
 MAX_SYNTHESIS_RATIONALE_CHARS = 900
 MAX_SYNTHESIS_LIMITATION_CHARS = 240
-_TEMPORAL_ANCHOR = re.compile(r"\\b(?:19|20)\\d{2}\\b|\\b\\d{1,2}[./-]\\d{1,2}[./-]\\d{2,4}\\b")
+_TEMPORAL_ANCHOR = re.compile(r"\b(?:19|20)\d{2}\b|\b\d{1,2}[./-]\d{1,2}[./-]\d{2,4}\b")
 
 
 class FactCheckVerdict(StrEnum):
