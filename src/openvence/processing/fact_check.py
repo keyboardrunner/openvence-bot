@@ -92,12 +92,23 @@ def select_synthesis_passages(
             candidates_by_claim.append([])
             continue
         best_match = max(candidates, key=lambda item: item.relevance_score)
-        latest_match = max(candidates, key=_publication_timestamp)
+        dated_candidates = [
+            item for item in candidates if _publication_timestamp(item) > 0
+        ]
+        latest_match = max(dated_candidates, key=_publication_timestamp) if dated_candidates else None
         selected = [best_match]
-        if latest_match is not best_match:
+        if (
+            latest_match is not None
+            and latest_match is not best_match
+            and _publication_timestamp(latest_match) > _publication_timestamp(best_match)
+        ):
             selected.append(latest_match)
-        if len(selected) == 1:
-            next_relevant = next((item for item in candidates if item is not best_match), None)
+        else:
+            next_relevant = max(
+                (item for item in candidates if item is not best_match),
+                key=lambda item: item.relevance_score,
+                default=None,
+            )
             if next_relevant is not None:
                 selected.append(next_relevant)
         candidates_by_claim.append(selected)
