@@ -43,8 +43,7 @@ async def format_ai_report(
     except Exception:
         fallback = (
             "AI-синтез доказательств временно не сработал. "
-            "Ниже — найденные материалы без итогового AI-вердикта.\n\n"
-            + format_report(report)
+            "Ниже — найденные материалы без итогового AI-вердикта.\n\n" + format_report(report)
         )
         return escape(fallback)
     return render_fact_check_synthesis(synthesis)
@@ -59,8 +58,7 @@ def render_fact_check_synthesis(synthesis: FactCheckSynthesis) -> str:
         verdict_icon = VERDICT_ICONS[finding.verdict]
         verdict_label = VERDICT_LABELS[finding.verdict]
         lines.append(
-            f"{verdict_icon} <b>{escape(verdict_label)}</b> "
-            "· ⚪ <b>Актуальность не установлена</b>"
+            f"{verdict_icon} <b>{escape(verdict_label)}</b> · ⚪ <b>Актуальность не установлена</b>"
         )
         lines.append("")
         lines.append(escape(finding.rationale))
