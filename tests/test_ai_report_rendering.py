@@ -26,7 +26,9 @@ def test_canonical_report_has_verdict_freshness_and_clickable_source() -> None:
     assert "⚪ <b>Актуальность не установлена</b>" in rendered
     assert "The main claim is supported." in rendered
     assert "⚠️ <b>Важный контекст</b>" in rendered
-    assert '<a href="https://example.com/report?a=1&amp;b=2">Evidence &lt;report&gt;</a>' in rendered
+    assert (
+        '<a href="https://example.com/report?a=1&amp;b=2">Evidence &lt;report&gt;</a>' in rendered
+    )
     assert "OPEN THE EVIDENCE" in rendered
 
 
