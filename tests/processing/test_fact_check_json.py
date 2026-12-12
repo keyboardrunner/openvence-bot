@@ -88,6 +88,4 @@ def test_parser_still_rejects_non_verbatim_quotes() -> None:
     payload = json.loads(_payload())
     payload["assessments"][0]["evidence"][0]["quote"] = "The city has 11 parks"
     with pytest.raises(FactCheckSynthesisError, match="exact quote"):
-        parse_fact_check_synthesis(
-            json.dumps(payload), (CLAIM,), EVIDENCE, "test-model"
-        )
+        parse_fact_check_synthesis(json.dumps(payload), (CLAIM,), EVIDENCE, "test-model")
