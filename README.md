@@ -1,7 +1,5 @@
 # Openvence
 
-**OPEN THE EVIDENCE.**
-
 Openvence is a Telegram-first fact-checking and open-source research assistant. It accepts claims and explicitly selected chat messages, searches public sources, and is being built to return traceable assessments with context, caveats, and citations.
 
 > Claims are easy. Evidence matters.
