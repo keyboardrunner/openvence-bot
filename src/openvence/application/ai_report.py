@@ -6,7 +6,7 @@ from html import escape
 from urllib.parse import urlsplit
 
 from openvence.application.research import ResearchReport, format_report
-from openvence.processing.fact_check import FactCheckSynthesis, FactCheckVerdict
+from openvence.processing.fact_check import FactCheckSynthesis, FactCheckVerdict, FreshnessStatus
 from openvence.providers.llm.fact_checker import PolzaFactChecker
 
 VERDICT_LABELS = {
@@ -26,6 +26,12 @@ VERDICT_ICONS = {
     FactCheckVerdict.FALSE: "❌",
     FactCheckVerdict.UNVERIFIED: "⚪",
     FactCheckVerdict.NOT_VERIFIABLE: "⚪",
+}
+FRESHNESS_LABELS = {
+    FreshnessStatus.CURRENT: "Актуально",
+    FreshnessStatus.OUTDATED: "Устарело",
+    FreshnessStatus.UNKNOWN: "Актуальность не установлена",
+    FreshnessStatus.NOT_APPLICABLE: "Не применимо",
 }
 
 
@@ -57,18 +63,23 @@ def render_fact_check_synthesis(synthesis: FactCheckSynthesis) -> str:
             lines.extend(["", "────────────", ""])
         verdict_icon = VERDICT_ICONS[finding.verdict]
         verdict_label = VERDICT_LABELS[finding.verdict]
+        freshness_label = FRESHNESS_LABELS[finding.freshness_status]
+        freshness_date = f" · на {synthesis.as_of}" if synthesis.as_of else ""
         lines.append(
-            f"{verdict_icon} <b>{escape(verdict_label)}</b> · ⚪ <b>Актуальность не установлена</b>"
+            f"{verdict_icon} <b>{escape(verdict_label)}</b> · "
+            f"⚪ <b>{escape(freshness_label + freshness_date)}</b>"
         )
         lines.append("")
         lines.append(escape(finding.rationale))
+        lines.append("")
+        lines.append(f"<b>Актуальность:</b> {escape(finding.freshness_rationale)}")
 
         if finding.limitations:
             lines.extend(["", "⚠️ <b>Важный контекст</b>"])
             lines.extend(f"• {escape(limitation)}" for limitation in finding.limitations)
 
         sources: dict[str, tuple[str, str]] = {}
-        for evidence in finding.evidence:
+        for evidence in (*finding.evidence, *finding.freshness_evidence):
             passage = evidence.passage
             url = passage.final_url
             title = passage.page_title or passage.publisher or "Источник"
