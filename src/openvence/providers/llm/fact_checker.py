@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime
 
 from openvence.processing.claims import Claim
 from openvence.processing.evidence import CandidatePassage
@@ -29,8 +30,10 @@ class PolzaFactChecker:
         self,
         claims: tuple[Claim, ...],
         passages: tuple[CandidatePassage, ...],
+        as_of: str | None = None,
     ) -> FactCheckSynthesis:
         selected = select_synthesis_passages(claims, passages)
+        assessment_date = as_of or datetime.now(UTC).date().isoformat()
         if not selected:
             raise ValueError("no retrieved passages are available for fact-check synthesis")
 
@@ -59,7 +62,17 @@ class PolzaFactChecker:
                         "passages; do not use prior knowledge, browsing assumptions, or search "
                         "snippets. Assess each exact claim independently. Compare support and "
                         "contradiction, dates, quantities, units, population, geography, scope, "
-                        "and causal limitations. Distinguish a source's own finding from quoted "
+                        "and causal limitations. Assess freshness separately from truth: freshness " 
+                        "does not make a claim true or false. Use current only when dated retrieved " 
+                        "evidence supports that the described status remains current as of the " 
+                        "assessment date; use outdated when later dated evidence supersedes the " 
+                        "described status or an old event is framed as happening now; use " 
+                        "not_applicable for timeless facts and fixed historical events not framed " 
+                        "as current; otherwise use unknown. Never infer freshness from the age of " 
+                        "a page alone. Distinguish event date, publication date, effective date, " 
+                        "data period, and assessment date. A current or outdated status requires " 
+                        "an exact quote from retrieved evidence with a clear temporal basis. " 
+                        "Do not use the truth verdict as a shortcut for freshness. Distinguish a source's own finding from quoted "
                         "allegations and opinions. Several URLs do not imply independent evidence; "
                         "do not count sources as votes. Do not infer causation from correlation. "
                         "If evidence is insufficient, conflicting without resolution, or outside "
@@ -99,4 +112,5 @@ class PolzaFactChecker:
             selected,
             completion.model or self._model,
             completion.finish_reason,
+            assessment_date,
         )
