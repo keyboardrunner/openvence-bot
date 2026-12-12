@@ -37,9 +37,10 @@ CASES = (
 )
 
 
-def _has_numeric_anchors(query: str, anchors: tuple[str, ...]) -> bool:
+def _missing_numeric_anchors(query: str, anchors: tuple[str, ...]) -> tuple[str, ...]:
     digits = re.sub(r"[^0-9.]", " ", query)
-    return all(anchor in digits.split() for anchor in anchors)
+    tokens = set(digits.split())
+    return tuple(anchor for anchor in anchors if anchor not in tokens)
 
 
 async def run() -> int:
@@ -71,9 +72,15 @@ async def run() -> int:
             neutral, counter = plan[0].neutral, plan[0].counter
             if neutral.casefold() == counter.casefold():
                 raise RuntimeError(f"case {index}: neutral and counter queries are identical")
-            if not _has_numeric_anchors(neutral, anchors) or not _has_numeric_anchors(
-                counter, anchors
-            ):
+            missing_neutral = _missing_numeric_anchors(neutral, anchors)
+            missing_counter = _missing_numeric_anchors(counter, anchors)
+            if missing_neutral or missing_counter:
+                print(f"DIAGNOSTIC: case {index} neutral query: {neutral}")
+                print(f"DIAGNOSTIC: case {index} counter query: {counter}")
+                print(
+                    "DIAGNOSTIC: missing numeric anchors — "
+                    f"neutral={list(missing_neutral)}, counter={list(missing_counter)}"
+                )
                 raise RuntimeError(
                     f"case {index}: key year/quantity was lost from a search direction"
                 )
