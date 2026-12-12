@@ -3,8 +3,8 @@
 from collections.abc import Awaitable, Callable
 
 from aiogram import F, Router
-from aiogram.filters import Command
 from aiogram.enums import ParseMode
+from aiogram.filters import Command
 from aiogram.types import Message
 
 from openvence.application.research import ResearchReport, ResearchService, format_report
