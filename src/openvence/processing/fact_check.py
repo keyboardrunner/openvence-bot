@@ -96,13 +96,13 @@ def select_synthesis_passages(
         latest_match = (
             max(dated_candidates, key=_publication_timestamp) if dated_candidates else None
         )
-        selected = [best_match]
+        claim_candidates = [best_match]
         if (
             latest_match is not None
             and latest_match is not best_match
             and _publication_timestamp(latest_match) > _publication_timestamp(best_match)
         ):
-            selected.append(latest_match)
+            claim_candidates.append(latest_match)
         else:
             next_relevant = max(
                 (item for item in candidates if item is not best_match),
@@ -110,8 +110,8 @@ def select_synthesis_passages(
                 default=None,
             )
             if next_relevant is not None:
-                selected.append(next_relevant)
-        candidates_by_claim.append(selected)
+                claim_candidates.append(next_relevant)
+        candidates_by_claim.append(claim_candidates)
     # First give every claim one evidence slot, then spend remaining slots on
     # a second passage so early claims cannot consume the whole budget.
     for pass_index in range(2):
@@ -301,9 +301,12 @@ def _parse_freshness(
     if not isinstance(raw, dict):
         raise FactCheckSynthesisError("freshness assessment must be an object")
 
+    status_value = raw.get("status")
+    if not isinstance(status_value, str):
+        raise FactCheckSynthesisError("freshness assessment has an invalid status")
     try:
-        status = FreshnessStatus(raw.get("status"))
-    except (ValueError, TypeError) as exc:
+        status = FreshnessStatus(status_value)
+    except ValueError as exc:
         raise FactCheckSynthesisError("freshness assessment has an invalid status") from exc
 
     rationale = raw.get("rationale")
@@ -324,7 +327,9 @@ def _parse_freshness(
             raise FactCheckSynthesisError("freshness citation must be an object")
         evidence_id = citation.get("evidence_id")
         quote = citation.get("quote")
-        passage = passage_by_id.get(evidence_id) if isinstance(evidence_id, str) else None
+        if not isinstance(evidence_id, str) or not evidence_id:
+            raise FactCheckSynthesisError("freshness citation has an invalid evidence ID")
+        passage = passage_by_id.get(evidence_id)
         if (
             passage is None
             or passage.claim_text != claim_text
