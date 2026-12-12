@@ -24,7 +24,11 @@ def test_canonical_report_has_verdict_freshness_and_clickable_source() -> None:
         freshness_rationale="The retrieved evidence does not establish a current temporal status.",
         freshness_evidence=(),
     )
-    synthesis = FactCheckSynthesis(findings=(finding,), model="test-model", as_of="2026-12-13")
+    synthesis = FactCheckSynthesis(
+        findings=(finding,),
+        model="test-model",
+        as_of="2026-12-13",
+    )
 
     rendered = render_fact_check_synthesis(synthesis)
 
