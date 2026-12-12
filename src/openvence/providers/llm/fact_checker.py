@@ -68,10 +68,10 @@ class PolzaFactChecker:
                         "assessment date; use outdated when later dated evidence supersedes the " 
                         "described status or an old event is framed as happening now; use " 
                         "not_applicable for timeless facts and fixed historical events not framed " 
-                        "as current; otherwise use unknown. Never infer freshness from the age of " 
-                        "a page alone. Distinguish event date, publication date, effective date, " 
-                        "data period, and assessment date. A current or outdated status requires " 
-                        "an exact quote from retrieved evidence with a clear temporal basis. " 
+                        "as current; otherwise use unknown. Never infer freshness from the age of "
+                        "a page alone. Distinguish event date, publication date, effective date, "
+                        "data period, and assessment date. A current or outdated status requires "
+                        "an exact quote from retrieved evidence with a clear temporal basis. "
                         "Do not use the truth verdict as a shortcut for freshness. Distinguish a source's own finding from quoted "
                         "allegations and opinions. Several URLs do not imply independent evidence; "
                         "do not count sources as votes. Do not infer causation from correlation. "
@@ -89,7 +89,10 @@ class PolzaFactChecker:
                         '"confidence":"low|medium|high","rationale":"brief evidence-grounded '
                         'explanation","limitations":["specific limitation"],"evidence":['
                         '{"evidence_id":"E1","stance":"supports|contradicts|context",'
-                        '"quote":"exact contiguous quote"}]}]}. Include exactly one assessment '
+                        '"quote":"exact contiguous quote"}],"freshness":{"status":"current|outdated|unknown|not_applicable",'
+                        '"rationale":"brief temporal explanation","evidence":['
+                        '{"evidence_id":"E1","quote":"exact contiguous temporal quote"}]}}]}. '
+                        'Include exactly one assessment '
                         "for every supplied claim. Cite only the most relevant passages, up to "
                         "six per claim. A substantive verdict requires at least one exact quote. "
                         "For unverified or not_verifiable, evidence may be empty. Do not invent "
@@ -99,7 +102,11 @@ class PolzaFactChecker:
                 {
                     "role": "user",
                     "content": json.dumps(
-                        {"claims": claim_payload, "evidence": evidence_payload},
+                        {
+                            "as_of": assessment_date,
+                            "claims": claim_payload,
+                            "evidence": evidence_payload,
+                        },
                         ensure_ascii=False,
                     ),
                 },
