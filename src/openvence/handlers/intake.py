@@ -3,6 +3,7 @@
 from collections.abc import Awaitable, Callable
 
 from aiogram import F, Router
+from aiogram.enums import ParseMode
 from aiogram.filters import Command
 from aiogram.types import Message
 
@@ -25,7 +26,11 @@ def create_intake_router(
             await message.answer(str(exc))
             return
         rendered = await report_formatter(report) if report_formatter else format_report(report)
-        await message.answer(rendered, disable_web_page_preview=True)
+        await message.answer(
+            rendered,
+            disable_web_page_preview=True,
+            parse_mode=ParseMode.HTML if report_formatter else None,
+        )
 
     @router.message(Command("check"))
     async def check_reply_handler(message: Message) -> None:
