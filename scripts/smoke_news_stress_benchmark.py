@@ -43,8 +43,7 @@ CASES = (
     Case(
         name="small_foreign_publisher",
         submitted_text=(
-            "https://bdglobaltimes.com/en/how-indian-media-portrayed-osman-hadi-"
-            "after-his-shooting/"
+            "https://bdglobaltimes.com/en/how-indian-media-portrayed-osman-hadi-after-his-shooting/"
         ),
         description="Small/lesser-known foreign publisher; long-form political report.",
     ),
@@ -124,10 +123,7 @@ def _print_case(case: Case, report, synthesis) -> None:
     for claim in report.claims:
         print(f"CLAIM ({'checkable' if claim.checkable else claim.kind.value}): {claim.text}")
     for trace in report.search_traces:
-        print(
-            f"SEARCH ({trace.direction}): {trace.query} "
-            f"[{len(trace.sources)} results]"
-        )
+        print(f"SEARCH ({trace.direction}): {trace.query} [{len(trace.sources)} results]")
     if synthesis is None:
         print("SYNTHESIS: skipped — no claim-linked retrieved passages.")
         return
@@ -202,8 +198,7 @@ async def run() -> int:
                     for claim in report.claims
                     if claim.checkable
                     and any(
-                        passage.claim_text == claim.text
-                        for passage in report.candidate_passages
+                        passage.claim_text == claim.text for passage in report.candidate_passages
                     )
                 )
                 if claims_with_passages:
@@ -212,9 +207,7 @@ async def run() -> int:
                             claims_with_passages,
                             report.candidate_passages,
                             as_of=(
-                                report.checked_at.date().isoformat()
-                                if report.checked_at
-                                else None
+                                report.checked_at.date().isoformat() if report.checked_at else None
                             ),
                             source_message_at=(
                                 report.source_message_at.isoformat()
