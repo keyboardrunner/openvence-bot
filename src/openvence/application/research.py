@@ -1,6 +1,7 @@
 """Search, retrieve, enrich, group, and locally rank candidate sources."""
 
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Protocol
 from urllib.parse import urlsplit
 
@@ -99,6 +100,9 @@ class ResearchReport:
     ai_claim_analysis_fallback: bool = False
     ai_search_planning_used: bool = False
     ai_search_planning_fallback: bool = False
+    checked_at: datetime | None = None
+    source_message_at: datetime | None = None
+    source_message_date_basis: str | None = None
 
 
 class ResearchService:
@@ -134,8 +138,14 @@ class ResearchService:
         self._causal_assessor = causal_assessor
         self._search_planner = search_planner
 
-    async def check(self, submitted_text: str) -> ResearchReport:
+    async def check(
+        self,
+        submitted_text: str,
+        source_message_at: datetime | None = None,
+        source_message_date_basis: str | None = None,
+    ) -> ResearchReport:
         """Search a statement, fetch bounded pages, then enrich and rank candidates."""
+        checked_at = datetime.now(UTC)
         text = submitted_text.strip()
         if not text:
             raise ValueError("submitted text must not be empty")
@@ -424,6 +434,9 @@ class ResearchService:
             ai_claim_analysis_fallback=ai_claim_analysis_fallback,
             ai_search_planning_used=ai_search_planning_used,
             ai_search_planning_fallback=ai_search_planning_fallback,
+            checked_at=checked_at,
+            source_message_at=source_message_at,
+            source_message_date_basis=source_message_date_basis,
         )
 
 
