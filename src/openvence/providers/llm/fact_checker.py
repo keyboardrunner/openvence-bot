@@ -31,6 +31,8 @@ class PolzaFactChecker:
         claims: tuple[Claim, ...],
         passages: tuple[CandidatePassage, ...],
         as_of: str | None = None,
+        source_message_at: str | None = None,
+        source_message_date_basis: str | None = None,
     ) -> FactCheckSynthesis:
         selected = select_synthesis_passages(claims, passages)
         assessment_date = as_of or datetime.now(UTC).date().isoformat()
@@ -72,7 +74,11 @@ class PolzaFactChecker:
                         "a page alone. Distinguish event date, publication date, effective date, "
                         "data period, and assessment date. A current or outdated status requires "
                         "an exact quote from retrieved evidence with a clear temporal basis. "
-                        "Do not use the truth verdict as a shortcut for freshness. Distinguish a source's own finding from quoted "
+                        "Do not use the truth verdict as a shortcut for freshness. If a Telegram "
+                        "source-message timestamp is supplied, use it only to interpret relative "
+                        "time words in that message; it is not necessarily the first publication "
+                        "date. Never treat the bot's receipt time as the source-message date. "
+                        "Distinguish a source's own finding from quoted "
                         "allegations and opinions. Several URLs do not imply independent evidence; "
                         "do not count sources as votes. Do not infer causation from correlation. "
                         "If evidence is insufficient, conflicting without resolution, or outside "
@@ -104,6 +110,14 @@ class PolzaFactChecker:
                     "content": json.dumps(
                         {
                             "as_of": assessment_date,
+                            "source_message_context": {
+                                "timestamp": source_message_at,
+                                "basis": source_message_date_basis,
+                                "note": (
+                                    "Telegram metadata is a temporal clue, not proof of "
+                                    "original publication or factual accuracy."
+                                ),
+                            },
                             "claims": claim_payload,
                             "evidence": evidence_payload,
                         },
