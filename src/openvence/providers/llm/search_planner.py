@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import re
 from typing import TypeGuard
 
 from openvence.processing.claims import Claim
@@ -61,12 +60,16 @@ def parse_search_plan(
             raise SearchPlanningError("jurisdiction country must be null or a bounded country name")
         if neutral.strip().casefold() == counter.strip().casefold():
             raise SearchPlanningError("neutral and counter queries must differ")
+        country = jurisdiction.strip() if isinstance(jurisdiction, str) else None
+        if country:
+            neutral = _include_country(neutral.strip(), country)
+            counter = _include_country(counter.strip(), country)
         plans.append(
             ClaimQueries(
                 claim=by_text[claim_text],
                 neutral=neutral.strip(),
                 counter=counter.strip(),
-                jurisdiction_country=jurisdiction.strip() if isinstance(jurisdiction, str) else None,
+                jurisdiction_country=country,
             )
         )
         seen.add(claim_text)
@@ -74,6 +77,14 @@ def parse_search_plan(
     if seen != set(by_text):
         raise SearchPlanningError("search plan omitted one or more checkable claims")
     return tuple(plans)
+
+
+def _include_country(query: str, country: str) -> str:
+    """Keep the inferred jurisdiction explicit in every local-first query."""
+    if country.casefold() in query.casefold():
+        return query
+    suffix = f" {country}"
+    return f"{query[: MAX_QUERY_CHARS - len(suffix)].rstrip()}{suffix}"
 
 
 def _valid_query(value: object) -> TypeGuard[str]:
