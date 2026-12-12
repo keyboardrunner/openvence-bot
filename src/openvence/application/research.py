@@ -218,7 +218,14 @@ class ResearchService:
         ai_search_planning_fallback = False
         if self._search_planner is not None:
             try:
-                proposed_plans = await self._search_planner.plan(claims, analysis_text)
+                planning_context = analysis_text
+                if source_message_at is not None:
+                    planning_context = (
+                        "Telegram source-message timestamp (platform metadata; not proof of "
+                        "first publication): "
+                        f"{source_message_at.isoformat()}\n{analysis_text}"
+                    )
+                proposed_plans = await self._search_planner.plan(claims, planning_context)
                 if proposed_plans:
                     search_plans = proposed_plans
                     ai_search_planning_used = True
