@@ -241,7 +241,6 @@ def test_current_or_outdated_freshness_requires_cited_evidence() -> None:
         )
 
 
-
 def test_select_synthesis_passages_includes_newest_dated_material() -> None:
     claim = _claim()
     older = replace(
