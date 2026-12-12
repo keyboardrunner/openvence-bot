@@ -64,9 +64,10 @@ class PolzaFactChecker:
                         "passages; do not use prior knowledge, browsing assumptions, or search "
                         "snippets. Assess each exact claim independently. Compare support and "
                         "contradiction, dates, quantities, units, population, geography, scope, "
-                        "and causal limitations. Assess freshness separately from truth: freshness "
-                        "does not make a claim true or false. Use current only when dated retrieved "
-                        "evidence supports that the described status remains current as of the "
+                        "and causal limitations. Assess freshness separately from truth: "
+                        "freshness does not make a claim true or false. Use current only when "
+                        "dated retrieved evidence supports that the described status remains "
+                        "current as of the "
                         "assessment date; use outdated when later dated evidence supersedes the "
                         "described status or an old event is framed as happening now; use "
                         "not_applicable for timeless facts and fixed historical events not framed "
@@ -95,7 +96,8 @@ class PolzaFactChecker:
                         '"confidence":"low|medium|high","rationale":"brief evidence-grounded '
                         'explanation","limitations":["specific limitation"],"evidence":['
                         '{"evidence_id":"E1","stance":"supports|contradicts|context",'
-                        '"quote":"exact contiguous quote"}],"freshness":{"status":"current|outdated|unknown|not_applicable",'
+                        '"quote":"exact contiguous quote"}],"freshness":'
+                        '{"status":"current|outdated|unknown|not_applicable",'
                         '"rationale":"brief temporal explanation","evidence":['
                         '{"evidence_id":"E1","quote":"exact contiguous temporal quote"}]}}]}. '
                         "Include exactly one assessment "
