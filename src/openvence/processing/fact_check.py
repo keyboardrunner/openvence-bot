@@ -31,6 +31,13 @@ class EvidenceStance(StrEnum):
     CONTEXT = "context"
 
 
+class FreshnessStatus(StrEnum):
+    CURRENT = "current"
+    OUTDATED = "outdated"
+    UNKNOWN = "unknown"
+    NOT_APPLICABLE = "not_applicable"
+
+
 class FactCheckSynthesisError(RuntimeError):
     """The model output could not be tied safely to retrieved source material."""
 
@@ -54,6 +61,9 @@ class ClaimFinding:
     rationale: str
     limitations: tuple[str, ...]
     evidence: tuple[CitedEvidence, ...]
+    freshness_status: FreshnessStatus = FreshnessStatus.UNKNOWN
+    freshness_rationale: str = "Отдельная оценка актуальности не предоставлена."
+    freshness_evidence: tuple[CitedEvidence, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -62,6 +72,7 @@ class FactCheckSynthesis:
 
     findings: tuple[ClaimFinding, ...]
     model: str
+    as_of: str | None = None
 
 
 def select_synthesis_passages(
@@ -97,6 +108,7 @@ def parse_fact_check_synthesis(
     evidence: tuple[tuple[str, CandidatePassage], ...],
     model: str,
     finish_reason: str | None = None,
+    as_of: str | None = None,
 ) -> FactCheckSynthesis:
     """Validate every claim, evidence ID, and exact quote before rendering."""
     if finish_reason == "length":
@@ -209,6 +221,12 @@ def parse_fact_check_synthesis(
         ):
             raise FactCheckSynthesisError("a substantive verdict requires cited retrieved evidence")
 
+        freshness_status, freshness_rationale, freshness_cited = _parse_freshness(
+            item.get("freshness"),
+            claim_text,
+            passage_by_id,
+        )
+
         seen_claims.add(claim_text)
         findings.append(
             ClaimFinding(
@@ -218,9 +236,72 @@ def parse_fact_check_synthesis(
                 rationale=rationale.strip(),
                 limitations=tuple(value.strip() for value in limitations),
                 evidence=tuple(cited),
+                freshness_status=freshness_status,
+                freshness_rationale=freshness_rationale,
+                freshness_evidence=freshness_cited,
             )
         )
 
     if seen_claims != expected_claims:
         raise FactCheckSynthesisError("fact-check response omitted one or more checkable claims")
-    return FactCheckSynthesis(findings=tuple(findings), model=model)
+    return FactCheckSynthesis(findings=tuple(findings), model=model, as_of=as_of)
+
+
+def _parse_freshness(
+    raw: object,
+    claim_text: str,
+    passage_by_id: dict[str, CandidatePassage],
+) -> tuple[FreshnessStatus, str, tuple[CitedEvidence, ...]]:
+    """Validate a separate temporal assessment and its exact retrieved quotes."""
+    if raw is None:
+        return (
+            FreshnessStatus.UNKNOWN,
+            "Модель не предоставила отдельную оценку временной актуальности.",
+            (),
+        )
+    if not isinstance(raw, dict):
+        raise FactCheckSynthesisError("freshness assessment must be an object")
+
+    try:
+        status = FreshnessStatus(raw.get("status"))
+    except (ValueError, TypeError) as exc:
+        raise FactCheckSynthesisError("freshness assessment has an invalid status") from exc
+
+    rationale = raw.get("rationale")
+    citations = raw.get("evidence")
+    if (
+        not isinstance(rationale, str)
+        or not rationale.strip()
+        or len(rationale) > 500
+        or not isinstance(citations, list)
+        or len(citations) > 6
+    ):
+        raise FactCheckSynthesisError("freshness assessment does not match the expected schema")
+
+    cited: list[CitedEvidence] = []
+    seen_ids: set[str] = set()
+    for citation in citations:
+        if not isinstance(citation, dict):
+            raise FactCheckSynthesisError("freshness citation must be an object")
+        evidence_id = citation.get("evidence_id")
+        quote = citation.get("quote")
+        passage = passage_by_id.get(evidence_id) if isinstance(evidence_id, str) else None
+        if (
+            passage is None
+            or passage.claim_text != claim_text
+            or evidence_id in seen_ids
+            or not isinstance(quote, str)
+            or not quote.strip()
+            or quote not in passage.text
+        ):
+            raise FactCheckSynthesisError(
+                "freshness citation is not an exact quote from a passage for this claim"
+            )
+        seen_ids.add(evidence_id)
+        cited.append(CitedEvidence(passage=passage, stance=EvidenceStance.CONTEXT, quote=quote))
+
+    if status in {FreshnessStatus.CURRENT, FreshnessStatus.OUTDATED} and not cited:
+        raise FactCheckSynthesisError(
+            "current or outdated freshness status requires exact cited temporal evidence"
+        )
+    return status, rationale.strip(), tuple(cited)
