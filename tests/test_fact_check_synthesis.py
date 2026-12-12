@@ -258,3 +258,42 @@ def test_select_synthesis_passages_includes_newest_dated_material() -> None:
 
     assert selected[0][1] == older
     assert selected[1][1] == newer
+
+
+
+def test_freshness_rejects_quotes_without_a_temporal_anchor() -> None:
+    claim = _claim()
+    passage = replace(
+        _passage("The city population is 2 million according to the census."),
+        published_at=None,
+    )
+    payload = {
+        "assessments": [
+            {
+                "claim": claim.text,
+                "verdict": "unverified",
+                "confidence": "low",
+                "rationale": "The claim remains unresolved.",
+                "limitations": [],
+                "evidence": [],
+                "freshness": {
+                    "status": "current",
+                    "rationale": "The status is current.",
+                    "evidence": [
+                        {
+                            "evidence_id": "E1",
+                            "quote": "The city population is 2 million",
+                        }
+                    ],
+                },
+            }
+        ]
+    }
+
+    with pytest.raises(FactCheckSynthesisError):
+        parse_fact_check_synthesis(
+            json.dumps(payload),
+            (claim,),
+            (("E1", passage),),
+            "test-model",
+        )
