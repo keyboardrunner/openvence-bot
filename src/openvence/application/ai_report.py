@@ -45,7 +45,15 @@ async def format_ai_report(
     if not any(claim.checkable for claim in report.claims) or not report.candidate_passages:
         return escape(format_report(report))
     try:
-        synthesis = await fact_checker.assess(report.claims, report.candidate_passages)
+        synthesis = await fact_checker.assess(
+            report.claims,
+            report.candidate_passages,
+            as_of=report.checked_at.date().isoformat() if report.checked_at else None,
+            source_message_at=(
+                report.source_message_at.isoformat() if report.source_message_at else None
+            ),
+            source_message_date_basis=report.source_message_date_basis,
+        )
     except Exception:
         fallback = (
             "AI-синтез доказательств временно не сработал. "
