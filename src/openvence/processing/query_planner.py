@@ -15,6 +15,7 @@ class ClaimQueries:
     claim: Claim
     neutral: str
     counter: str
+    jurisdiction_country: str | None = None
 
 
 def build_claim_queries(claim: Claim) -> ClaimQueries | None:
