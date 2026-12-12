@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import re
 import sys
+from decimal import Decimal, InvalidOperation
 
 from openvence.config import get_settings
 from openvence.processing.claims import Claim, ClaimKind
@@ -38,9 +39,20 @@ CASES = (
 
 
 def _missing_numeric_anchors(query: str, anchors: tuple[str, ...]) -> tuple[str, ...]:
-    digits = re.sub(r"[^0-9.]", " ", query)
-    tokens = set(digits.split())
-    return tuple(anchor for anchor in anchors if anchor not in tokens)
+    tokens: set[Decimal] = set()
+    for token in re.findall(r"\d+(?:[.,]\d+)?", query):
+        try:
+            tokens.add(Decimal(token.replace(",", ".")))
+        except InvalidOperation:
+            continue
+    missing: list[str] = []
+    for anchor in anchors:
+        try:
+            if Decimal(anchor.replace(",", ".")) not in tokens:
+                missing.append(anchor)
+        except InvalidOperation:
+            missing.append(anchor)
+    return tuple(missing)
 
 
 async def run() -> int:
