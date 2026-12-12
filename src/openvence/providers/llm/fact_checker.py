@@ -13,7 +13,7 @@ from openvence.processing.fact_check import (
 )
 from openvence.providers.llm.polza import PolzaClient
 
-MAX_FACT_CHECK_RESPONSE_TOKENS = 2_400
+MAX_FACT_CHECK_RESPONSE_TOKENS = 4_096
 
 
 class PolzaFactChecker:
@@ -98,4 +98,5 @@ class PolzaFactChecker:
             claims,
             selected,
             completion.model or self._model,
+            completion.finish_reason,
         )
