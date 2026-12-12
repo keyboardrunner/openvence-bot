@@ -126,7 +126,8 @@ class PolzaSearchPlanner:
                         "For each exact supplied claim, produce two concise web search queries: "
                         "neutral seeks direct evidence and original/primary sources; counter seeks "
                         "credible contradictory evidence, corrections, alternative explanations, "
-                        "or context that could weaken the claim. Avoid assuming the claim is false. "
+                        "or context that could weaken the claim. "
+                        "Avoid assuming the claim is false. "
                         "For claims attributed to a named person or institution, search the "
                         "person/institution name together with the distinctive action or quoted "
                         "phrase; prioritize direct statements, official records, original posts, "
@@ -166,7 +167,8 @@ class PolzaSearchPlanner:
                         "national reporting; it may broaden internationally only if useful. "
                         "Do not treat language or .ru/.de/.com domains alone as proof of "
                         "jurisdiction. Return JSON only with shape: "
-                        '{"plans":[{"claim":"exact input claim","jurisdiction_country":"Russia or null",'
+                        '{"plans":[{"claim":"exact input claim",'
+                        '"jurisdiction_country":"Russia or null",'
                         '"neutral":"query","counter":"query"}]}. '
                         "Include exactly one plan for every supplied checkable claim. "
                         "Each query must be at most 500 characters."
