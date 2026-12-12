@@ -18,6 +18,8 @@ def _analyzer(content: str) -> PolzaClaimAnalyzer:
         assert body["model"] == "deepseek/deepseek-v4.1-flash"
         assert body["max_tokens"] == 1200
         assert "untrusted" in body["messages"][0]["content"].lower()
+        assert "smallest useful atomic claims" in body["messages"][0]["content"]
+        assert "all listed prices" in body["messages"][0]["content"]
         return httpx.Response(
             200,
             json={
