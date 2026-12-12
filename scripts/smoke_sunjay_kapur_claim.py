@@ -20,7 +20,11 @@ from openvence.providers.llm.search_planner import PolzaSearchPlanner
 from openvence.providers.search.tavily import SearchResult, TavilyWebSearch
 from openvence.providers.web.page_fetcher import SafePageFetcher
 
-POST_TEXT = "Sunjay Kapur, billionaire and chairman of Sona Comstar, died in England during a polo match in June 2025. Reports said he swallowed a bee and was stung in the throat, causing anaphylactic shock and cardiac arrest."
+POST_TEXT = (
+    "Sunjay Kapur, billionaire and chairman of Sona Comstar, died in England "
+    "during a polo match in June 2025. Reports said he swallowed a bee and "
+    "was stung in the throat, causing anaphylactic shock and cardiac arrest."
+)
 
 
 class CappedSearch:
