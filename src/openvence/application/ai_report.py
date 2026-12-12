@@ -17,7 +17,6 @@ VERDICT_LABELS = {
     FactCheckVerdict.FALSE: "Не соответствует доказательствам",
     FactCheckVerdict.UNVERIFIED: "Не подтверждено",
     FactCheckVerdict.NOT_VERIFIABLE: "Нельзя проверить",
-}
 VERDICT_ICONS = {
     FactCheckVerdict.SUPPORTED: "✅",
     FactCheckVerdict.MOSTLY_SUPPORTED: "✅",
@@ -26,11 +25,6 @@ VERDICT_ICONS = {
     FactCheckVerdict.FALSE: "❌",
     FactCheckVerdict.UNVERIFIED: "⚪",
     FactCheckVerdict.NOT_VERIFIABLE: "⚪",
-}
-STANCE_LABELS = {
-    "supports": "поддерживает",
-    "contradicts": "противоречит",
-}
 
 
 async def format_ai_report(
@@ -51,7 +45,7 @@ async def format_ai_report(
             + format_report(report)
         )
         return escape(fallback)
-    return render_fact_check_synthesis(synthesis)
+    return "\n".join(lines)
 
 
 def render_fact_check_synthesis(synthesis: FactCheckSynthesis) -> str:
@@ -94,4 +88,4 @@ def render_fact_check_synthesis(synthesis: FactCheckSynthesis) -> str:
                 lines.append(f"• {linked_title}{publisher_label}")
 
     lines.extend(["", "<i>OPEN THE EVIDENCE</i>"])
-    return "\\n".join(lines)
+    return "\n".join(lines)
