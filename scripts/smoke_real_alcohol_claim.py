@@ -1,7 +1,7 @@
 """Bounded live research smoke test for the public alcohol-pricing Telegram post.
 
-Uses one public post, up to three AI-extracted claims, one search provider,
-up to six searches, two results per search, and at most three Polza calls.
+Uses one public post, up to four AI-extracted claims, one search provider,
+up to eight searches, two results per search, and at most three Polza calls.
 Retrieved pages—not model knowledge—are the only evidence supplied to synthesis.
 """
 
@@ -52,13 +52,13 @@ class CappedSearch:
 
 
 class ThreeClaimAnalyzer:
-    """Use AI extraction but cap the live case to three independently searchable claims."""
+    """Use AI extraction but cap the live case to four independently searchable claims."""
 
     def __init__(self, analyzer: PolzaClaimAnalyzer) -> None:
         self._analyzer = analyzer
 
     async def analyze(self, source_text: str) -> tuple[Claim, ...]:
-        return (await self._analyzer.analyze(source_text))[:3]
+        return (await self._analyzer.analyze(source_text))[:4]
 
 
 async def run() -> int:
@@ -120,6 +120,11 @@ async def run() -> int:
             f"      AI claims: {len(report.claims)}; search queries: {len(report.search_traces)}; "
             f"retrieved pages: {len(report.pages)}; passages: {len(report.candidate_passages)}"
         )
+        for claim in report.claims:
+            label = "checkable" if claim.checkable else claim.kind.value
+            print(f"EXTRACTED CLAIM ({label}): {claim.text}")
+        for trace in report.search_traces:
+            print(f"SEARCH ({trace.direction}): {trace.query}; results: {len(trace.sources)}")
         for finding in synthesis.findings:
             print(f"CLAIM: {finding.claim_text}")
             print(f"ASSESSMENT: {finding.verdict.value} ({finding.confidence})")

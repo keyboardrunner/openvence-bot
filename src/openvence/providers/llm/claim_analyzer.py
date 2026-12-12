@@ -47,13 +47,22 @@ class PolzaClaimAnalyzer:
                         "Return JSON only with shape: "
                         '{"claims":[{"text":"exact verbatim substring",'
                         '"kind":"factual|causal|prediction|opinion|ambiguous"}]}. '
-                        "Return at most 8 distinct claims. Every text value MUST be copied "
-                        "exactly and contiguously from the source, preserving its original "
+                        "Return up to 8 distinct, independently checkable claims. Identify "
+                        "each separate factual proposition, including claims embedded in "
+                        "attribution phrases, subordinate clauses, and sentences joined by "
+                        "conjunctions. Split compound statements into the smallest useful "
+                        "atomic claims, but only when each claim is an exact contiguous "
+                        "substring of the source. Do not merge separate speakers, actions, "
+                        "dates, prices, or historical comparisons into one claim. Preserve "
+                        "complete numeric detail and context (all listed prices, units, "
+                        "dates, and named entities) rather than extracting a vague fragment. "
+                        "Prioritize concrete event/decision claims, specific numeric claims, "
+                        "and attributed statements over repeated headlines or background. "
+                        "Every text value MUST be copied exactly from the source, preserving "
                         "language, spelling, numbers, dates, qualifiers, and negation. "
                         "Do not paraphrase, translate, correct, infer missing facts, or "
-                        "include your own explanation. Split compound statements into "
-                        "atomic spans only when each span is itself an exact substring. "
-                        "Classify opinions, predictions, and ambiguous fragments conservatively."
+                        "include your own explanation. Classify opinions, predictions, "
+                        "and ambiguous fragments conservatively."
                     ),
                 },
                 {

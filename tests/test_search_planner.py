@@ -73,6 +73,7 @@ class FakePolzaClient:
         return ChatCompletion(
             content=(
                 '{"plans":[{"claim":"The city raised its transit fares in 2025.",'
+                '"jurisdiction_country":"United States",'
                 '"neutral":"city transit fares official 2025",'
                 '"counter":"city transit fares unchanged 2025"}]}'
             ),
@@ -91,7 +92,16 @@ async def test_planner_uses_polza_once_with_bounded_context() -> None:
     assert model == "anthropic/claude-sonnet-5.5"
     assert max_tokens == 1_400
     assert len(messages[1]["content"]) < 2_000
-    assert result[0].neutral == "city transit fares official 2025"
+    assert result[0].neutral == "city transit fares official 2025 United States"
+    assert result[0].counter == "city transit fares unchanged 2025 United States"
+    assert result[0].jurisdiction_country == "United States"
+    prompt = messages[0]["content"]
+    assert "jurisdiction" in prompt
+    assert "primary sources" in prompt
+    prompt = messages[0]["content"]
+    assert "direct statements" in prompt
+    assert "formal institutional" in prompt
+    assert "originating order" in prompt
 
 
 @pytest.mark.asyncio

@@ -46,17 +46,30 @@ def parse_search_plan(
         claim_text = item.get("claim")
         neutral = item.get("neutral")
         counter = item.get("counter")
+        jurisdiction = item.get("jurisdiction_country")
         if not isinstance(claim_text, str) or claim_text not in by_text or claim_text in seen:
             raise SearchPlanningError("search plan referenced an unknown or duplicate claim")
         if not _valid_query(neutral) or not _valid_query(counter):
             raise SearchPlanningError("search queries must be non-empty and bounded")
+        if jurisdiction is not None and (
+            not isinstance(jurisdiction, str)
+            or not jurisdiction.strip()
+            or len(jurisdiction.strip()) > 80
+            or any(ord(character) < 32 for character in jurisdiction)
+        ):
+            raise SearchPlanningError("jurisdiction country must be null or a bounded country name")
         if neutral.strip().casefold() == counter.strip().casefold():
             raise SearchPlanningError("neutral and counter queries must differ")
+        country = jurisdiction.strip() if isinstance(jurisdiction, str) else None
+        if country:
+            neutral = _include_country(neutral.strip(), country)
+            counter = _include_country(counter.strip(), country)
         plans.append(
             ClaimQueries(
                 claim=by_text[claim_text],
                 neutral=neutral.strip(),
                 counter=counter.strip(),
+                jurisdiction_country=country,
             )
         )
         seen.add(claim_text)
@@ -64,6 +77,14 @@ def parse_search_plan(
     if seen != set(by_text):
         raise SearchPlanningError("search plan omitted one or more checkable claims")
     return tuple(plans)
+
+
+def _include_country(query: str, country: str) -> str:
+    """Keep the inferred jurisdiction explicit in every local-first query."""
+    if country.casefold() in query.casefold():
+        return query
+    suffix = f" {country}"
+    return f"{query[: MAX_QUERY_CHARS - len(suffix)].rstrip()}{suffix}"
 
 
 def _valid_query(value: object) -> TypeGuard[str]:
@@ -107,6 +128,19 @@ class PolzaSearchPlanner:
                         "credible contradictory evidence, corrections, alternative explanations, "
                         "or context that could weaken the claim. "
                         "Avoid assuming the claim is false. "
+                        "For claims attributed to a named person or institution, search the "
+                        "person/institution name together with the distinctive action or quoted "
+                        "phrase; prioritize direct statements, official records, original posts, "
+                        "interviews, and dated primary sources over biography pages or generic "
+                        "background. For claims that an institution supported, approved, or "
+                        "voted for something, explicitly distinguish a formal institutional "
+                        "decision from an individual member's opinion and search for the "
+                        "relevant vote, resolution, bill, or official statement. For numeric "
+                        "price/policy claims, include the date, product/category, unit, and "
+                        "key amounts where possible; seek the originating order, regulator, "
+                        "or ministry announcement as well as independent reporting. The "
+                        "counter-query should test the exact attribution and identify whether "
+                        "the proposal came from a different body or source. "
                         "Preserve every numeric anchor from the exact claim in BOTH queries: "
                         "years, dates, counts, percentages, prices, and measurements. Keep the "
                         "numeric value explicit as digits (for example, write 46 million or 46M, "
@@ -117,6 +151,24 @@ class PolzaSearchPlanner:
                         "claim's language, adding an alternate-language query only when clearly "
                         "helpful. Return JSON only: "
                         '{"plans":[{"claim":"exact input claim",'
+                        '"jurisdiction_country":"country name or null",'
+                        '"neutral":"query","counter":"query"}]}. '
+                        "For each claim, infer the country whose laws, institutions, events, "
+                        "or population are actually being discussed (the claim's jurisdiction), "
+                        "not the country suggested merely by the text language or the source "
+                        "publisher. If evidence is insufficient or the claim genuinely spans "
+                        "multiple countries, set jurisdiction_country to null. Otherwise return "
+                        "the country's common short name. When a country is identified, make "
+                        "BOTH queries country-specific and use the country's language where "
+                        "appropriate. The neutral query must prioritize that country's primary "
+                        "sources (relevant ministry, regulator, parliament, court, statistical "
+                        "office, official statements) and reputable national media. The counter "
+                        "query must first seek local corrections, opposition, and alternative "
+                        "national reporting; it may broaden internationally only if useful. "
+                        "Do not treat language or .ru/.de/.com domains alone as proof of "
+                        "jurisdiction. Return JSON only with shape: "
+                        '{"plans":[{"claim":"exact input claim",'
+                        '"jurisdiction_country":"Russia or null",'
                         '"neutral":"query","counter":"query"}]}. '
                         "Include exactly one plan for every supplied checkable claim. "
                         "Each query must be at most 500 characters."
