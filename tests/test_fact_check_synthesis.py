@@ -260,7 +260,6 @@ def test_select_synthesis_passages_includes_newest_dated_material() -> None:
     assert selected[1][1] == newer
 
 
-
 def test_freshness_rejects_quotes_without_a_temporal_anchor() -> None:
     claim = _claim()
     passage = replace(
