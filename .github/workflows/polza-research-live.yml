@@ -8,6 +8,8 @@ on:
       - scripts/smoke_polza_research.py
       - scripts/smoke_real_alcohol_claim.py
       - scripts/smoke_sunjay_kapur_claim.py
+      - src/openvence/providers/llm/fact_checker.py
+      - src/openvence/processing/fact_check.py
       - .github/workflows/polza-research-live.yml
   workflow_dispatch:
 
@@ -43,7 +45,7 @@ jobs:
           POLZA_TIMEOUT_SECONDS: "25"
         run: uv run python scripts/smoke_polza_research.py
 
-      - name: Run bounded Sunjay Kapur post research validation
+      - name: Run bounded alcohol post research validation
         env:
           TELEGRAM_BOT_TOKEN: "smoke-test-placeholder"
           POLZA_API_KEY: ${{ secrets.POLZA_API_KEY }}
