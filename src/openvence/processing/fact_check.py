@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from enum import StrEnum
 
 from openvence.processing.claims import Claim
@@ -79,17 +80,27 @@ def select_synthesis_passages(
     claims: tuple[Claim, ...],
     passages: tuple[CandidatePassage, ...],
 ) -> tuple[tuple[str, CandidatePassage], ...]:
-    """Select up to two best passages per claim, with a bounded total."""
+    """Select the best-matching and newest dated passage per claim, within a hard cap."""
     selected: list[tuple[str, CandidatePassage]] = []
     checkable = [claim for claim in claims if claim.checkable][:MAX_SYNTHESIS_CLAIMS]
-    candidates_by_claim = [
-        sorted(
-            (item for item in passages if item.claim_text == claim.text),
-            key=lambda item: item.relevance_score,
-            reverse=True,
-        )
-        for claim in checkable
-    ]
+    candidates_by_claim: list[list[CandidatePassage]] = []
+    for claim in checkable:
+        candidates = [
+            item for item in passages if item.claim_text == claim.text
+        ]
+        if not candidates:
+            candidates_by_claim.append([])
+            continue
+        best_match = max(candidates, key=lambda item: item.relevance_score)
+        latest_match = max(candidates, key=_publication_timestamp)
+        selected = [best_match]
+        if latest_match is not best_match:
+            selected.append(latest_match)
+        if len(selected) == 1:
+            next_relevant = next((item for item in candidates if item is not best_match), None)
+            if next_relevant is not None:
+                selected.append(next_relevant)
+        candidates_by_claim.append(selected)
     # First give every claim one evidence slot, then spend remaining slots on
     # a second passage so early claims cannot consume the whole budget.
     for pass_index in range(2):
@@ -100,6 +111,23 @@ def select_synthesis_passages(
                 return tuple(selected)
             selected.append((f"E{len(selected) + 1}", candidates[pass_index]))
     return tuple(selected)
+
+
+def _publication_timestamp(passage: CandidatePassage) -> float:
+    """Parse publisher-supplied publication dates for freshness-oriented selection."""
+    if not passage.published_at:
+        return 0.0
+    candidate = passage.published_at.strip().replace("Z", "+00:00")
+    try:
+        published = datetime.fromisoformat(candidate)
+    except ValueError:
+        try:
+            published = datetime.fromisoformat(candidate[:10])
+        except ValueError:
+            return 0.0
+    if published.tzinfo is None:
+        published = published.replace(tzinfo=UTC)
+    return published.timestamp()
 
 
 def parse_fact_check_synthesis(
