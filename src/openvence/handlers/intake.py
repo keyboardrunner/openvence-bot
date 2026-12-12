@@ -19,9 +19,30 @@ def create_intake_router(
     """Create intake handlers bound to the configured research service."""
     router = Router(name="intake")
 
-    async def run_check(message: Message, submitted_text: str) -> None:
+    async def run_check(
+        message: Message,
+        submitted_text: str,
+        source_message: Message | None = None,
+    ) -> None:
         try:
-            report = await research_service.check(submitted_text)
+            source_message_at = None
+            source_message_date_basis = None
+            if source_message is not None:
+                forward_origin = source_message.forward_origin
+                if forward_origin is not None:
+                    source_message_at = forward_origin.date
+                    source_message_date_basis = "telegram_forward_origin"
+                elif source_message is not message:
+                    source_message_at = source_message.date
+                    source_message_date_basis = "telegram_message_date"
+            if source_message_at is not None:
+                report = await research_service.check(
+                    submitted_text,
+                    source_message_at=source_message_at,
+                    source_message_date_basis=source_message_date_basis,
+                )
+            else:
+                report = await research_service.check(submitted_text)
         except ValueError as exc:
             await message.answer(str(exc))
             return
@@ -57,6 +78,6 @@ def create_intake_router(
     async def private_text_handler(message: Message) -> None:
         """Check ordinary text explicitly sent to the bot in a private chat."""
         if message.text:
-            await run_check(message, message.text)
+            await run_check(message, message.text, message)
 
     return router

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime
 
 from openvence.processing.claims import Claim
 from openvence.processing.evidence import CandidatePassage
@@ -29,8 +30,12 @@ class PolzaFactChecker:
         self,
         claims: tuple[Claim, ...],
         passages: tuple[CandidatePassage, ...],
+        as_of: str | None = None,
+        source_message_at: str | None = None,
+        source_message_date_basis: str | None = None,
     ) -> FactCheckSynthesis:
         selected = select_synthesis_passages(claims, passages)
+        assessment_date = as_of or datetime.now(UTC).date().isoformat()
         if not selected:
             raise ValueError("no retrieved passages are available for fact-check synthesis")
 
@@ -59,7 +64,22 @@ class PolzaFactChecker:
                         "passages; do not use prior knowledge, browsing assumptions, or search "
                         "snippets. Assess each exact claim independently. Compare support and "
                         "contradiction, dates, quantities, units, population, geography, scope, "
-                        "and causal limitations. Distinguish a source's own finding from quoted "
+                        "and causal limitations. Assess freshness separately from truth: "
+                        "freshness does not make a claim true or false. Use current only when "
+                        "dated retrieved evidence supports that the described status remains "
+                        "current as of the "
+                        "assessment date; use outdated when later dated evidence supersedes the "
+                        "described status or an old event is framed as happening now; use "
+                        "not_applicable for timeless facts and fixed historical events not framed "
+                        "as current; otherwise use unknown. Never infer freshness from the age of "
+                        "a page alone. Distinguish event date, publication date, effective date, "
+                        "data period, and assessment date. A current or outdated status requires "
+                        "an exact quote from retrieved evidence with a clear temporal basis. "
+                        "Do not use the truth verdict as a shortcut for freshness. If a Telegram "
+                        "source-message timestamp is supplied, use it only to interpret relative "
+                        "time words in that message; it is not necessarily the first publication "
+                        "date. Never treat the bot's receipt time as the source-message date. "
+                        "Distinguish a source's own finding from quoted "
                         "allegations and opinions. Several URLs do not imply independent evidence; "
                         "do not count sources as votes. Do not infer causation from correlation. "
                         "If evidence is insufficient, conflicting without resolution, or outside "
@@ -76,7 +96,11 @@ class PolzaFactChecker:
                         '"confidence":"low|medium|high","rationale":"brief evidence-grounded '
                         'explanation","limitations":["specific limitation"],"evidence":['
                         '{"evidence_id":"E1","stance":"supports|contradicts|context",'
-                        '"quote":"exact contiguous quote"}]}]}. Include exactly one assessment '
+                        '"quote":"exact contiguous quote"}],"freshness":'
+                        '{"status":"current|outdated|unknown|not_applicable",'
+                        '"rationale":"brief temporal explanation","evidence":['
+                        '{"evidence_id":"E1","quote":"exact contiguous temporal quote"}]}}]}. '
+                        "Include exactly one assessment "
                         "for every supplied claim. Cite only the most relevant passages, up to "
                         "six per claim. A substantive verdict requires at least one exact quote. "
                         "For unverified or not_verifiable, evidence may be empty. Do not invent "
@@ -86,7 +110,19 @@ class PolzaFactChecker:
                 {
                     "role": "user",
                     "content": json.dumps(
-                        {"claims": claim_payload, "evidence": evidence_payload},
+                        {
+                            "as_of": assessment_date,
+                            "source_message_context": {
+                                "timestamp": source_message_at,
+                                "basis": source_message_date_basis,
+                                "note": (
+                                    "Telegram metadata is a temporal clue, not proof of "
+                                    "original publication or factual accuracy."
+                                ),
+                            },
+                            "claims": claim_payload,
+                            "evidence": evidence_payload,
+                        },
                         ensure_ascii=False,
                     ),
                 },
@@ -99,4 +135,5 @@ class PolzaFactChecker:
             selected,
             completion.model or self._model,
             completion.finish_reason,
+            assessment_date,
         )

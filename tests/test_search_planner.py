@@ -102,6 +102,8 @@ async def test_planner_uses_polza_once_with_bounded_context() -> None:
     assert "direct statements" in prompt
     assert "formal institutional" in prompt
     assert "originating order" in prompt
+    assert "subsequent developments" in prompt
+    assert "corrections" in prompt
 
 
 @pytest.mark.asyncio

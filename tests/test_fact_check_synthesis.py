@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 
 import pytest
 
@@ -9,6 +10,7 @@ from openvence.processing.evidence import CandidatePassage
 from openvence.processing.fact_check import (
     FactCheckSynthesisError,
     FactCheckVerdict,
+    FreshnessStatus,
     parse_fact_check_synthesis,
     select_synthesis_passages,
 )
@@ -164,3 +166,133 @@ def test_select_synthesis_passages_is_bounded_and_claim_scoped() -> None:
     assert [item[0] for item in selected] == ["E1", "E2", "E3"]
     assert selected[1][1].claim_text == second.text
     assert selected[2][1].claim_text == first.text
+
+
+def test_freshness_is_independent_and_requires_exact_temporal_evidence() -> None:
+    claim = _claim()
+    passage = replace(
+        _passage("As of 2026-12-13, the city population is 2 million."),
+        published_at="2026-12-13",
+    )
+    payload = {
+        "assessments": [
+            {
+                "claim": claim.text,
+                "verdict": "unverified",
+                "confidence": "low",
+                "rationale": "The source does not establish the submitted claim.",
+                "limitations": [],
+                "evidence": [],
+                "freshness": {
+                    "status": "current",
+                    "rationale": "A dated source describes the status as of the assessment date.",
+                    "evidence": [
+                        {
+                            "evidence_id": "E1",
+                            "quote": "As of 2026-12-13, the city population is 2 million.",
+                        }
+                    ],
+                },
+            }
+        ]
+    }
+
+    result = parse_fact_check_synthesis(
+        json.dumps(payload),
+        (claim,),
+        (("E1", passage),),
+        "test-model",
+        as_of="2026-12-13",
+    )
+
+    finding = result.findings[0]
+    assert finding.verdict is FactCheckVerdict.UNVERIFIED
+    assert finding.freshness_status is FreshnessStatus.CURRENT
+    assert finding.freshness_evidence[0].quote.startswith("As of 2026-12-13")
+    assert result.as_of == "2026-12-13"
+
+
+def test_current_or_outdated_freshness_requires_cited_evidence() -> None:
+    claim = _claim()
+    payload = {
+        "assessments": [
+            {
+                "claim": claim.text,
+                "verdict": "unverified",
+                "confidence": "low",
+                "rationale": "There is not enough evidence.",
+                "limitations": [],
+                "evidence": [],
+                "freshness": {
+                    "status": "outdated",
+                    "rationale": "A later event superseded this information.",
+                    "evidence": [],
+                },
+            }
+        ]
+    }
+
+    with pytest.raises(FactCheckSynthesisError):
+        parse_fact_check_synthesis(
+            json.dumps(payload),
+            (claim,),
+            (("E1", _passage()),),
+            "test-model",
+        )
+
+
+def test_select_synthesis_passages_includes_newest_dated_material() -> None:
+    claim = _claim()
+    older = replace(
+        _passage("The city population was 2 million in the 2022 census."),
+        published_at="2022-05-01",
+        relevance_score=0.95,
+    )
+    newer = replace(
+        _passage("The latest 2026 estimate reports a population of 2.1 million."),
+        published_at="2026-11-20",
+        relevance_score=0.55,
+    )
+
+    selected = select_synthesis_passages((claim,), (older, newer))
+
+    assert selected[0][1] == older
+    assert selected[1][1] == newer
+
+
+def test_freshness_rejects_quotes_without_a_temporal_anchor() -> None:
+    claim = _claim()
+    passage = replace(
+        _passage("The city population is 2 million according to the census."),
+        published_at=None,
+    )
+    payload = {
+        "assessments": [
+            {
+                "claim": claim.text,
+                "verdict": "unverified",
+                "confidence": "low",
+                "rationale": "The claim remains unresolved.",
+                "limitations": [],
+                "evidence": [],
+                "freshness": {
+                    "status": "current",
+                    "rationale": "The status is current.",
+                    "evidence": [
+                        {
+                            "evidence_id": "E1",
+                            "quote": "The city population is 2 million",
+                        }
+                    ],
+                },
+            }
+        ]
+    }
+
+    with pytest.raises(FactCheckSynthesisError):
+        parse_fact_check_synthesis(
+            json.dumps(payload),
+            (claim,),
+            (("E1", passage),),
+            "test-model",
+        )
