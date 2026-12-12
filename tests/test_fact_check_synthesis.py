@@ -239,3 +239,23 @@ def test_current_or_outdated_freshness_requires_cited_evidence() -> None:
             (("E1", _passage()),),
             "test-model",
         )
+
+
+
+def test_select_synthesis_passages_includes_newest_dated_material() -> None:
+    claim = _claim()
+    older = replace(
+        _passage("The city population was 2 million in the 2022 census."),
+        published_at="2022-05-01",
+        relevance_score=0.95,
+    )
+    newer = replace(
+        _passage("The latest 2026 estimate reports a population of 2.1 million."),
+        published_at="2026-11-20",
+        relevance_score=0.55,
+    )
+
+    selected = select_synthesis_passages((claim,), (older, newer))
+
+    assert selected[0][1] == older
+    assert selected[1][1] == newer
