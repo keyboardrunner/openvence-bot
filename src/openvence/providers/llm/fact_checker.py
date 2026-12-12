@@ -98,7 +98,7 @@ class PolzaFactChecker:
                         '"quote":"exact contiguous quote"}],"freshness":{"status":"current|outdated|unknown|not_applicable",'
                         '"rationale":"brief temporal explanation","evidence":['
                         '{"evidence_id":"E1","quote":"exact contiguous temporal quote"}]}}]}. '
-                        'Include exactly one assessment '
+                        "Include exactly one assessment "
                         "for every supplied claim. Cite only the most relevant passages, up to "
                         "six per claim. A substantive verdict requires at least one exact quote. "
                         "For unverified or not_verifiable, evidence may be empty. Do not invent "
