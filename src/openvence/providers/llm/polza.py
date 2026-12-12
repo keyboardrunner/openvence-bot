@@ -137,7 +137,9 @@ class PolzaClient:
                 prompt_tokens=_optional_int(usage, "prompt_tokens"),
                 completion_tokens=_optional_int(usage, "completion_tokens"),
                 finish_reason=(
-                    choice.get("finish_reason") if isinstance(choice.get("finish_reason"), str) else None
+                    choice.get("finish_reason")
+                    if isinstance(choice.get("finish_reason"), str)
+                    else None
                 ),
             )
         except (KeyError, IndexError, TypeError) as exc:
