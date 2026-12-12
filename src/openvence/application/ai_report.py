@@ -30,7 +30,6 @@ VERDICT_ICONS = {
 STANCE_LABELS = {
     "supports": "поддерживает",
     "contradicts": "противоречит",
-    "context": "даёт контекст",
 }
 
 
@@ -48,7 +47,7 @@ async def format_ai_report(
     except Exception:
         fallback = (
             "AI-синтез доказательств временно не сработал. "
-            "Ниже — найденные материалы без итогового AI-вердикта.\\n\\n"
+            "Ниже — найденные материалы без итогового AI-вердикта.\n\n"
             + format_report(report)
         )
         return escape(fallback)
