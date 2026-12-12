@@ -62,7 +62,13 @@ class PolzaClaimAnalyzer:
                         "language, spelling, numbers, dates, qualifiers, and negation. "
                         "Do not paraphrase, translate, correct, infer missing facts, or "
                         "include your own explanation. Classify opinions, predictions, "
-                        "and ambiguous fragments conservatively."
+                        "and ambiguous fragments conservatively. Exclude page chrome and "
+                        "non-claims: timestamps, relative-time labels, navigation, captions, "
+                        "author/byline metadata, image credits, newsletter prompts, "
+                        "live-blog sign-offs, repeated headlines, and phrases such as "
+                        "'Thanks for reading'. Do not turn a page's interface text or "
+                        "publication metadata into a factual claim. Return an empty claims "
+                        "array when the source contains no substantive checkable propositions."
                     ),
                 },
                 {
