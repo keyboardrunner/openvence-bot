@@ -6,7 +6,11 @@ from html import escape
 from urllib.parse import urlsplit
 
 from openvence.application.research import ResearchReport, format_report
-from openvence.processing.fact_check import FactCheckSynthesis, FactCheckVerdict, FreshnessStatus
+from openvence.processing.fact_check import (
+    FactCheckSynthesis,
+    FactCheckVerdict,
+    FreshnessStatus,
+)
 from openvence.providers.llm.fact_checker import PolzaFactChecker
 
 VERDICT_LABELS = {
