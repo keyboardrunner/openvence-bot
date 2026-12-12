@@ -92,6 +92,10 @@ async def test_planner_uses_polza_once_with_bounded_context() -> None:
     assert max_tokens == 1_400
     assert len(messages[1]["content"]) < 2_000
     assert result[0].neutral == "city transit fares official 2025"
+    prompt = messages[0]["content"]
+    assert "direct statements" in prompt
+    assert "formal institutional" in prompt
+    assert "originating order" in prompt
 
 
 @pytest.mark.asyncio
