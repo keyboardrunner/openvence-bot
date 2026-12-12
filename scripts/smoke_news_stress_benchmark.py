@@ -15,6 +15,7 @@ from datetime import UTC, datetime
 from openvence.application.research import ResearchService
 from openvence.config import get_settings
 from openvence.processing.claims import Claim
+from openvence.processing.fact_check import FactCheckSynthesisError
 from openvence.providers.llm.claim_analyzer import PolzaClaimAnalyzer
 from openvence.providers.llm.fact_checker import PolzaFactChecker
 from openvence.providers.llm.polza import PolzaAPIError, PolzaClient
@@ -227,6 +228,11 @@ async def run() -> int:
                     failures += 1
                 if claims_with_passages and synthesis is None:
                     failures += 1
+            except FactCheckSynthesisError as exc:
+                failures += 1
+                print(f"\\n=== CASE: {case.name} ===")
+                # Parser messages are fixed, sanitized diagnostics; never print model output.
+                print(f"CASE_FAILURE: synthesis validation failed ({exc}).")
             except (TimeoutError, PolzaAPIError) as exc:
                 failures += 1
                 status = (
