@@ -200,7 +200,12 @@ class ResearchService:
             except Exception as exc:
                 # Keep the fallback safe while exposing only the exception class.
                 ai_claim_analysis_fallback = True
-                ai_claim_analysis_failure = type(exc).__name__
+                status_code = getattr(exc, "status_code", None)
+                ai_claim_analysis_failure = (
+                    f"{type(exc).__name__}_HTTP_{status_code}"
+                    if isinstance(status_code, int)
+                    else type(exc).__name__
+                )
         providers = tuple(
             provider
             for provider in (
@@ -242,7 +247,12 @@ class ResearchService:
             except Exception as exc:
                 # A failed or invalid AI plan never blocks deterministic search.
                 ai_search_planning_fallback = True
-                ai_search_planning_failure = type(exc).__name__
+                status_code = getattr(exc, "status_code", None)
+                ai_search_planning_failure = (
+                    f"{type(exc).__name__}_HTTP_{status_code}"
+                    if isinstance(status_code, int)
+                    else type(exc).__name__
+                )
         if search_plans is None:
             search_plans = plan_claim_searches(claims)
 
