@@ -75,7 +75,9 @@ async def test_fact_checker_retries_invalid_json_once_without_changing_model() -
         ]
     )
 
-    result = await PolzaFactChecker(cast(PolzaClient, client), "anthropic/claude-sonnet-5.5").assess(
+    result = await PolzaFactChecker(
+        cast(PolzaClient, client), "anthropic/claude-sonnet-5.5"
+    ).assess(
         (claim,),
         (passage,),
         as_of="2026-12-13",
