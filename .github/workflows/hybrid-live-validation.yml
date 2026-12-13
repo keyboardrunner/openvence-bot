@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - fix/hybrid-reliability-vps-readiness
     paths:
       - src/openvence/application/research.py
       - src/openvence/application/ai_report.py
@@ -45,5 +44,5 @@ jobs:
           TELEGRAM_BOT_TOKEN: "live-validation-placeholder"
           POLZA_API_KEY: ${{ secrets.POLZA_API_KEY }}
           TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
-          POLZA_TIMEOUT_SECONDS: "25"
+          POLZA_TIMEOUT_SECONDS: "45"
         run: uv run python scripts/smoke_news_stress_benchmark.py

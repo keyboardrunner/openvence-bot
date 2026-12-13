@@ -29,6 +29,9 @@ from openvence.processing.ranking import RankedSource, rank_sources
 from openvence.processing.research_engine import SearchTrace, run_independent_search
 from openvence.processing.semantic_assessment import SemanticAssessor, SemanticPassageAssessment
 from openvence.processing.source_types import classify_source, select_citation_followups
+from openvence.providers.llm.claim_analyzer import ClaimAnalysisError
+from openvence.providers.llm.polza import PolzaAPIError
+from openvence.providers.llm.search_planner import SearchPlanningError
 from openvence.providers.search.tavily import SearchResult
 from openvence.providers.web.page_fetcher import PageDocument, PageFetchError
 
@@ -98,8 +101,10 @@ class ResearchReport:
     input_url: str | None = None
     ai_claim_analysis_used: bool = False
     ai_claim_analysis_fallback: bool = False
+    ai_claim_analysis_failure: str | None = None
     ai_search_planning_used: bool = False
     ai_search_planning_fallback: bool = False
+    ai_search_planning_failure: str | None = None
     checked_at: datetime | None = None
     source_message_at: datetime | None = None
     source_message_date_basis: str | None = None
@@ -182,6 +187,10 @@ class ResearchService:
         claims = extract_claims(analysis_text)
         ai_claim_analysis_used = False
         ai_claim_analysis_fallback = False
+        ai_claim_analysis_failure: str | None = None
+        ai_search_planning_used = False
+        ai_search_planning_fallback = False
+        ai_search_planning_failure: str | None = None
         if self._claim_analyzer is not None:
             try:
                 ai_claims = await self._claim_analyzer.analyze(analysis_text)
@@ -190,10 +199,11 @@ class ResearchService:
                     ai_claim_analysis_used = True
                 else:
                     ai_claim_analysis_fallback = True
-            except Exception:
-                # Search and deterministic extraction continue if the optional
-                # model provider is unavailable or returns an invalid response.
+                    ai_claim_analysis_failure = "EmptyClaims"
+            except Exception as exc:
+                # Keep the fallback safe while exposing only the exception class.
                 ai_claim_analysis_fallback = True
+                ai_claim_analysis_failure = _safe_ai_failure_label(exc)
         providers = tuple(
             provider
             for provider in (
@@ -211,11 +221,11 @@ class ResearchService:
                 claims=claims,
                 ai_claim_analysis_used=ai_claim_analysis_used,
                 ai_claim_analysis_fallback=ai_claim_analysis_fallback,
+                ai_claim_analysis_failure=ai_claim_analysis_failure,
+                ai_search_planning_failure=ai_search_planning_failure,
             )
 
         search_plans = None
-        ai_search_planning_used = False
-        ai_search_planning_fallback = False
         if self._search_planner is not None:
             try:
                 planning_context = analysis_text
@@ -231,9 +241,11 @@ class ResearchService:
                     ai_search_planning_used = True
                 elif any(claim.checkable for claim in claims):
                     ai_search_planning_fallback = True
-            except Exception:
+                    ai_search_planning_failure = "EmptyPlan"
+            except Exception as exc:
                 # A failed or invalid AI plan never blocks deterministic search.
                 ai_search_planning_fallback = True
+                ai_search_planning_failure = _safe_ai_failure_label(exc)
         if search_plans is None:
             search_plans = plan_claim_searches(claims)
 
@@ -276,6 +288,8 @@ class ResearchService:
                 ai_claim_analysis_fallback=ai_claim_analysis_fallback,
                 ai_search_planning_used=ai_search_planning_used,
                 ai_search_planning_fallback=ai_search_planning_fallback,
+                ai_claim_analysis_failure=ai_claim_analysis_failure,
+                ai_search_planning_failure=ai_search_planning_failure,
             )
 
         pages: list[PageDocument] = [direct_page] if direct_page is not None else []
@@ -439,12 +453,23 @@ class ResearchService:
             input_url=input_url,
             ai_claim_analysis_used=ai_claim_analysis_used,
             ai_claim_analysis_fallback=ai_claim_analysis_fallback,
+            ai_claim_analysis_failure=ai_claim_analysis_failure,
             ai_search_planning_used=ai_search_planning_used,
             ai_search_planning_fallback=ai_search_planning_fallback,
+            ai_search_planning_failure=ai_search_planning_failure,
             checked_at=checked_at,
             source_message_at=source_message_at,
             source_message_date_basis=source_message_date_basis,
         )
+
+
+def _safe_ai_failure_label(exc: Exception) -> str:
+    """Expose only fixed, sanitized adapter/parser messages in diagnostics."""
+    if isinstance(exc, (PolzaAPIError, ClaimAnalysisError, SearchPlanningError)):
+        status_code = getattr(exc, "status_code", None)
+        suffix = f" HTTP_{status_code}" if isinstance(status_code, int) else ""
+        return f"{str(exc)}{suffix}"
+    return type(exc).__name__
 
 
 def _claim_analysis_note(report: ResearchReport) -> str:

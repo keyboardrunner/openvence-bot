@@ -118,6 +118,8 @@ def _print_case(case: Case, report, synthesis) -> None:
         f"claims_fallback={report.ai_claim_analysis_fallback}; "
         f"planner_ai={report.ai_search_planning_used}; "
         f"planner_fallback={report.ai_search_planning_fallback}; "
+        f"claim_error={report.ai_claim_analysis_failure or 'none'}; "
+        f"planner_error={report.ai_search_planning_failure or 'none'}; "
         f"queries={len(report.search_traces)}; pages={len(report.pages)}; "
         f"pages_failed={report.pages_failed}; passages={len(report.candidate_passages)}"
     )
@@ -159,7 +161,7 @@ async def run() -> int:
     client = PolzaClient(
         api_key=settings.polza_api_key,
         base_url=settings.polza_base_url,
-        timeout=min(settings.polza_timeout_seconds, 25),
+        timeout=min(settings.polza_timeout_seconds, 45),
     )
     sonnet_model = settings.polza_analysis_model
     deepseek_model = settings.polza_fast_model
@@ -182,6 +184,7 @@ async def run() -> int:
             search_planner=PolzaSearchPlanner(client, deepseek_model),
         )
         failures = 0
+        evidence_abstentions = 0
         for case in CASES:
             try:
                 report = await asyncio.wait_for(
@@ -225,8 +228,10 @@ async def run() -> int:
                     failures += 1
                 if report.ai_claim_analysis_fallback or report.ai_search_planning_fallback:
                     failures += 1
-                if not report.pages or not report.candidate_passages:
+                if not report.pages:
                     failures += 1
+                if not claims_with_passages and any(claim.checkable for claim in report.claims):
+                    evidence_abstentions += 1
                 if claims_with_passages and synthesis is None:
                     failures += 1
             except FactCheckSynthesisError as exc:
@@ -248,8 +253,24 @@ async def run() -> int:
                 print(f"\n=== CASE: {case.name} ===")
                 print(f"CASE_FAILURE: {type(exc).__name__}.")
 
-        print(f"\nSUMMARY: {len(CASES)} cases completed; diagnostic pipeline flags={failures}.")
-        print("NOTE: flags indicate retrieval/AI-path gaps, not necessarily incorrect verdicts.")
+        print(
+            f"\nSUMMARY: {len(CASES)} cases completed; diagnostic pipeline flags={failures}; "
+            f"evidence abstentions={evidence_abstentions}."
+        )
+        if failures:
+            print(
+                "READINESS: FAIL — inspect case-level AI fallback, retrieval, and synthesis "
+                "flags before treating this pipeline as pilot-ready."
+            )
+            print(
+                "NOTE: a readiness failure is not automatically an incorrect verdict; "
+                "it identifies a missing AI path or insufficient retrieved evidence."
+            )
+            return 1
+        print(
+            "READINESS: PASS — required stages completed; evidence-free cases abstained "
+            "without forcing a verdict."
+        )
         return 0
     except (TimeoutError, PolzaAPIError) as exc:
         status = (
