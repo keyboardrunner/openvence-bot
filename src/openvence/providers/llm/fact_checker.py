@@ -13,7 +13,7 @@ from openvence.processing.fact_check import (
     parse_fact_check_synthesis,
     select_synthesis_passages,
 )
-from openvence.providers.llm.polza import PolzaAPIError, PolzaClient
+from openvence.providers.llm.polza import ChatMessage, PolzaAPIError, PolzaClient
 
 MAX_FACT_CHECK_RESPONSE_TOKENS = 4_096
 
@@ -53,7 +53,7 @@ class PolzaFactChecker:
             for evidence_id, passage in selected
         ]
         claim_payload = [claim.text for claim in claims if claim.checkable][:8]
-        messages = [
+        messages: list[ChatMessage] = [
             {
                 "role": "system",
                 "content": (
