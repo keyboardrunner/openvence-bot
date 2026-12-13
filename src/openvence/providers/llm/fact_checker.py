@@ -166,6 +166,6 @@ class PolzaFactChecker:
                             ),
                         }
                     )
-    raise FactCheckSynthesisError(
-        "fact-check synthesis failed after one bounded retry"
-    ) from last_error
+        raise FactCheckSynthesisError(
+            "fact-check synthesis failed after one bounded retry"
+        ) from last_error
