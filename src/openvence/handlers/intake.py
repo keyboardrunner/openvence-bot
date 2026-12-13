@@ -72,7 +72,7 @@ def create_intake_router(
         if not target_text.strip():
             await message.answer("В выбранном сообщении нет текста для проверки.")
             return
-        await run_check(message, target_text)
+        await run_check(message, target_text, message.reply_to_message)
 
     @router.message(F.chat.type == "private", F.text, ~F.text.startswith("/"))
     async def private_text_handler(message: Message) -> None:

@@ -254,9 +254,24 @@ def parse_fact_check_synthesis(
             FactCheckVerdict.MOSTLY_FALSE,
             FactCheckVerdict.FALSE,
         }
+        # Parse freshness independently before deciding whether truth citations
+        # are valid. A bad truth quote must not erase a separately validated
+        # temporal assessment for the same claim.
+        try:
+            freshness_status, freshness_rationale, freshness_cited = _parse_freshness(
+                item.get("freshness"),
+                claim_text,
+                passage_by_id,
+            )
+        except FactCheckSynthesisError:
+            freshness_status = FreshnessStatus.UNKNOWN
+            freshness_rationale = (
+                "Временная цитата не прошла проверку; актуальность не установлена."
+            )
+            freshness_cited = ()
+
         if invalid_evidence_quote or (substantive_verdict and not cited):
-            # A bad citation invalidates this claim's assessment, not other claims.
-            # Never keep a substantive verdict after its evidence failed validation.
+            # A bad citation invalidates the truth assessment only.
             seen_claims.add(claim_text)
             findings.append(
                 ClaimFinding(
@@ -271,30 +286,12 @@ def parse_fact_check_synthesis(
                         "Цитата не прошла проверку на точное совпадение с найденным текстом.",
                     ),
                     evidence=(),
-                    freshness_status=FreshnessStatus.UNKNOWN,
-                    freshness_rationale=(
-                        "Актуальность не оценена, поскольку доказательства этого тезиса "
-                        "не прошли проверку."
-                    ),
-                    freshness_evidence=(),
+                    freshness_status=freshness_status,
+                    freshness_rationale=freshness_rationale,
+                    freshness_evidence=freshness_cited,
                 )
             )
             continue
-
-        try:
-            freshness_status, freshness_rationale, freshness_cited = _parse_freshness(
-                item.get("freshness"),
-                claim_text,
-                passage_by_id,
-            )
-        except FactCheckSynthesisError:
-            # Freshness is independent; a bad temporal citation must not discard
-            # an otherwise valid truth assessment or invalidate other claims.
-            freshness_status = FreshnessStatus.UNKNOWN
-            freshness_rationale = (
-                "Временная цитата не прошла проверку; актуальность не установлена."
-            )
-            freshness_cited = ()
 
         seen_claims.add(claim_text)
         findings.append(
