@@ -133,6 +133,7 @@ async def test_analyzer_accepts_article_sized_source_and_discards_page_chrome() 
     assert len(source) > 2_000
     assert [item.text for item in claims] == [claim]
 
+
 class TransientPolzaClient:
     def __init__(self) -> None:
         self.calls = 0
