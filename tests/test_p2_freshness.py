@@ -60,7 +60,7 @@ def test_valid_freshness_survives_invalid_truth_quote() -> None:
                     "evidence": [
                         {
                             "evidence_id": "E1",
-                            "quote": "На 13 декабря 2026 года власти подтвердили 11 погибших."
+                            "quote": "На 13 декабря 2026 года власти подтвердили 11 погибших.",
                         }
                     ],
                 },
@@ -103,9 +103,7 @@ def test_invalid_freshness_still_abstains_independently() -> None:
                 "freshness": {
                     "status": "outdated",
                     "rationale": "Unsupported date.",
-                    "evidence": [
-                        {"evidence_id": "E1", "quote": "A date not in the source."}
-                    ],
+                    "evidence": [{"evidence_id": "E1", "quote": "A date not in the source."}],
                 },
             }
         ]
