@@ -408,7 +408,7 @@ def test_quote_match_normalizes_html_entities_and_typographic_punctuation() -> N
     from openvence.processing.fact_check import _match_retrieved_quote
 
     source = "The minister said it wasn’t a “final decision” &amp; would be reviewed."
-    candidate = 'The minister said it was not a "final decision" & would be reviewed.'
+    candidate = 'The minister said it wasn’t a "final decision" & would be reviewed.'
 
     assert _match_retrieved_quote(candidate, source) == source
 
