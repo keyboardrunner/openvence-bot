@@ -386,9 +386,7 @@ def test_near_verbatim_quote_accepts_small_word_level_drift_and_returns_source_t
                 "confidence": "medium",
                 "rationale": "The retrieved passage supports the population figure.",
                 "limitations": [],
-                "evidence": [
-                    {"evidence_id": "E1", "stance": "supports", "quote": model_quote}
-                ],
+                "evidence": [{"evidence_id": "E1", "stance": "supports", "quote": model_quote}],
             }
         ]
     }
@@ -420,10 +418,7 @@ def test_near_quote_tolerance_rejects_paraphrases_and_unrelated_text() -> None:
         "The independent census report confirms the city population reached "
         "2 million residents in January."
     )
-    paraphrase = (
-        "An official demographic study says the urban area now has roughly "
-        "two million inhabitants."
-    )
+    paraphrase = "An official demographic study says the urban area now has roughly two million inhabitants."
 
     assert _match_retrieved_quote(paraphrase, source) is None
 
