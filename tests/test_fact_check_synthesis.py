@@ -418,7 +418,9 @@ def test_near_quote_tolerance_rejects_paraphrases_and_unrelated_text() -> None:
         "The independent census report confirms the city population reached "
         "2 million residents in January."
     )
-    paraphrase = "An official demographic study says the urban area now has roughly two million inhabitants."
+    paraphrase = (
+        "An official demographic study says the urban area now has roughly two million inhabitants."
+    )
 
     assert _match_retrieved_quote(paraphrase, source) is None
 
