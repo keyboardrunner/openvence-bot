@@ -83,9 +83,7 @@ async def test_analyzer_discards_paraphrases_and_unknown_claim_kinds() -> None:
 async def test_analyzer_accepts_a_complete_json_code_fence() -> None:
     claim = "The city council approved the plan."
     analyzer = _analyzer(
-        "```json\n"
-        + json.dumps({"claims": [{"text": claim, "kind": "factual"}]})
-        + "\n```"
+        "```json\n" + json.dumps({"claims": [{"text": claim, "kind": "factual"}]}) + "\n```"
     )
 
     result = await analyzer.analyze(claim)
@@ -100,12 +98,10 @@ async def test_analyzer_rejects_non_json_model_output() -> None:
 
 
 @pytest.mark.asyncio
-async def test_analyzer_uses_bounded_excerpts_for_long_sources_and_validates_against_full_text() -> None:
+async def test_analyzer_uses_bounded_excerpts_for_long_sources_and_validates_against_full_text() -> (\n    None\n):
     claim = "The ministry approved the revised policy on 12 December."
     source = ("Background text without claims. " * 900) + claim
-    analyzer = _analyzer(
-        json.dumps({"claims": [{"text": claim, "kind": "factual"}]})
-    )
+    analyzer = _analyzer(json.dumps({"claims": [{"text": claim, "kind": "factual"}]}))
 
     claims = await analyzer.analyze(source)
 
