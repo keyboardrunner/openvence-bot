@@ -17,6 +17,9 @@ from openvence.processing.causal_scope import apply_causal_scope_guardrail
 from openvence.processing.claim_evidence import ClaimEvidenceSummary, summarize_claim_evidence
 from openvence.processing.claim_source_fit import ClaimSourceFit, assess_claim_source_fit
 from openvence.processing.claims import Claim, ClaimKind, extract_claims
+from openvence.providers.llm.claim_analyzer import ClaimAnalysisError
+from openvence.providers.llm.polza import PolzaAPIError
+from openvence.providers.llm.search_planner import SearchPlanningError
 from openvence.processing.clustering import StoryGroup, group_related_stories
 from openvence.processing.evidence import CandidatePassage, extract_candidate_passages
 from openvence.processing.provenance import (
@@ -200,12 +203,7 @@ class ResearchService:
             except Exception as exc:
                 # Keep the fallback safe while exposing only the exception class.
                 ai_claim_analysis_fallback = True
-                status_code = getattr(exc, "status_code", None)
-                ai_claim_analysis_failure = (
-                    f"{type(exc).__name__}_HTTP_{status_code}"
-                    if isinstance(status_code, int)
-                    else type(exc).__name__
-                )
+                ai_claim_analysis_failure = _safe_ai_failure_label(exc)
         providers = tuple(
             provider
             for provider in (
@@ -247,12 +245,7 @@ class ResearchService:
             except Exception as exc:
                 # A failed or invalid AI plan never blocks deterministic search.
                 ai_search_planning_fallback = True
-                status_code = getattr(exc, "status_code", None)
-                ai_search_planning_failure = (
-                    f"{type(exc).__name__}_HTTP_{status_code}"
-                    if isinstance(status_code, int)
-                    else type(exc).__name__
-                )
+                ai_search_planning_failure = _safe_ai_failure_label(exc)
         if search_plans is None:
             search_plans = plan_claim_searches(claims)
 
@@ -468,6 +461,15 @@ class ResearchService:
             source_message_at=source_message_at,
             source_message_date_basis=source_message_date_basis,
         )
+
+
+def _safe_ai_failure_label(exc: Exception) -> str:
+    """Expose only fixed, sanitized adapter/parser messages in diagnostics."""
+    if isinstance(exc, (PolzaAPIError, ClaimAnalysisError, SearchPlanningError)):
+        status_code = getattr(exc, "status_code", None)
+        suffix = f" HTTP_{status_code}" if isinstance(status_code, int) else ""
+        return f"{str(exc)}{suffix}"
+    return type(exc).__name__
 
 
 def _claim_analysis_note(report: ResearchReport) -> str:
