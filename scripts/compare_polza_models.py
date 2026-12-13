@@ -15,6 +15,8 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any
 
+from pydantic import SecretStr
+
 from openvence.config import get_settings
 from openvence.processing.claims import Claim, ClaimKind
 from openvence.processing.evidence import CandidatePassage
@@ -27,9 +29,6 @@ from openvence.providers.llm.polza import (
     PolzaClient,
 )
 from openvence.providers.llm.search_planner import PolzaSearchPlanner
-
-from pydantic import SecretStr
-
 
 # Polza catalogue rates observed 2026-12-13, RUB per million tokens.
 # Estimate uses uncached input rates; actual charge may differ due to cache/provider routing.
