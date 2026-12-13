@@ -357,26 +357,26 @@ def _match_retrieved_quote(candidate: str, passage_text: str) -> str | None:
                     source_tokens[start][1] : source_tokens[start + len(candidate_tokens) - 1][2]
                 ]
 
-    candidate_tokens = _quote_tokens(candidate)
+    fuzzy_candidate_tokens = _quote_tokens(candidate)
     # Very short quotations are too easy to match accidentally; require exact
     # normalized equality for fewer than five lexical tokens.
-    if len(candidate_tokens) < 5 or len(candidate.strip()) < 30:
+    if len(fuzzy_candidate_tokens) < 5 or len(candidate.strip()) < 30:
         return None
 
     matcher = SequenceMatcher(
         None,
-        [token[0] for token in candidate_tokens],
+        [token[0] for token in fuzzy_candidate_tokens],
         [token[0] for token in source_tokens],
         autojunk=False,
     )
     blocks = [block for block in matcher.get_matching_blocks() if block.size]
     matched_words = sum(block.size for block in blocks)
-    if matched_words / len(candidate_tokens) < 0.92:
+    if matched_words / len(fuzzy_candidate_tokens) < 0.92:
         return None
 
     source_start = min(block.b for block in blocks)
     source_end = max(block.b + block.size for block in blocks)
-    if (source_end - source_start) / len(candidate_tokens) > 1.12:
+    if (source_end - source_start) / len(fuzzy_candidate_tokens) > 1.12:
         return None
 
     return passage_text[source_tokens[source_start][1] : source_tokens[source_end - 1][2]]
