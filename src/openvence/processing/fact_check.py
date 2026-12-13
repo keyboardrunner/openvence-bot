@@ -251,9 +251,7 @@ def parse_fact_check_synthesis(
                 invalid_evidence_quote = True
                 break
             seen_evidence.add(evidence_id)
-            cited.append(
-                CitedEvidence(passage=passage, stance=stance, quote=matched_quote)
-            )
+            cited.append(CitedEvidence(passage=passage, stance=stance, quote=matched_quote))
 
         substantive_verdict = verdict in {
             FactCheckVerdict.SUPPORTED,
@@ -344,9 +342,7 @@ def _match_retrieved_quote(candidate: str, passage_text: str) -> str | None:
         return None
 
     # First handle harmless serialization and typography differences.
-    normalized_candidate = " ".join(
-        token[0] for token in _quote_tokens(candidate)
-    )
+    normalized_candidate = " ".join(token[0] for token in _quote_tokens(candidate))
     source_tokens = _quote_tokens(passage_text)
     normalized_source = " ".join(token[0] for token in source_tokens)
     if not normalized_candidate or not source_tokens:
@@ -355,7 +351,9 @@ def _match_retrieved_quote(candidate: str, passage_text: str) -> str | None:
     if normalized_candidate in normalized_source:
         candidate_tokens = normalized_candidate.split()
         for start in range(len(source_tokens) - len(candidate_tokens) + 1):
-            if [token[0] for token in source_tokens[start : start + len(candidate_tokens)]] == candidate_tokens:
+            if [
+                token[0] for token in source_tokens[start : start + len(candidate_tokens)]
+            ] == candidate_tokens:
                 return passage_text[
                     source_tokens[start][1] : source_tokens[start + len(candidate_tokens) - 1][2]
                 ]
@@ -382,9 +380,7 @@ def _match_retrieved_quote(candidate: str, passage_text: str) -> str | None:
     if (source_end - source_start) / len(candidate_tokens) > 1.12:
         return None
 
-    return passage_text[
-        source_tokens[source_start][1] : source_tokens[source_end - 1][2]
-    ]
+    return passage_text[source_tokens[source_start][1] : source_tokens[source_end - 1][2]]
 
 
 def _parse_freshness(
