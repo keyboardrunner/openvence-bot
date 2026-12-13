@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from typing import TypeGuard
 
@@ -11,7 +12,7 @@ from openvence.processing.query_planner import (
     MAX_QUERY_CHARS,
     ClaimQueries,
 )
-from openvence.providers.llm.polza import ChatMessage, PolzaClient
+from openvence.providers.llm.polza import ChatMessage, PolzaAPIError, PolzaClient
 
 MAX_PLANNING_RESPONSE_TOKENS = 1_400
 MAX_CONTEXT_CHARS = 1_200
@@ -170,11 +171,20 @@ class PolzaSearchPlanner:
         ]
         last_error: SearchPlanningError | None = None
         for attempt in range(MAX_RETRIES + 1):
-            completion = await self._client.chat_completion(
-                self._model,
-                messages,
-                max_tokens=MAX_PLANNING_RESPONSE_TOKENS,
-            )
+            try:
+                completion = await self._client.chat_completion(
+                    self._model,
+                    messages,
+                    max_tokens=MAX_PLANNING_RESPONSE_TOKENS,
+                )
+            except PolzaAPIError as exc:
+                transient = exc.status_code == 429 or (
+                    exc.status_code is not None and exc.status_code >= 500
+                )
+                if attempt < MAX_RETRIES and transient:
+                    await asyncio.sleep(1)
+                    continue
+                raise
             try:
                 return parse_search_plan(completion.content, claims)
             except SearchPlanningError as exc:
