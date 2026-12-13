@@ -1,0 +1,27 @@
+services:
+  openvence:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: openvence:latest
+    container_name: openvence
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
+    env_file:
+      - .env
+    environment:
+      APP_ENV: production
+      LOG_LEVEL: INFO
+      POLZA_CLAIM_ANALYSIS_ENABLED: "true"
+      POLZA_SEARCH_PLANNING_ENABLED: "true"
+      POLZA_FACT_CHECK_ENABLED: "true"
+      POLZA_SEMANTIC_ASSESSMENT_ENABLED: "false"
+      POLZA_CAUSAL_ASSESSMENT_ENABLED: "false"
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,noexec,nosuid
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
