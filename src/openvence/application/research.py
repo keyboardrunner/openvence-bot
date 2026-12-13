@@ -98,8 +98,10 @@ class ResearchReport:
     input_url: str | None = None
     ai_claim_analysis_used: bool = False
     ai_claim_analysis_fallback: bool = False
+    ai_claim_analysis_failure: str | None = None
     ai_search_planning_used: bool = False
     ai_search_planning_fallback: bool = False
+    ai_search_planning_failure: str | None = None
     checked_at: datetime | None = None
     source_message_at: datetime | None = None
     source_message_date_basis: str | None = None
@@ -182,6 +184,7 @@ class ResearchService:
         claims = extract_claims(analysis_text)
         ai_claim_analysis_used = False
         ai_claim_analysis_fallback = False
+        ai_claim_analysis_failure: str | None = None
         if self._claim_analyzer is not None:
             try:
                 ai_claims = await self._claim_analyzer.analyze(analysis_text)
@@ -190,10 +193,10 @@ class ResearchService:
                     ai_claim_analysis_used = True
                 else:
                     ai_claim_analysis_fallback = True
-            except Exception:
-                # Search and deterministic extraction continue if the optional
-                # model provider is unavailable or returns an invalid response.
+            except Exception as exc:
+                # Keep the fallback safe while exposing only the exception class.
                 ai_claim_analysis_fallback = True
+                ai_claim_analysis_failure = type(exc).__name__
         providers = tuple(
             provider
             for provider in (
@@ -211,11 +214,14 @@ class ResearchService:
                 claims=claims,
                 ai_claim_analysis_used=ai_claim_analysis_used,
                 ai_claim_analysis_fallback=ai_claim_analysis_fallback,
+                ai_claim_analysis_failure=ai_claim_analysis_failure,
+                ai_search_planning_failure=ai_search_planning_failure,
             )
 
         search_plans = None
         ai_search_planning_used = False
         ai_search_planning_fallback = False
+        ai_search_planning_failure: str | None = None
         if self._search_planner is not None:
             try:
                 planning_context = analysis_text
@@ -231,9 +237,10 @@ class ResearchService:
                     ai_search_planning_used = True
                 elif any(claim.checkable for claim in claims):
                     ai_search_planning_fallback = True
-            except Exception:
+            except Exception as exc:
                 # A failed or invalid AI plan never blocks deterministic search.
                 ai_search_planning_fallback = True
+                ai_search_planning_failure = type(exc).__name__
         if search_plans is None:
             search_plans = plan_claim_searches(claims)
 
@@ -276,6 +283,8 @@ class ResearchService:
                 ai_claim_analysis_fallback=ai_claim_analysis_fallback,
                 ai_search_planning_used=ai_search_planning_used,
                 ai_search_planning_fallback=ai_search_planning_fallback,
+                ai_claim_analysis_failure=ai_claim_analysis_failure,
+                ai_search_planning_failure=ai_search_planning_failure,
             )
 
         pages: list[PageDocument] = [direct_page] if direct_page is not None else []
@@ -439,8 +448,10 @@ class ResearchService:
             input_url=input_url,
             ai_claim_analysis_used=ai_claim_analysis_used,
             ai_claim_analysis_fallback=ai_claim_analysis_fallback,
+            ai_claim_analysis_failure=ai_claim_analysis_failure,
             ai_search_planning_used=ai_search_planning_used,
             ai_search_planning_fallback=ai_search_planning_fallback,
+            ai_search_planning_failure=ai_search_planning_failure,
             checked_at=checked_at,
             source_message_at=source_message_at,
             source_message_date_basis=source_message_date_basis,
