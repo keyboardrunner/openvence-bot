@@ -267,7 +267,10 @@ async def run() -> int:
                 "it identifies a missing AI path or insufficient retrieved evidence."
             )
             return 1
-        print("READINESS: PASS — all bounded diagnostic cases completed their required stages.")
+        print(
+            "READINESS: PASS — required stages completed; evidence-free cases abstained "
+            "without forcing a verdict."
+        )
         return 0
     except (TimeoutError, PolzaAPIError) as exc:
         status = (
