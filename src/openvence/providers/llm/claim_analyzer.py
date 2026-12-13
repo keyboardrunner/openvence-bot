@@ -7,10 +7,11 @@ remain the fallback and own the final checkability decision.
 
 from __future__ import annotations
 
+import asyncio
 import json
 
 from openvence.processing.claims import Claim, ClaimKind, is_page_chrome
-from openvence.providers.llm.polza import ChatMessage, PolzaClient
+from openvence.providers.llm.polza import ChatMessage, PolzaAPIError, PolzaClient
 
 MAX_ANALYSIS_CHARS = 20_000
 MAX_RESPONSE_TOKENS = 1_200
@@ -75,11 +76,20 @@ class PolzaClaimAnalyzer:
         ]
         last_error: ClaimAnalysisError | None = None
         for attempt in range(MAX_RETRIES + 1):
-            completion = await self._client.chat_completion(
-                self._model,
-                messages,
-                max_tokens=MAX_RESPONSE_TOKENS,
-            )
+            try:
+                completion = await self._client.chat_completion(
+                    self._model,
+                    messages,
+                    max_tokens=MAX_RESPONSE_TOKENS,
+                )
+            except PolzaAPIError as exc:
+                transient = exc.status_code == 429 or (
+                    exc.status_code is not None and exc.status_code >= 500
+                )
+                if attempt < MAX_RETRIES and transient:
+                    await asyncio.sleep(1)
+                    continue
+                raise
             try:
                 # Validate exact spans against the complete original, not the excerpts.
                 return _parse_claims(completion.content, source_text)
