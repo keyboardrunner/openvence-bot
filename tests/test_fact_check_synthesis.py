@@ -69,7 +69,7 @@ def test_parse_fact_check_synthesis_accepts_exact_retrieved_quote() -> None:
     assert result.findings[0].evidence[0].quote == "population is 2 million"
 
 
-def test_parse_fact_check_synthesis_rejects_invented_quote() -> None:
+def test_parse_fact_check_synthesis_abstains_on_invented_quote() -> None:
     claim = _claim()
     passage = _passage()
     payload = {
@@ -90,13 +90,79 @@ def test_parse_fact_check_synthesis_rejects_invented_quote() -> None:
             }
         ]
     }
-    with pytest.raises(FactCheckSynthesisError):
-        parse_fact_check_synthesis(
-            json.dumps(payload),
-            (claim,),
-            (("E1", passage),),
-            "test-model",
-        )
+
+    result = parse_fact_check_synthesis(
+        json.dumps(payload),
+        (claim,),
+        (("E1", passage),),
+        "test-model",
+    )
+
+    finding = result.findings[0]
+    assert finding.verdict is FactCheckVerdict.UNVERIFIED
+    assert finding.confidence == "low"
+    assert finding.evidence == ()
+    assert "дословность" in finding.rationale
+    assert finding.freshness_status is FreshnessStatus.UNKNOWN
+
+
+def test_invalid_quote_for_one_claim_does_not_discard_other_valid_findings() -> None:
+    first = _claim()
+    second = Claim("A second measurable claim.", ClaimKind.FACTUAL, True, "candidate")
+    first_passage = _passage()
+    second_text = "The second claim is independently confirmed."
+    second_passage = replace(
+        _passage(second_text),
+        claim_text=second.text,
+        requested_url="https://example.org/second",
+        final_url="https://example.org/second",
+    )
+    payload = {
+        "assessments": [
+            {
+                "claim": first.text,
+                "verdict": "false",
+                "confidence": "high",
+                "rationale": "The source contradicts the claim.",
+                "limitations": [],
+                "evidence": [
+                    {
+                        "evidence_id": "E1",
+                        "stance": "contradicts",
+                        "quote": "This fabricated quote is not in the source.",
+                    }
+                ],
+            },
+            {
+                "claim": second.text,
+                "verdict": "supported",
+                "confidence": "high",
+                "rationale": "The second source states the claim.",
+                "limitations": [],
+                "evidence": [
+                    {
+                        "evidence_id": "E2",
+                        "stance": "supports",
+                        "quote": second_text,
+                    }
+                ],
+            },
+        ]
+    }
+
+    result = parse_fact_check_synthesis(
+        json.dumps(payload),
+        (first, second),
+        (("E1", first_passage), ("E2", second_passage)),
+        "test-model",
+    )
+
+    assert [finding.verdict for finding in result.findings] == [
+        FactCheckVerdict.UNVERIFIED,
+        FactCheckVerdict.SUPPORTED,
+    ]
+    assert result.findings[0].evidence == ()
+    assert result.findings[1].evidence[0].quote == second_text
 
 
 def test_parse_fact_check_synthesis_rejects_wrong_claim_evidence_pair() -> None:
