@@ -191,4 +191,6 @@ class PolzaSearchPlanner:
                             ),
                         }
                     )
-        raise SearchPlanningError("AI search plan failed validation after one retry") from last_error
+        raise SearchPlanningError(
+            "AI search plan failed validation after one retry"
+        ) from last_error
