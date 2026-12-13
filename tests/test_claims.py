@@ -85,9 +85,7 @@ def test_detects_common_causal_claim_phrasings(text: str) -> None:
     ],
 )
 def test_skips_standalone_page_chrome_and_keeps_following_claim(chrome: str) -> None:
-    claims = extract_claims(
-        f"{chrome}\\nThe government approved the emergency funding package."
-    )
+    claims = extract_claims(f"{chrome}\\nThe government approved the emergency funding package.")
     assert [claim.text for claim in claims] == [
         "The government approved the emergency funding package."
     ]
