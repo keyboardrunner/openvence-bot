@@ -323,12 +323,14 @@ def parse_fact_check_synthesis(
 
 
 def _quote_tokens(value: str) -> list[tuple[str, int, int]]:
-    """Normalize quote text while retaining offsets into the original string."""
-    normalized = unicodedata.normalize("NFKC", unescape(value)).casefold()
-    return [
-        (match.group(), match.start(), match.end())
-        for match in re.finditer(r"\\w+", normalized, flags=re.UNICODE)
-    ]
+    """Normalize lexical tokens while retaining offsets into the original string."""
+    tokens: list[tuple[str, int, int]] = []
+    pattern = r"&(?:#\\d+|#x[0-9a-f]+|[a-z]+);|[\\w]+"
+    for match in re.finditer(pattern, value, flags=re.IGNORECASE | re.UNICODE):
+        decoded = unicodedata.normalize("NFKC", unescape(match.group())).casefold()
+        for token in re.findall(r"\\w+", decoded, flags=re.UNICODE):
+            tokens.append((token, match.start(), match.end()))
+    return tokens
 
 
 def _match_retrieved_quote(candidate: str, passage_text: str) -> str | None:
