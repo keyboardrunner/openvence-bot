@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - fix/ai-extraction-recovery-diagnostics
     paths:
       - src/openvence/application/research.py
       - src/openvence/application/ai_report.py
