@@ -22,7 +22,12 @@ from openvence.processing.claims import Claim, ClaimKind
 from openvence.processing.evidence import CandidatePassage
 from openvence.providers.llm.claim_analyzer import PolzaClaimAnalyzer
 from openvence.providers.llm.fact_checker import PolzaFactChecker
-from openvence.providers.llm.polza import ChatCompletion, ChatMessage, PolzaAPIError, PolzaClient
+from openvence.providers.llm.polza import (
+    ChatCompletion,
+    ChatMessage,
+    PolzaAPIError,
+    PolzaClient,
+)
 from openvence.providers.llm.search_planner import PolzaSearchPlanner
 
 
@@ -235,7 +240,7 @@ async def run() -> int:
         ("deepseek", settings.polza_fast_model),
     )
     clients: dict[str, MeteredPolzaClient] = {}
-    for label, model in models:
+    for label, _model in models:
         clients[label] = MeteredPolzaClient(
             api_key=settings.polza_api_key,
             base_url=settings.polza_base_url,
