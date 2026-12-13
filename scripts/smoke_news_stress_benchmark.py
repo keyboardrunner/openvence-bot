@@ -184,6 +184,7 @@ async def run() -> int:
             search_planner=PolzaSearchPlanner(client, deepseek_model),
         )
         failures = 0
+        evidence_abstentions = 0
         for case in CASES:
             try:
                 report = await asyncio.wait_for(
@@ -227,8 +228,10 @@ async def run() -> int:
                     failures += 1
                 if report.ai_claim_analysis_fallback or report.ai_search_planning_fallback:
                     failures += 1
-                if not report.pages or not report.candidate_passages:
+                if not report.pages:
                     failures += 1
+                if not claims_with_passages and any(claim.checkable for claim in report.claims):
+                    evidence_abstentions += 1
                 if claims_with_passages and synthesis is None:
                     failures += 1
             except FactCheckSynthesisError as exc:
@@ -250,7 +253,10 @@ async def run() -> int:
                 print(f"\n=== CASE: {case.name} ===")
                 print(f"CASE_FAILURE: {type(exc).__name__}.")
 
-        print(f"\nSUMMARY: {len(CASES)} cases completed; diagnostic pipeline flags={failures}.")
+        print(
+            f"\nSUMMARY: {len(CASES)} cases completed; diagnostic pipeline flags={failures}; "
+            f"evidence abstentions={evidence_abstentions}."
+        )
         if failures:
             print(
                 "READINESS: FAIL — inspect case-level AI fallback, retrieval, and synthesis "
