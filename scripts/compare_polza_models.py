@@ -200,10 +200,7 @@ async def _run_one(
         return
     prompt = usage.prompt_tokens or 0
     completion = usage.completion_tokens or 0
-    print(
-        f"  {label}: OK ({elapsed:.1f}s; in={prompt}; out={completion}; "
-        f"model={usage.model})"
-    )
+    print(f"  {label}: OK ({elapsed:.1f}s; in={prompt}; out={completion}; model={usage.model})")
 
     if label == "claim_extraction":
         print(f"    extracted={len(result)}")
@@ -277,16 +274,16 @@ async def run() -> int:
             )
             await _run_one(
                 "search_planning",
-                lambda c=client, m=model, cl=claim, ctx=case.context: PolzaSearchPlanner(
-                    c, m
-                ).plan((cl,), ctx),
+                lambda c=client, m=model, cl=claim, ctx=case.context: PolzaSearchPlanner(c, m).plan(
+                    (cl,), ctx
+                ),
                 client,
             )
             await _run_one(
                 "evidence_synthesis",
-                lambda c=client, m=model, cl=claim, ps=case.passages: PolzaFactChecker(
-                    c, m
-                ).assess((cl,), ps, as_of="2026-12-13"),
+                lambda c=client, m=model, cl=claim, ps=case.passages: PolzaFactChecker(c, m).assess(
+                    (cl,), ps, as_of="2026-12-13"
+                ),
                 client,
             )
 
@@ -296,11 +293,7 @@ async def run() -> int:
         prompt = sum(item.prompt_tokens or 0 for item in client.completions)
         completion = sum(item.completion_tokens or 0 for item in client.completions)
         rates = RATES_RUB_PER_MILLION.get(model)
-        estimate = (
-            (prompt * rates[0] + completion * rates[1]) / 1_000_000
-            if rates
-            else None
-        )
+        estimate = (prompt * rates[0] + completion * rates[1]) / 1_000_000 if rates else None
         if estimate is None:
             print(
                 f"{label}: successful_calls={len(client.completions)}; "
@@ -315,7 +308,6 @@ async def run() -> int:
     print("NOTE: cost is an estimate using the 2026-12-13 Polza catalogue rates.")
     print("NOTE: quality comparison is diagnostic; two cases are not a final accuracy score.")
     return 0
-
 
 
 if __name__ == "__main__":
