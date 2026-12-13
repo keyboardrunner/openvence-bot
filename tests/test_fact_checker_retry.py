@@ -6,15 +6,16 @@ import pytest
 
 from openvence.processing.claims import Claim, ClaimKind
 from openvence.processing.evidence import CandidatePassage
-from openvence.providers.llm.fact_checker import PolzaFactChecker
 from openvence.processing.fact_check import FactCheckSynthesisError
+from openvence.providers.llm.fact_checker import PolzaFactChecker
 from openvence.providers.llm.polza import ChatCompletion, ChatMessage, PolzaClient
+from typing import cast
 
 
-class SequenceClient(PolzaClient):
+class SequenceClient:
     def __init__(self, responses: list[ChatCompletion]) -> None:
         self.responses = responses
-        self.calls: list[tuple[str, list[dict[str, str]], int]] = []
+        self.calls: list[tuple[str, list[ChatMessage], int]] = []
 
     async def chat_completion(
         self,
@@ -74,7 +75,7 @@ async def test_fact_checker_retries_invalid_json_once_without_changing_model() -
         ]
     )
 
-    result = await PolzaFactChecker(client, "anthropic/claude-sonnet-5.5").assess(
+    result = await PolzaFactChecker(cast(PolzaClient, client), "anthropic/claude-sonnet-5.5").assess(
         (claim,),
         (passage,),
         as_of="2026-12-13",
