@@ -134,6 +134,16 @@ class _TextExtractor(HTMLParser):
             "footer-nav",
             "footer-menu",
             "social-links",
+            "caption",
+            "image-caption",
+            "photo-caption",
+            "image-credit",
+            "photo-credit",
+            "byline",
+            "timestamp",
+            "liveblog-time",
+            "liveblog-meta",
+            "article-meta",
         }
         class_tokens = set(
             (attributes.get("class", "") + " " + attributes.get("id", ""))
@@ -142,7 +152,7 @@ class _TextExtractor(HTMLParser):
             .split()
         )
         blocked = (
-            tag in {"nav", "footer", "aside", "form"}
+            tag in {"nav", "footer", "aside", "form", "figcaption"}
             or (
                 tag == "header"
                 and not any(

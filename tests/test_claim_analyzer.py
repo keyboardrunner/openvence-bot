@@ -88,5 +88,29 @@ async def test_analyzer_rejects_non_json_model_output() -> None:
 @pytest.mark.asyncio
 async def test_analyzer_rejects_oversized_source_instead_of_silently_truncating() -> None:
     analyzer = _analyzer('{"claims": []}')
-    with pytest.raises(ClaimAnalysisError, match="exceeds the 2000-character AI analysis limit"):
-        await analyzer.analyze("x" * 2_001)
+    with pytest.raises(ClaimAnalysisError, match="exceeds the 20000-character AI analysis limit"):
+        await analyzer.analyze("x" * 20_001)
+
+
+@pytest.mark.asyncio
+async def test_analyzer_accepts_article_sized_source_and_discards_page_chrome() -> None:
+    claim = "The government approved the emergency funding package."
+    source = ("Background context without a checkable claim. " * 100) + (
+        "Thanks for reading. 12:34. " + claim
+    )
+    analyzer = _analyzer(
+        json.dumps(
+            {
+                "claims": [
+                    {"text": "Thanks for reading", "kind": "factual"},
+                    {"text": "12:34", "kind": "factual"},
+                    {"text": claim, "kind": "factual"},
+                ]
+            }
+        )
+    )
+
+    claims = await analyzer.analyze(source)
+
+    assert len(source) > 2_000
+    assert [item.text for item in claims] == [claim]
