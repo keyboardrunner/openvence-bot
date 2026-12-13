@@ -124,10 +124,10 @@ class PolzaClient:
         )
         try:
             choice = payload["choices"][0]
-            content = choice["message"]["content"]
+            content = _normalize_chat_content(choice["message"]["content"])
             response_model = payload.get("model", model)
             usage = payload.get("usage", {})
-            if not isinstance(content, str) or not content.strip():
+            if not content:
                 raise TypeError("completion content must be non-empty text")
             if not isinstance(response_model, str):
                 response_model = model
@@ -233,3 +233,26 @@ def _optional_int(value: object, key: str) -> int | None:
         return None
     item = value.get(key)
     return item if isinstance(item, int) else None
+
+
+def _normalize_chat_content(value: object) -> str:
+    """Normalize plain text and OpenAI-style text content blocks."""
+    if isinstance(value, str):
+        return value.strip()
+    if not isinstance(value, list):
+        return ""
+
+    text_parts: list[str] = []
+    for item in value:
+        if isinstance(item, str):
+            if item.strip():
+                text_parts.append(item.strip())
+            continue
+        if not isinstance(item, dict):
+            continue
+        block_type = item.get("type")
+        block_text = item.get("text")
+        if block_type in {None, "text", "output_text"} and isinstance(block_text, str):
+            if block_text.strip():
+                text_parts.append(block_text.strip())
+    return "\\n".join(text_parts).strip()
