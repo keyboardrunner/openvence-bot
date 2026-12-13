@@ -62,6 +62,19 @@ class Claim:
     note: str
 
 
+def is_page_chrome(text: str) -> bool:
+    """Identify standalone interface labels and common non-article fragments."""
+    normalized = " ".join(text.split()).strip(" .|—-")
+    return bool(
+        normalized
+        and (
+            _PAGE_CHROME_EXACT.fullmatch(normalized)
+            or _PAGE_CHROME_PREFIX.match(normalized)
+            or _PAGE_CHROME_TIME.fullmatch(normalized)
+        )
+    )
+
+
 def extract_claims(text: str, limit: int = MAX_CLAIMS) -> tuple[Claim, ...]:
     """Split text into bounded candidate statements without rewriting them."""
     if limit < 1:
@@ -70,7 +83,7 @@ def extract_claims(text: str, limit: int = MAX_CLAIMS) -> tuple[Claim, ...]:
     segments: list[str] = []
     for raw in _SENTENCE_BOUNDARY.split(text.strip()):
         segment = _BULLET_PREFIX.sub("", raw).strip(" \t\r\n\"'«»")
-        if not segment or _URL_ONLY.fullmatch(segment):
+        if not segment or _URL_ONLY.fullmatch(segment) or is_page_chrome(segment):
             continue
         if len(segment) > MAX_CLAIM_CHARS:
             segment = segment[:MAX_CLAIM_CHARS].rstrip()
