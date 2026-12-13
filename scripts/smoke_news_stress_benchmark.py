@@ -161,7 +161,7 @@ async def run() -> int:
     client = PolzaClient(
         api_key=settings.polza_api_key,
         base_url=settings.polza_base_url,
-        timeout=min(settings.polza_timeout_seconds, 25),
+        timeout=min(settings.polza_timeout_seconds, 45),
     )
     sonnet_model = settings.polza_analysis_model
     deepseek_model = settings.polza_fast_model
