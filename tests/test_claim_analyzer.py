@@ -92,7 +92,6 @@ async def test_analyzer_rejects_oversized_source_instead_of_silently_truncating(
         await analyzer.analyze("x" * 20_001)
 
 
-
 @pytest.mark.asyncio
 async def test_analyzer_accepts_article_sized_source_and_discards_page_chrome() -> None:
     claim = "The government approved the emergency funding package."
