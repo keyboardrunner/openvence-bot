@@ -322,10 +322,10 @@ def parse_fact_check_synthesis(
 def _quote_tokens(value: str) -> list[tuple[str, int, int]]:
     """Normalize lexical tokens while retaining offsets into the original string."""
     tokens: list[tuple[str, int, int]] = []
-    pattern = r"&(?:#\\d+|#x[0-9a-f]+|[a-z]+);|[\\w]+"
+    pattern = r"&(?:#\d+|#x[0-9a-f]+|[a-z]+);|[\w]+"
     for match in re.finditer(pattern, value, flags=re.IGNORECASE | re.UNICODE):
         decoded = unicodedata.normalize("NFKC", unescape(match.group())).casefold()
-        for token in re.findall(r"\\w+", decoded, flags=re.UNICODE):
+        for token in re.findall(r"\w+", decoded, flags=re.UNICODE):
             tokens.append((token, match.start(), match.end()))
     return tokens
 
