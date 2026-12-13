@@ -291,7 +291,9 @@ def parse_fact_check_synthesis(
             # Freshness is independent; a bad temporal citation must not discard
             # an otherwise valid truth assessment or invalidate other claims.
             freshness_status = FreshnessStatus.UNKNOWN
-            freshness_rationale = "Временная цитата не прошла проверку; актуальность не установлена."
+            freshness_rationale = (
+                "Временная цитата не прошла проверку; актуальность не установлена."
+            )
             freshness_cited = ()
 
         seen_claims.add(claim_text)
