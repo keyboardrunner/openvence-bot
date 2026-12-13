@@ -330,6 +330,20 @@ def _quote_tokens(value: str) -> list[tuple[str, int, int]]:
     return tokens
 
 
+def _verbatim_source_span(
+    passage_text: str,
+    source_tokens: list[tuple[str, int, int]],
+    start: int,
+    end: int,
+) -> str:
+    """Return matched source words with adjacent closing punctuation."""
+    start_offset = source_tokens[start][1]
+    end_offset = source_tokens[end - 1][2]
+    while end_offset < len(passage_text) and passage_text[end_offset] in ".,;:!?)]}»”’'\"":
+        end_offset += 1
+    return passage_text[start_offset:end_offset]
+
+
 def _match_retrieved_quote(candidate: str, passage_text: str) -> str | None:
     """Return the verbatim source span for an exact or very close model quotation.
 
@@ -353,9 +367,9 @@ def _match_retrieved_quote(candidate: str, passage_text: str) -> str | None:
             if [
                 token[0] for token in source_tokens[start : start + len(candidate_tokens)]
             ] == candidate_tokens:
-                return passage_text[
-                    source_tokens[start][1] : source_tokens[start + len(candidate_tokens) - 1][2]
-                ]
+                return _verbatim_source_span(
+                    passage_text, source_tokens, start, start + len(candidate_tokens)
+                )
 
     fuzzy_candidate_tokens = _quote_tokens(candidate)
     # Very short quotations are too easy to match accidentally; require exact
@@ -379,7 +393,7 @@ def _match_retrieved_quote(candidate: str, passage_text: str) -> str | None:
     if (source_end - source_start) / len(fuzzy_candidate_tokens) > 1.12:
         return None
 
-    return passage_text[source_tokens[source_start][1] : source_tokens[source_end - 1][2]]
+    return _verbatim_source_span(passage_text, source_tokens, source_start, source_end)
 
 
 def _parse_freshness(
