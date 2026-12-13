@@ -9,10 +9,10 @@ from __future__ import annotations
 
 import json
 
-from openvence.processing.claims import Claim, ClaimKind
+from openvence.processing.claims import Claim, ClaimKind, is_page_chrome
 from openvence.providers.llm.polza import PolzaClient
 
-MAX_ANALYSIS_CHARS = 2_000
+MAX_ANALYSIS_CHARS = 20_000
 MAX_RESPONSE_TOKENS = 1_200
 
 
@@ -102,6 +102,7 @@ def _parse_claims(payload: str, source_text: str) -> tuple[Claim, ...]:
             or len(text) > 500
             or text not in source_text
             or text in seen
+            or is_page_chrome(text)
             or not isinstance(kind_value, str)
         ):
             continue
