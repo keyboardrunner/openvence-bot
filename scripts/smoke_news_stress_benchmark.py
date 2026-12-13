@@ -206,7 +206,7 @@ async def run() -> int:
                 if claims_with_passages:
                     synthesis = await asyncio.wait_for(
                         PolzaFactChecker(client, sonnet_model).assess(
-                            claims_with_passages,
+                            report.claims,
                             report.candidate_passages,
                             as_of=(
                                 report.checked_at.date().isoformat() if report.checked_at else None
