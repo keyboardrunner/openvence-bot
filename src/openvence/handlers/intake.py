@@ -1,5 +1,6 @@
 """Explicit text intake for private chats and group replies."""
 
+import logging
 from collections.abc import Awaitable, Callable
 
 from aiogram import F, Router
@@ -43,10 +44,23 @@ def create_intake_router(
                 )
             else:
                 report = await research_service.check(submitted_text)
+            rendered = (
+                await report_formatter(report)
+                if report_formatter
+                else format_report(report)
+            )
         except ValueError as exc:
             await message.answer(str(exc))
             return
-        rendered = await report_formatter(report) if report_formatter else format_report(report)
+        except Exception as exc:
+            logging.getLogger(__name__).warning(
+                "Check request failed (%s)", type(exc).__name__
+            )
+            await message.answer(
+                "Не удалось завершить проверку из-за временной технической ошибки. "
+                "Попробуй ещё раз позже."
+            )
+            return
         await message.answer(
             rendered,
             disable_web_page_preview=True,
