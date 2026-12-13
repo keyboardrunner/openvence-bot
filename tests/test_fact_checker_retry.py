@@ -7,10 +7,11 @@ import pytest
 from openvence.processing.claims import Claim, ClaimKind
 from openvence.processing.evidence import CandidatePassage
 from openvence.providers.llm.fact_checker import PolzaFactChecker
-from openvence.providers.llm.polza import ChatCompletion
+from openvence.processing.fact_check import FactCheckSynthesisError
+from openvence.providers.llm.polza import ChatCompletion, ChatMessage, PolzaClient
 
 
-class SequenceClient:
+class SequenceClient(PolzaClient):
     def __init__(self, responses: list[ChatCompletion]) -> None:
         self.responses = responses
         self.calls: list[tuple[str, list[dict[str, str]], int]] = []
@@ -18,7 +19,7 @@ class SequenceClient:
     async def chat_completion(
         self,
         model: str,
-        messages: list[dict[str, str]],
+        messages: list[ChatMessage],
         max_tokens: int = 1024,
     ) -> ChatCompletion:
         self.calls.append((model, messages, max_tokens))
@@ -114,7 +115,7 @@ async def test_fact_checker_does_not_retry_more_than_once() -> None:
         ]
     )
 
-    with pytest.raises(Exception, match="failed after one bounded retry"):
+    with pytest.raises(FactCheckSynthesisError, match="failed after one bounded retry"):
         await PolzaFactChecker(client, "anthropic/claude-sonnet-5.5").assess(
             (claim,),
             (passage,),
