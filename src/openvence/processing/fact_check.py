@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from difflib import SequenceMatcher
 from enum import StrEnum
+from html import unescape
 
 from openvence.processing.claims import Claim
 from openvence.processing.evidence import CandidatePassage
@@ -234,18 +237,21 @@ def parse_fact_check_synthesis(
             except ValueError as exc:
                 raise FactCheckSynthesisError("evidence citation has an invalid stance") from exc
             passage = passage_by_id.get(evidence_id)
+            matched_quote = (
+                _match_retrieved_quote(quote, passage.text)
+                if isinstance(quote, str) and passage is not None
+                else None
+            )
             if (
                 passage is None
                 or passage.claim_text != claim_text
                 or evidence_id in seen_evidence
-                or not isinstance(quote, str)
-                or not quote.strip()
-                or quote not in passage.text
+                or matched_quote is None
             ):
                 invalid_evidence_quote = True
                 break
             seen_evidence.add(evidence_id)
-            cited.append(CitedEvidence(passage=passage, stance=stance, quote=quote))
+            cited.append(CitedEvidence(passage=passage, stance=stance, quote=matched_quote))
 
         substantive_verdict = verdict in {
             FactCheckVerdict.SUPPORTED,
@@ -313,6 +319,83 @@ def parse_fact_check_synthesis(
     return FactCheckSynthesis(findings=tuple(findings), model=model, as_of=as_of)
 
 
+def _quote_tokens(value: str) -> list[tuple[str, int, int]]:
+    """Normalize lexical tokens while retaining offsets into the original string."""
+    tokens: list[tuple[str, int, int]] = []
+    pattern = r"&(?:#\d+|#x[0-9a-f]+|[a-z]+);|[\w]+"
+    for match in re.finditer(pattern, value, flags=re.IGNORECASE | re.UNICODE):
+        decoded = unicodedata.normalize("NFKC", unescape(match.group())).casefold()
+        for token in re.findall(r"\w+", decoded, flags=re.UNICODE):
+            tokens.append((token, match.start(), match.end()))
+    return tokens
+
+
+def _verbatim_source_span(
+    passage_text: str,
+    source_tokens: list[tuple[str, int, int]],
+    start: int,
+    end: int,
+) -> str:
+    """Return matched source words with adjacent closing punctuation."""
+    start_offset = source_tokens[start][1]
+    end_offset = source_tokens[end - 1][2]
+    while end_offset < len(passage_text) and passage_text[end_offset] in ".,;:!?)]}»”’'\"":
+        end_offset += 1
+    return passage_text[start_offset:end_offset]
+
+
+def _match_retrieved_quote(candidate: str, passage_text: str) -> str | None:
+    """Return the verbatim source span for an exact or very close model quotation.
+
+    Fuzzy matching is deliberately narrow: punctuation/HTML/Unicode/whitespace
+    differences normalize away, while a near match must preserve at least 92%
+    of the quote's words in the same order and within a compact source span.
+    """
+    if not candidate.strip():
+        return None
+
+    # First handle harmless serialization and typography differences.
+    normalized_candidate = " ".join(token[0] for token in _quote_tokens(candidate))
+    source_tokens = _quote_tokens(passage_text)
+    normalized_source = " ".join(token[0] for token in source_tokens)
+    if not normalized_candidate or not source_tokens:
+        return None
+
+    if normalized_candidate in normalized_source:
+        candidate_tokens = normalized_candidate.split()
+        for start in range(len(source_tokens) - len(candidate_tokens) + 1):
+            if [
+                token[0] for token in source_tokens[start : start + len(candidate_tokens)]
+            ] == candidate_tokens:
+                return _verbatim_source_span(
+                    passage_text, source_tokens, start, start + len(candidate_tokens)
+                )
+
+    fuzzy_candidate_tokens = _quote_tokens(candidate)
+    # Very short quotations are too easy to match accidentally; require exact
+    # normalized equality for fewer than five lexical tokens.
+    if len(fuzzy_candidate_tokens) < 5 or len(candidate.strip()) < 30:
+        return None
+
+    matcher = SequenceMatcher(
+        None,
+        [token[0] for token in fuzzy_candidate_tokens],
+        [token[0] for token in source_tokens],
+        autojunk=False,
+    )
+    blocks = [block for block in matcher.get_matching_blocks() if block.size]
+    matched_words = sum(block.size for block in blocks)
+    if matched_words / len(fuzzy_candidate_tokens) < 0.92:
+        return None
+
+    source_start = min(block.b for block in blocks)
+    source_end = max(block.b + block.size for block in blocks)
+    if (source_end - source_start) / len(fuzzy_candidate_tokens) > 1.12:
+        return None
+
+    return _verbatim_source_span(passage_text, source_tokens, source_start, source_end)
+
+
 def _parse_freshness(
     raw: object,
     claim_text: str,
@@ -362,14 +445,21 @@ def _parse_freshness(
             or passage.claim_text != claim_text
             or evidence_id in seen_ids
             or not isinstance(quote, str)
-            or not quote.strip()
-            or quote not in passage.text
+            or _match_retrieved_quote(quote, passage.text) is None
         ):
             raise FactCheckSynthesisError(
-                "freshness citation is not an exact quote from a passage for this claim"
+                "freshness citation is not a sufficiently close quote from a passage for this claim"
             )
         seen_ids.add(evidence_id)
-        cited.append(CitedEvidence(passage=passage, stance=EvidenceStance.CONTEXT, quote=quote))
+        matched_quote = _match_retrieved_quote(quote, passage.text)
+        assert matched_quote is not None
+        cited.append(
+            CitedEvidence(
+                passage=passage,
+                stance=EvidenceStance.CONTEXT,
+                quote=matched_quote,
+            )
+        )
 
     if status in {FreshnessStatus.CURRENT, FreshnessStatus.OUTDATED} and (
         not cited

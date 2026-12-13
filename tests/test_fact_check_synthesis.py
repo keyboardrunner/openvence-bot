@@ -365,3 +365,61 @@ def test_freshness_rejects_quotes_without_a_temporal_anchor() -> None:
     )
     assert result.findings[0].freshness_status is FreshnessStatus.UNKNOWN
     assert result.findings[0].freshness_evidence == ()
+
+
+def test_near_verbatim_quote_accepts_small_word_level_drift_and_returns_source_text() -> None:
+    claim = _claim()
+    source_quote = (
+        "The independent census report confirms the city population reached "
+        "2 million residents in January."
+    )
+    passage = _passage(f"According to officials, {source_quote} The report is public.")
+    model_quote = (
+        "The independent census report confirmed the city population reached "
+        "2 million residents in January."
+    )
+    payload = {
+        "assessments": [
+            {
+                "claim": claim.text,
+                "verdict": "supported",
+                "confidence": "medium",
+                "rationale": "The retrieved passage supports the population figure.",
+                "limitations": [],
+                "evidence": [{"evidence_id": "E1", "stance": "supports", "quote": model_quote}],
+            }
+        ]
+    }
+
+    result = parse_fact_check_synthesis(
+        json.dumps(payload),
+        (claim,),
+        (("E1", passage),),
+        "test-model",
+    )
+
+    assert result.findings[0].verdict is FactCheckVerdict.SUPPORTED
+    assert result.findings[0].evidence[0].quote == source_quote
+
+
+def test_quote_match_normalizes_html_entities_and_typographic_punctuation() -> None:
+    from openvence.processing.fact_check import _match_retrieved_quote
+
+    source = "The minister said it wasn’t a “final decision” &amp; would be reviewed."
+    candidate = 'The minister said it wasn’t a "final decision" & would be reviewed.'
+
+    assert _match_retrieved_quote(candidate, source) == source
+
+
+def test_near_quote_tolerance_rejects_paraphrases_and_unrelated_text() -> None:
+    from openvence.processing.fact_check import _match_retrieved_quote
+
+    source = (
+        "The independent census report confirms the city population reached "
+        "2 million residents in January."
+    )
+    paraphrase = (
+        "An official demographic study says the urban area now has roughly two million inhabitants."
+    )
+
+    assert _match_retrieved_quote(paraphrase, source) is None
