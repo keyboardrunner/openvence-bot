@@ -165,7 +165,7 @@ def test_invalid_quote_for_one_claim_does_not_discard_other_valid_findings() -> 
     assert result.findings[1].evidence[0].quote == second_text
 
 
-def test_parse_fact_check_synthesis_rejects_wrong_claim_evidence_pair() -> None:
+def test_parse_fact_check_synthesis_abstains_on_wrong_claim_evidence_pair() -> None:
     claim = _claim()
     other_claim = Claim("A different claim.", ClaimKind.FACTUAL, True, "candidate")
     passage = _passage()
@@ -195,13 +195,17 @@ def test_parse_fact_check_synthesis_rejects_wrong_claim_evidence_pair() -> None:
             },
         ]
     }
-    with pytest.raises(FactCheckSynthesisError):
-        parse_fact_check_synthesis(
-            json.dumps(payload),
-            (claim, other_claim),
-            (("E1", passage),),
-            "test-model",
-        )
+    result = parse_fact_check_synthesis(
+        json.dumps(payload),
+        (claim, other_claim),
+        (("E1", passage),),
+        "test-model",
+    )
+    assert [finding.verdict for finding in result.findings] == [
+        FactCheckVerdict.UNVERIFIED,
+        FactCheckVerdict.UNVERIFIED,
+    ]
+    assert all(not finding.evidence for finding in result.findings)
 
 
 def test_select_synthesis_passages_is_bounded_and_claim_scoped() -> None:
@@ -298,13 +302,14 @@ def test_current_or_outdated_freshness_requires_cited_evidence() -> None:
         ]
     }
 
-    with pytest.raises(FactCheckSynthesisError):
-        parse_fact_check_synthesis(
-            json.dumps(payload),
-            (claim,),
-            (("E1", _passage()),),
-            "test-model",
-        )
+    result = parse_fact_check_synthesis(
+        json.dumps(payload),
+        (claim,),
+        (("E1", _passage()),),
+        "test-model",
+    )
+    assert result.findings[0].freshness_status is FreshnessStatus.UNKNOWN
+    assert result.findings[0].freshness_evidence == ()
 
 
 def test_select_synthesis_passages_includes_newest_dated_material() -> None:
@@ -355,10 +360,11 @@ def test_freshness_rejects_quotes_without_a_temporal_anchor() -> None:
         ]
     }
 
-    with pytest.raises(FactCheckSynthesisError):
-        parse_fact_check_synthesis(
-            json.dumps(payload),
-            (claim,),
-            (("E1", passage),),
-            "test-model",
-        )
+    result = parse_fact_check_synthesis(
+        json.dumps(payload),
+        (claim,),
+        (("E1", passage),),
+        "test-model",
+    )
+    assert result.findings[0].freshness_status is FreshnessStatus.UNKNOWN
+    assert result.findings[0].freshness_evidence == ()
