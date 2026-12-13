@@ -249,7 +249,17 @@ async def run() -> int:
                 print(f"CASE_FAILURE: {type(exc).__name__}.")
 
         print(f"\nSUMMARY: {len(CASES)} cases completed; diagnostic pipeline flags={failures}.")
-        print("NOTE: flags indicate retrieval/AI-path gaps, not necessarily incorrect verdicts.")
+        if failures:
+            print(
+                "READINESS: FAIL — inspect case-level AI fallback, retrieval, and synthesis "
+                "flags before treating this pipeline as pilot-ready."
+            )
+            print(
+                "NOTE: a readiness failure is not automatically an incorrect verdict; "
+                "it identifies a missing AI path or insufficient retrieved evidence."
+            )
+            return 1
+        print("READINESS: PASS — all bounded diagnostic cases completed their required stages.")
         return 0
     except (TimeoutError, PolzaAPIError) as exc:
         status = (
