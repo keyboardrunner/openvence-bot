@@ -161,15 +161,16 @@ async def run() -> int:
         base_url=settings.polza_base_url,
         timeout=min(settings.polza_timeout_seconds, 25),
     )
-    model = settings.polza_analysis_model
+    sonnet_model = settings.polza_analysis_model
+    deepseek_model = settings.polza_fast_model
     try:
         models = await asyncio.wait_for(client.list_models(), timeout=30)
-        if model not in models:
-            print("FAIL: configured Claude model is unavailable to this Polza account.")
+        if sonnet_model not in models or deepseek_model not in models:
+            print("FAIL: configured DeepSeek or Claude model is unavailable to this Polza account.")
             return 1
         print(
-            f"START: {len(CASES)} diagnostic cases; max two claims/case, "
-            "two search results/query; AI calls are bounded per case."
+            f"START: {len(CASES)} hybrid diagnostic cases; DeepSeek extraction/planning, "
+            "Sonnet evidence synthesis; max two claims/case and two search results/query."
         )
 
         service = ResearchService(
@@ -177,8 +178,8 @@ async def run() -> int:
             max_results=2,
             search_depth="basic",
             page_fetcher=SafePageFetcher(timeout=12),
-            claim_analyzer=TwoClaimAnalyzer(PolzaClaimAnalyzer(client, model)),
-            search_planner=PolzaSearchPlanner(client, model),
+            claim_analyzer=TwoClaimAnalyzer(PolzaClaimAnalyzer(client, deepseek_model)),
+            search_planner=PolzaSearchPlanner(client, deepseek_model),
         )
         failures = 0
         for case in CASES:
@@ -204,7 +205,7 @@ async def run() -> int:
                 )
                 if claims_with_passages:
                     synthesis = await asyncio.wait_for(
-                        PolzaFactChecker(client, model).assess(
+                        PolzaFactChecker(client, sonnet_model).assess(
                             claims_with_passages,
                             report.candidate_passages,
                             as_of=(
