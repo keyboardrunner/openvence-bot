@@ -118,6 +118,8 @@ def _print_case(case: Case, report, synthesis) -> None:
         f"claims_fallback={report.ai_claim_analysis_fallback}; "
         f"planner_ai={report.ai_search_planning_used}; "
         f"planner_fallback={report.ai_search_planning_fallback}; "
+        f"claim_error={report.ai_claim_analysis_failure or 'none'}; "
+        f"planner_error={report.ai_search_planning_failure or 'none'}; "
         f"queries={len(report.search_traces)}; pages={len(report.pages)}; "
         f"pages_failed={report.pages_failed}; passages={len(report.candidate_passages)}"
     )
