@@ -11,14 +11,18 @@ from __future__ import annotations
 import asyncio
 import sys
 import time
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from typing import Any
+
+from pydantic import SecretStr
 
 from openvence.config import get_settings
 from openvence.processing.claims import Claim, ClaimKind
 from openvence.processing.evidence import CandidatePassage
 from openvence.providers.llm.claim_analyzer import PolzaClaimAnalyzer
 from openvence.providers.llm.fact_checker import PolzaFactChecker
-from openvence.providers.llm.polza import ChatCompletion, PolzaAPIError, PolzaClient
+from openvence.providers.llm.polza import ChatCompletion, ChatMessage, PolzaAPIError, PolzaClient
 from openvence.providers.llm.search_planner import PolzaSearchPlanner
 
 
@@ -42,11 +46,21 @@ class Case:
 class MeteredPolzaClient(PolzaClient):
     """Collect token usage from successful completions without retaining prompts."""
 
-    def __init__(self, **kwargs) -> None:
-        super().__init__(**kwargs)
+    def __init__(
+        self,
+        api_key: SecretStr,
+        base_url: str,
+        timeout: float,
+    ) -> None:
+        super().__init__(api_key=api_key, base_url=base_url, timeout=timeout)
         self.completions: list[ChatCompletion] = []
 
-    async def chat_completion(self, model, messages, max_tokens=1_024):
+    async def chat_completion(
+        self,
+        model: str,
+        messages: list[ChatMessage],
+        max_tokens: int = 1_024,
+    ) -> ChatCompletion:
         completion = await super().chat_completion(model, messages, max_tokens)
         self.completions.append(completion)
         return completion
@@ -158,7 +172,11 @@ def _cases() -> tuple[Case, Case]:
     )
 
 
-async def _run_one(label: str, operation, client: MeteredPolzaClient) -> None:
+async def _run_one(
+    label: str,
+    operation: Callable[[], Awaitable[Any]],
+    client: MeteredPolzaClient,
+) -> None:
     before = len(client.completions)
     started = time.perf_counter()
     try:
@@ -227,78 +245,77 @@ async def run() -> int:
             timeout=min(settings.polza_timeout_seconds, 45),
         )
 
-    try:
-        catalogs = await asyncio.gather(
-            *(asyncio.wait_for(client.list_models(), timeout=30) for client in clients.values())
+    catalogs = await asyncio.gather(
+        *(asyncio.wait_for(client.list_models(), timeout=30) for client in clients.values())
+    )
+    for (label, model), catalog in zip(models, catalogs, strict=True):
+        if model not in catalog:
+            print(f"FAIL: {label} model is not available in the Polza account catalog.")
+            return 1
+    print("MODEL COMPARISON: 2 models × 2 cases × 3 stages = 12 bounded chat calls.")
+    print("Search is disabled; synthesis passages are synthetic fixtures, not evidence.")
+    cases = _cases()
+
+    for case_index, case in enumerate(cases):
+        print(f"\nCASE: {case.name}")
+        claim = Claim(
+            text=case.claim,
+            kind=ClaimKind.FACTUAL,
+            checkable=True,
+            note="Fixed benchmark claim.",
         )
-        for (label, model), catalog in zip(models, catalogs, strict=True):
-            if model not in catalog:
-                print(f"FAIL: {label} model is not available in the Polza account catalog.")
-                return 1
-        print("MODEL COMPARISON: 2 models × 2 cases × 3 stages = 12 bounded chat calls.")
-        print("Search is disabled; synthesis passages are synthetic fixtures, not evidence.")
-        cases = _cases()
-
-        for case_index, case in enumerate(cases):
-            print(f"\nCASE: {case.name}")
-            claim = Claim(
-                text=case.claim,
-                kind=ClaimKind.FACTUAL,
-                checkable=True,
-                note="Fixed benchmark claim.",
-            )
-            for model_index, (label, model) in enumerate(models):
-                # Alternate order between cases to reduce systematic order bias.
-                if case_index % 2:
-                    label, model = models[1 - model_index]
-                client = clients[label]
-                print(f" MODEL: {label} ({model})")
-                await _run_one(
-                    "claim_extraction",
-                    lambda c=client, m=model, t=case.source_text: PolzaClaimAnalyzer(c, m).analyze(t),
-                    client,
-                )
-                await _run_one(
-                    "search_planning",
-                    lambda c=client, m=model, cl=claim, ctx=case.context: PolzaSearchPlanner(
-                        c, m
-                    ).plan((cl,), ctx),
-                    client,
-                )
-                await _run_one(
-                    "evidence_synthesis",
-                    lambda c=client, m=model, cl=claim, ps=case.passages: PolzaFactChecker(
-                        c, m
-                    ).assess((cl,), ps, as_of="2026-12-13"),
-                    client,
-                )
-
-        print("\nTOKEN AND COST SUMMARY")
-        for label, model in models:
+        for model_index, (label, model) in enumerate(models):
+            # Alternate order between cases to reduce systematic order bias.
+            if case_index % 2:
+                label, model = models[1 - model_index]
             client = clients[label]
-            prompt = sum(item.prompt_tokens or 0 for item in client.completions)
-            completion = sum(item.completion_tokens or 0 for item in client.completions)
-            rates = RATES_RUB_PER_MILLION.get(model)
-            estimate = (
-                (prompt * rates[0] + completion * rates[1]) / 1_000_000
-                if rates
-                else None
+            print(f" MODEL: {label} ({model})")
+            await _run_one(
+                "claim_extraction",
+                lambda c=client, m=model, t=case.source_text: PolzaClaimAnalyzer(c, m).analyze(t),
+                client,
             )
+            await _run_one(
+                "search_planning",
+                lambda c=client, m=model, cl=claim, ctx=case.context: PolzaSearchPlanner(
+                    c, m
+                ).plan((cl,), ctx),
+                client,
+            )
+            await _run_one(
+                "evidence_synthesis",
+                lambda c=client, m=model, cl=claim, ps=case.passages: PolzaFactChecker(
+                    c, m
+                ).assess((cl,), ps, as_of="2026-12-13"),
+                client,
+            )
+
+    print("\nTOKEN AND COST SUMMARY")
+    for label, model in models:
+        client = clients[label]
+        prompt = sum(item.prompt_tokens or 0 for item in client.completions)
+        completion = sum(item.completion_tokens or 0 for item in client.completions)
+        rates = RATES_RUB_PER_MILLION.get(model)
+        estimate = (
+            (prompt * rates[0] + completion * rates[1]) / 1_000_000
+            if rates
+            else None
+        )
+        if estimate is None:
+            print(
+                f"{label}: successful_calls={len(client.completions)}; "
+                f"input_tokens={prompt}; output_tokens={completion}; cost_rate_unavailable"
+            )
+        else:
             print(
                 f"{label}: successful_calls={len(client.completions)}; "
                 f"input_tokens={prompt}; output_tokens={completion}; "
                 f"estimated_uncached_cost_rub={estimate:.4f}"
-                if estimate is not None
-                else f"{label}: successful_calls={len(client.completions)}; "
-                f"input_tokens={prompt}; output_tokens={completion}; cost_rate_unavailable"
             )
-        print("NOTE: cost is an estimate using the 2026-12-13 Polza catalogue rates.")
-        print("NOTE: quality comparison is diagnostic; two cases are not a final accuracy score.")
-        return 0
-    finally:
-        # No request or response bodies are retained or printed.
-        for client in clients.values():
-            await asyncio.sleep(0)
+    print("NOTE: cost is an estimate using the 2026-12-13 Polza catalogue rates.")
+    print("NOTE: quality comparison is diagnostic; two cases are not a final accuracy score.")
+    return 0
+
 
 
 if __name__ == "__main__":
