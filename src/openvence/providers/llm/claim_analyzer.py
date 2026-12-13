@@ -83,8 +83,10 @@ class PolzaClaimAnalyzer:
                     max_tokens=MAX_RESPONSE_TOKENS,
                 )
             except PolzaAPIError as exc:
-                transient = exc.status_code is None or exc.status_code == 429 or (
-                    exc.status_code is not None and exc.status_code >= 500
+                transient = (
+                    exc.status_code is None
+                    or exc.status_code == 429
+                    or (exc.status_code is not None and exc.status_code >= 500)
                 )
                 if attempt < MAX_RETRIES and transient:
                     await asyncio.sleep(1)
