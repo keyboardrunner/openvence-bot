@@ -9,10 +9,11 @@ from openvence.processing.claims import Claim
 from openvence.processing.evidence import CandidatePassage
 from openvence.processing.fact_check import (
     FactCheckSynthesis,
+    FactCheckSynthesisError,
     parse_fact_check_synthesis,
     select_synthesis_passages,
 )
-from openvence.providers.llm.polza import PolzaClient
+from openvence.providers.llm.polza import PolzaAPIError, PolzaClient
 
 MAX_FACT_CHECK_RESPONSE_TOKENS = 4_096
 
@@ -52,9 +53,7 @@ class PolzaFactChecker:
             for evidence_id, passage in selected
         ]
         claim_payload = [claim.text for claim in claims if claim.checkable][:8]
-        completion = await self._client.chat_completion(
-            self._model,
-            [
+        messages = [
                 {
                     "role": "system",
                     "content": (
@@ -128,14 +127,41 @@ class PolzaFactChecker:
                         ensure_ascii=False,
                     ),
                 },
-            ],
-            max_tokens=MAX_FACT_CHECK_RESPONSE_TOKENS,
-        )
-        return parse_fact_check_synthesis(
-            completion.content,
-            claims,
-            selected,
-            completion.model or self._model,
-            completion.finish_reason,
-            assessment_date,
-        )
+            ]
+        last_error: Exception | None = None
+        for attempt in range(2):
+            try:
+                completion = await self._client.chat_completion(
+                    self._model,
+                    messages,
+                    max_tokens=MAX_FACT_CHECK_RESPONSE_TOKENS,
+                )
+                return parse_fact_check_synthesis(
+                    completion.content,
+                    claims,
+                    selected,
+                    completion.model or self._model,
+                    completion.finish_reason,
+                    assessment_date,
+                )
+            except (PolzaAPIError, FactCheckSynthesisError) as exc:
+                last_error = exc
+                if attempt == 0:
+                    # One bounded retry on Sonnet. Never switch to the cheaper
+                    # model for final judgments: the benchmark found it more
+                    # categorical on conflicting/attribution evidence.
+                    messages.append(
+                        {
+                            "role": "user",
+                            "content": (
+                                "Your previous response did not complete a valid "
+                                "evidence-grounded JSON assessment. Retry the full "
+                                "assessment. Return exactly one valid JSON object "
+                                "matching the requested schema. Preserve exact "
+                                "verbatim quotes and abstain if evidence is insufficient."
+                            ),
+                        }
+                    )
+        raise FactCheckSynthesisError(
+            "fact-check synthesis failed after one bounded retry"
+        ) from last_error
