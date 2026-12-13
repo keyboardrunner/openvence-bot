@@ -71,3 +71,23 @@ def test_detects_common_causal_claim_phrasings(text: str) -> None:
     claim = extract_claims(text)[0]
     assert claim.kind is ClaimKind.CAUSAL
     assert claim.checkable is True
+
+
+@pytest.mark.parametrize(
+    "chrome",
+    [
+        "Thanks for reading",
+        "12:34",
+        "Updated 2 hours ago",
+        "Photo: A crowd outside the building",
+        "Subscribe",
+        "Read more",
+    ],
+)
+def test_skips_standalone_page_chrome_and_keeps_following_claim(chrome: str) -> None:
+    claims = extract_claims(
+        f"{chrome}\\nThe government approved the emergency funding package."
+    )
+    assert [claim.text for claim in claims] == [
+        "The government approved the emergency funding package."
+    ]
