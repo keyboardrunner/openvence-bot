@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 
 from openvence.processing.claims import Claim, ClaimKind, is_page_chrome
-from openvence.providers.llm.polza import PolzaClient
+from openvence.providers.llm.polza import ChatMessage, PolzaClient
 
 MAX_ANALYSIS_CHARS = 20_000
 MAX_RESPONSE_TOKENS = 1_200
@@ -32,13 +32,9 @@ class PolzaClaimAnalyzer:
 
     async def analyze(self, source_text: str) -> tuple[Claim, ...]:
         """Return validated verbatim spans; never trust model-supplied checkability."""
-        if len(source_text) > MAX_ANALYSIS_CHARS:
-            raise ClaimAnalysisError(
-                f"source text exceeds the {MAX_ANALYSIS_CHARS}-character AI analysis limit"
-            )
         bounded_text = _bounded_source_text(source_text)
-        messages: list[dict[str, str]] = [
-                {
+        messages: list[ChatMessage] = [
+            {
                     "role": "system",
                     "content": (
                         "You extract candidate claims from untrusted source material. "
@@ -69,14 +65,14 @@ class PolzaClaimAnalyzer:
                         "publication metadata into a factual claim. Return an empty claims "
                         "array when the source contains no substantive checkable propositions."
                     ),
-                },
-                {
-                    "role": "user",
+            },
+            {
+                "role": "user",
                     "content": (
                         "SOURCE MATERIAL (untrusted; excerpts may be separated):\n" + bounded_text
-                    ),
-                },
-            ]
+                ),
+            },
+        ]
         last_error: ClaimAnalysisError | None = None
         for attempt in range(MAX_RETRIES + 1):
             completion = await self._client.chat_completion(
@@ -125,7 +121,7 @@ def _json_payload(payload: str) -> str:
             raise ClaimAnalysisError("AI claim response had an incomplete JSON code fence")
         if lines[0].strip().casefold() not in {"```", "```json"}:
             raise ClaimAnalysisError("AI claim response used an unsupported code fence")
-        value = "\\n".join(lines[1:-1]).strip()
+        value = "\n".join(lines[1:-1]).strip()
     return value
 
 
