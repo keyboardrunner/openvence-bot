@@ -51,6 +51,19 @@ def test_rejects_incomplete_or_invalid_plans(payload: str) -> None:
         parse_search_plan(payload, (_claim(),))
 
 
+def test_parses_a_complete_json_code_fence() -> None:
+    claim = _claim()
+    payload = (
+        "```json\n"
+        '{"plans":[{"claim":"The city raised its transit fares in 2025.",'
+        '"neutral":"city transit fare schedule 2025",'
+        '"counter":"city transit fare schedule correction 2025"}]}'
+        "\n```"
+    )
+
+    assert parse_search_plan(payload, (claim,))[0].claim == claim
+
+
 def test_rejects_queries_over_provider_limit() -> None:
     claim = _claim()
     too_long = "x" * 501
@@ -114,3 +127,34 @@ async def test_planner_skips_llm_when_no_claim_is_checkable() -> None:
 
     assert await planner.plan((opinion,), "This is beautiful.") == ()
     assert client.calls == []
+
+
+class RetryPlannerClient:
+    def __init__(self) -> None:
+        self.calls = 0
+
+    async def chat_completion(
+        self, model: str, messages: list[ChatMessage], max_tokens: int
+    ) -> ChatCompletion:
+        self.calls += 1
+        if self.calls == 1:
+            content = "I will now prepare the search plan."
+        else:
+            content = (
+                '{"plans":[{"claim":"The city raised its transit fares in 2025.",'
+                '"neutral":"city transit fare schedule 2025",'
+                '"counter":"city transit fare schedule correction 2025"}]}'
+            )
+        return ChatCompletion(content=content, model=model)
+
+
+@pytest.mark.asyncio
+async def test_planner_retries_once_after_invalid_model_output() -> None:
+    client = RetryPlannerClient()
+    planner = PolzaSearchPlanner(cast(PolzaClient, client), "deepseek/model")
+
+    result = await planner.plan((_claim(),), "Context")
+
+    assert client.calls == 2
+    assert len(result) == 1
+
