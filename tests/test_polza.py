@@ -57,6 +57,49 @@ async def test_chat_completion_returns_normalized_text_and_usage() -> None:
 
 
 @pytest.mark.asyncio
+async def test_chat_completion_normalizes_text_content_blocks() -> None:
+    def handler(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {
+                        "message": {
+                            "content": [
+                                {"type": "text", "text": "  First part.  "},
+                                {"type": "image", "image_url": {"url": "ignored"}},
+                                {"type": "text", "text": "Second part."},
+                            ]
+                        }
+                    }
+                ]
+            },
+        )
+
+    result = await _client(httpx.MockTransport(handler)).chat_completion(
+        "model",
+        [{"role": "user", "content": "Check"}],
+    )
+
+    assert result.content == "First part.\\nSecond part."
+
+
+@pytest.mark.asyncio
+async def test_chat_completion_rejects_content_without_text_blocks() -> None:
+    def handler(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={"choices": [{"message": {"content": [{"type": "image"}]}}]},
+        )
+
+    with pytest.raises(PolzaAPIError, match="unexpected chat response"):
+        await _client(httpx.MockTransport(handler)).chat_completion(
+            "model",
+            [{"role": "user", "content": "Check"}],
+        )
+
+
+@pytest.mark.asyncio
 async def test_embeddings_preserve_input_order_and_validate_dimensions() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         body = json.loads(request.content)
