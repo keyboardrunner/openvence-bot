@@ -196,6 +196,9 @@ async def test_excludes_navigation_chrome_but_keeps_article_body() -> None:
           <p>The article contains the primary evidence and context.</p>
           <div role="navigation">Article breadcrumbs</div>
           <p>A second paragraph remains available.</p>
+          <figcaption>Photo: A crowd outside the building</figcaption>
+          <div class="liveblog-time">12:34</div>
+          <div class="byline">By Example Reporter</div>
         </article>
       </main>
       <aside>Related stories</aside>
@@ -221,6 +224,9 @@ async def test_excludes_navigation_chrome_but_keeps_article_body() -> None:
         "Article breadcrumbs",
         "Related stories",
         "Copyright",
+        "A crowd outside the building",
+        "12:34",
+        "Example Reporter",
     ):
         assert chrome not in page.text
 
