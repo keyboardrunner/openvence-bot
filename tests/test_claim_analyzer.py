@@ -153,9 +153,7 @@ class TransientPolzaClient:
 @pytest.mark.asyncio
 async def test_analyzer_retries_one_transient_provider_rate_limit() -> None:
     client = TransientPolzaClient()
-    analyzer = PolzaClaimAnalyzer(
-        cast(PolzaClient, client), "deepseek/deepseek-v4.1-flash"
-    )
+    analyzer = PolzaClaimAnalyzer(cast(PolzaClient, client), "deepseek/deepseek-v4.1-flash")
 
     result = await analyzer.analyze("The city council approved the plan.")
 
