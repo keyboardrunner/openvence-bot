@@ -20,6 +20,8 @@ def _analyzer(content: str) -> PolzaClaimAnalyzer:
         assert "untrusted" in body["messages"][0]["content"].lower()
         assert "smallest useful atomic claims" in body["messages"][0]["content"]
         assert "all listed prices" in body["messages"][0]["content"]
+        assert "timestamps" in body["messages"][0]["content"]
+        assert "Thanks for reading" in body["messages"][0]["content"]
         return httpx.Response(
             200,
             json={
