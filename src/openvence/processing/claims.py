@@ -17,6 +17,21 @@ MAX_CLAIM_CHARS = 500
 _SENTENCE_BOUNDARY = re.compile(r"(?<=[.!?…])\s+|\n+")
 _BULLET_PREFIX = re.compile(r"^\s*(?:[-*•]+|\d+[.)])\s*")
 _URL_ONLY = re.compile(r"^https?://\S+$", re.IGNORECASE)
+_PAGE_CHROME_EXACT = re.compile(
+    r"^(?:thanks for reading|thank you for reading|read more|continue reading|"
+    r"subscribe|advertisement|sponsored content|follow us|live updates?|live blog|"
+    r"latest updates|all times are local)$",
+    re.IGNORECASE,
+)
+_PAGE_CHROME_PREFIX = re.compile(
+    r"^(?:photo|image|caption|image credit|photo credit|credit|byline)\s*[:—-]",
+    re.IGNORECASE,
+)
+_PAGE_CHROME_TIME = re.compile(
+    r"^(?:updated\s+)?(?:\d{1,2}:\d{2}(?:\s*(?:a\.?m\.?|p\.?m\.?))?"
+    r"(?:\s+(?:utc|gmt))?|\d+\s+(?:seconds?|minutes?|mins?|hours?|days?)\s+ago)$",
+    re.IGNORECASE,
+)
 
 _OPINION = re.compile(
     r"\b(?:я думаю|мне кажется|по[- ]моему|я считаю|на мой взгляд|"
