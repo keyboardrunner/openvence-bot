@@ -319,7 +319,6 @@ def parse_fact_check_synthesis(
     return FactCheckSynthesis(findings=tuple(findings), model=model, as_of=as_of)
 
 
-
 def _quote_tokens(value: str) -> list[tuple[str, int, int]]:
     """Normalize lexical tokens while retaining offsets into the original string."""
     tokens: list[tuple[str, int, int]] = []
