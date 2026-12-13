@@ -45,5 +45,5 @@ jobs:
           TELEGRAM_BOT_TOKEN: "live-validation-placeholder"
           POLZA_API_KEY: ${{ secrets.POLZA_API_KEY }}
           TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
-          POLZA_TIMEOUT_SECONDS: "25"
+          POLZA_TIMEOUT_SECONDS: "45"
         run: uv run python scripts/smoke_news_stress_benchmark.py
