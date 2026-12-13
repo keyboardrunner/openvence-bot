@@ -157,4 +157,3 @@ async def test_planner_retries_once_after_invalid_model_output() -> None:
 
     assert client.calls == 2
     assert len(result) == 1
-
