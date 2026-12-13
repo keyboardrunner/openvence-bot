@@ -96,7 +96,9 @@ class PolzaClaimAnalyzer:
                             ),
                         }
                     )
-        raise ClaimAnalysisError("AI claim response failed validation after one retry") from last_error
+        raise ClaimAnalysisError(
+            "AI claim response failed validation after one retry"
+        ) from last_error
 
 
 def _bounded_source_text(source_text: str) -> str:
