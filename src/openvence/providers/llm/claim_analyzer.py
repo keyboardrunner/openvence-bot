@@ -103,13 +103,11 @@ def _bounded_source_text(source_text: str) -> str:
     """Keep both article context and its latest section within the model input budget."""
     if len(source_text) <= MAX_ANALYSIS_CHARS:
         return source_text
-    head_size = MAX_ANALYSIS_CHARS // 2
-    tail_size = MAX_ANALYSIS_CHARS - head_size
-    return (
-        source_text[:head_size]
-        + "\n\n[... middle of source omitted to respect the analysis budget ...]\n\n"
-        + source_text[-tail_size:]
-    )
+    separator = "\n\n[... middle of source omitted to respect the analysis budget ...]\n\n"
+    available = MAX_ANALYSIS_CHARS - len(separator)
+    head_size = available // 2
+    tail_size = available - head_size
+    return source_text[:head_size] + separator + source_text[-tail_size:]
 
 
 def _json_payload(payload: str) -> str:
