@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
+from difflib import SequenceMatcher
+from html import unescape
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import StrEnum
@@ -234,18 +237,23 @@ def parse_fact_check_synthesis(
             except ValueError as exc:
                 raise FactCheckSynthesisError("evidence citation has an invalid stance") from exc
             passage = passage_by_id.get(evidence_id)
+            matched_quote = (
+                _match_retrieved_quote(quote, passage.text)
+                if isinstance(quote, str) and passage is not None
+                else None
+            )
             if (
                 passage is None
                 or passage.claim_text != claim_text
                 or evidence_id in seen_evidence
-                or not isinstance(quote, str)
-                or not quote.strip()
-                or quote not in passage.text
+                or matched_quote is None
             ):
                 invalid_evidence_quote = True
                 break
             seen_evidence.add(evidence_id)
-            cited.append(CitedEvidence(passage=passage, stance=stance, quote=quote))
+            cited.append(
+                CitedEvidence(passage=passage, stance=stance, quote=matched_quote)
+            )
 
         substantive_verdict = verdict in {
             FactCheckVerdict.SUPPORTED,
@@ -313,6 +321,70 @@ def parse_fact_check_synthesis(
     return FactCheckSynthesis(findings=tuple(findings), model=model, as_of=as_of)
 
 
+
+def _quote_tokens(value: str) -> list[tuple[str, int, int]]:
+    """Normalize quote text while retaining offsets into the original string."""
+    normalized = unicodedata.normalize("NFKC", unescape(value)).casefold()
+    return [
+        (match.group(), match.start(), match.end())
+        for match in re.finditer(r"\\w+", normalized, flags=re.UNICODE)
+    ]
+
+
+def _match_retrieved_quote(candidate: str, passage_text: str) -> str | None:
+    """Return the verbatim source span for an exact or very close model quotation.
+
+    Fuzzy matching is deliberately narrow: punctuation/HTML/Unicode/whitespace
+    differences normalize away, while a near match must preserve at least 92%
+    of the quote's words in the same order and within a compact source span.
+    """
+    if not candidate.strip():
+        return None
+
+    # First handle harmless serialization and typography differences.
+    normalized_candidate = " ".join(
+        token[0] for token in _quote_tokens(candidate)
+    )
+    source_tokens = _quote_tokens(passage_text)
+    normalized_source = " ".join(token[0] for token in source_tokens)
+    if not normalized_candidate or not source_tokens:
+        return None
+
+    if normalized_candidate in normalized_source:
+        candidate_tokens = normalized_candidate.split()
+        for start in range(len(source_tokens) - len(candidate_tokens) + 1):
+            if [token[0] for token in source_tokens[start : start + len(candidate_tokens)]] == candidate_tokens:
+                return passage_text[
+                    source_tokens[start][1] : source_tokens[start + len(candidate_tokens) - 1][2]
+                ]
+
+    candidate_tokens = _quote_tokens(candidate)
+    # Very short quotations are too easy to match accidentally; require exact
+    # normalized equality for fewer than five lexical tokens.
+    if len(candidate_tokens) < 5 or len(candidate.strip()) < 30:
+        return None
+
+    matcher = SequenceMatcher(
+        None,
+        [token[0] for token in candidate_tokens],
+        [token[0] for token in source_tokens],
+        autojunk=False,
+    )
+    blocks = [block for block in matcher.get_matching_blocks() if block.size]
+    matched_words = sum(block.size for block in blocks)
+    if matched_words / len(candidate_tokens) < 0.92:
+        return None
+
+    source_start = min(block.b for block in blocks)
+    source_end = max(block.b + block.size for block in blocks)
+    if (source_end - source_start) / len(candidate_tokens) > 1.12:
+        return None
+
+    return passage_text[
+        source_tokens[source_start][1] : source_tokens[source_end - 1][2]
+    ]
+
+
 def _parse_freshness(
     raw: object,
     claim_text: str,
@@ -362,14 +434,21 @@ def _parse_freshness(
             or passage.claim_text != claim_text
             or evidence_id in seen_ids
             or not isinstance(quote, str)
-            or not quote.strip()
-            or quote not in passage.text
+            or _match_retrieved_quote(quote, passage.text) is None
         ):
             raise FactCheckSynthesisError(
-                "freshness citation is not an exact quote from a passage for this claim"
+                "freshness citation is not a sufficiently close quote from a passage for this claim"
             )
         seen_ids.add(evidence_id)
-        cited.append(CitedEvidence(passage=passage, stance=EvidenceStance.CONTEXT, quote=quote))
+        matched_quote = _match_retrieved_quote(quote, passage.text)
+        assert matched_quote is not None
+        cited.append(
+            CitedEvidence(
+                passage=passage,
+                stance=EvidenceStance.CONTEXT,
+                quote=matched_quote,
+            )
+        )
 
     if status in {FreshnessStatus.CURRENT, FreshnessStatus.OUTDATED} and (
         not cited
