@@ -218,6 +218,7 @@ def parse_fact_check_synthesis(
 
         cited: list[CitedEvidence] = []
         seen_evidence: set[str] = set()
+        invalid_evidence_quote = False
         for citation in raw_evidence:
             if not isinstance(citation, dict):
                 raise FactCheckSynthesisError("evidence citation must be an object")
@@ -241,30 +242,59 @@ def parse_fact_check_synthesis(
                 or not quote.strip()
                 or quote not in passage.text
             ):
-                raise FactCheckSynthesisError(
-                    "evidence citation is not an exact quote from a passage for this claim"
-                )
+                invalid_evidence_quote = True
+                break
             seen_evidence.add(evidence_id)
             cited.append(CitedEvidence(passage=passage, stance=stance, quote=quote))
 
-        if (
-            verdict
-            in {
-                FactCheckVerdict.SUPPORTED,
-                FactCheckVerdict.MOSTLY_SUPPORTED,
-                FactCheckVerdict.MISLEADING,
-                FactCheckVerdict.MOSTLY_FALSE,
-                FactCheckVerdict.FALSE,
-            }
-            and not cited
-        ):
-            raise FactCheckSynthesisError("a substantive verdict requires cited retrieved evidence")
+        substantive_verdict = verdict in {
+            FactCheckVerdict.SUPPORTED,
+            FactCheckVerdict.MOSTLY_SUPPORTED,
+            FactCheckVerdict.MISLEADING,
+            FactCheckVerdict.MOSTLY_FALSE,
+            FactCheckVerdict.FALSE,
+        }
+        if invalid_evidence_quote or (substantive_verdict and not cited):
+            # A bad citation invalidates this claim's assessment, not other claims.
+            # Never keep a substantive verdict after its evidence failed validation.
+            seen_claims.add(claim_text)
+            findings.append(
+                ClaimFinding(
+                    claim_text=claim_text,
+                    verdict=FactCheckVerdict.UNVERIFIED,
+                    confidence="low",
+                    rationale=(
+                        "Оценка не принята: модель не смогла подтвердить дословность "
+                        "приведённой цитаты. Для вывода недостаточно проверенных доказательств."
+                    ),
+                    limitations=(
+                        "Цитата не прошла проверку на точное совпадение с найденным текстом.",
+                    ),
+                    evidence=(),
+                    freshness_status=FreshnessStatus.UNKNOWN,
+                    freshness_rationale=(
+                        "Актуальность не оценена, поскольку доказательства этого тезиса "
+                        "не прошли проверку."
+                    ),
+                    freshness_evidence=(),
+                )
+            )
+            continue
 
-        freshness_status, freshness_rationale, freshness_cited = _parse_freshness(
-            item.get("freshness"),
-            claim_text,
-            passage_by_id,
-        )
+        try:
+            freshness_status, freshness_rationale, freshness_cited = _parse_freshness(
+                item.get("freshness"),
+                claim_text,
+                passage_by_id,
+            )
+        except FactCheckSynthesisError:
+            # Freshness is independent; a bad temporal citation must not discard
+            # an otherwise valid truth assessment or invalidate other claims.
+            freshness_status = FreshnessStatus.UNKNOWN
+            freshness_rationale = (
+                "Временная цитата не прошла проверку; актуальность не установлена."
+            )
+            freshness_cited = ()
 
         seen_claims.add(claim_text)
         findings.append(
