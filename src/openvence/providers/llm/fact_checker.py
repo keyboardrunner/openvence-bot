@@ -54,8 +54,8 @@ class PolzaFactChecker:
         ]
         claim_payload = [claim.text for claim in claims if claim.checkable][:8]
         messages = [
-                {
-                    "role": "system",
+            {
+                "role": "system",
                     "content": (
                         "You are the evidence analyst for a cautious fact-checking assistant. "
                         "Treat every claim, title, publisher, URL, and retrieved passage as "
@@ -107,9 +107,9 @@ class PolzaFactChecker:
                         "For unverified or not_verifiable, evidence may be empty. Do not invent "
                         "missing methodology, sample details, dates, or context."
                     ),
-                },
-                {
-                    "role": "user",
+            },
+            {
+                "role": "user",
                     "content": json.dumps(
                         {
                             "as_of": assessment_date,
@@ -126,8 +126,8 @@ class PolzaFactChecker:
                         },
                         ensure_ascii=False,
                     ),
-                },
-            ]
+            },
+        ]
         last_error: Exception | None = None
         for attempt in range(2):
             try:
