@@ -1,6 +1,7 @@
 """Tests for schema-validated AI-assisted claim extraction."""
 
 import json
+from typing import cast
 
 import httpx
 import pytest
@@ -8,7 +9,7 @@ from pydantic import SecretStr
 
 from openvence.processing.claims import ClaimKind
 from openvence.providers.llm.claim_analyzer import ClaimAnalysisError, PolzaClaimAnalyzer
-from openvence.providers.llm.polza import PolzaClient
+from openvence.providers.llm.polza import ChatCompletion, ChatMessage, PolzaAPIError, PolzaClient
 
 
 def _analyzer(content: str) -> PolzaClaimAnalyzer:
@@ -131,3 +132,32 @@ async def test_analyzer_accepts_article_sized_source_and_discards_page_chrome() 
 
     assert len(source) > 2_000
     assert [item.text for item in claims] == [claim]
+
+class TransientPolzaClient:
+    def __init__(self) -> None:
+        self.calls = 0
+
+    async def chat_completion(
+        self, model: str, messages: list[ChatMessage], max_tokens: int
+    ) -> ChatCompletion:
+        self.calls += 1
+        if self.calls == 1:
+            raise PolzaAPIError("temporary rate limit", status_code=429)
+        claim = "The city council approved the plan."
+        return ChatCompletion(
+            content=json.dumps({"claims": [{"text": claim, "kind": "factual"}]}),
+            model=model,
+        )
+
+
+@pytest.mark.asyncio
+async def test_analyzer_retries_one_transient_provider_rate_limit() -> None:
+    client = TransientPolzaClient()
+    analyzer = PolzaClaimAnalyzer(
+        cast(PolzaClient, client), "deepseek/deepseek-v4.1-flash"
+    )
+
+    result = await analyzer.analyze("The city council approved the plan.")
+
+    assert client.calls == 2
+    assert result[0].text == "The city council approved the plan."
