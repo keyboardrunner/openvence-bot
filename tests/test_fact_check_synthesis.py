@@ -3,12 +3,9 @@ from __future__ import annotations
 import json
 from dataclasses import replace
 
-import pytest
-
 from openvence.processing.claims import Claim, ClaimKind
 from openvence.processing.evidence import CandidatePassage
 from openvence.processing.fact_check import (
-    FactCheckSynthesisError,
     FactCheckVerdict,
     FreshnessStatus,
     parse_fact_check_synthesis,
