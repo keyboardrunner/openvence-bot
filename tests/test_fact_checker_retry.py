@@ -1,6 +1,7 @@
 """Regression tests for bounded recovery from malformed synthesis output."""
 
 import json
+from typing import cast
 
 import pytest
 
@@ -9,7 +10,6 @@ from openvence.processing.evidence import CandidatePassage
 from openvence.processing.fact_check import FactCheckSynthesisError
 from openvence.providers.llm.fact_checker import PolzaFactChecker
 from openvence.providers.llm.polza import ChatCompletion, ChatMessage, PolzaClient
-from typing import cast
 
 
 class SequenceClient:
@@ -117,7 +117,7 @@ async def test_fact_checker_does_not_retry_more_than_once() -> None:
     )
 
     with pytest.raises(FactCheckSynthesisError, match="failed after one bounded retry"):
-        await PolzaFactChecker(client, "anthropic/claude-sonnet-5.5").assess(
+        await PolzaFactChecker(cast(PolzaClient, client), "anthropic/claude-sonnet-5.5").assess(
             (claim,),
             (passage,),
             as_of="2026-12-13",
