@@ -75,7 +75,7 @@ async def test_analyzer_discards_paraphrases_and_unknown_claim_kinds() -> None:
         )
     )
 
-    with pytest.raises(ClaimAnalysisError, match="no verifiable source spans"):
+    with pytest.raises(ClaimAnalysisError, match="failed validation after one retry"):
         await analyzer.analyze(source)
 
 
@@ -95,7 +95,7 @@ async def test_analyzer_accepts_a_complete_json_code_fence() -> None:
 
 @pytest.mark.asyncio
 async def test_analyzer_rejects_non_json_model_output() -> None:
-    with pytest.raises(ClaimAnalysisError, match="valid JSON"):
+    with pytest.raises(ClaimAnalysisError, match="failed validation after one retry"):
         await _analyzer("Here are the claims").analyze("A factual statement happened.")
 
 
