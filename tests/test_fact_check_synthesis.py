@@ -423,4 +423,3 @@ def test_near_quote_tolerance_rejects_paraphrases_and_unrelated_text() -> None:
     )
 
     assert _match_retrieved_quote(paraphrase, source) is None
-
