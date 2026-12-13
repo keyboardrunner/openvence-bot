@@ -158,14 +158,14 @@ class PolzaFactChecker:
                         {
                             "role": "user",
                             "content": (
-                        "Your previous response did not complete a valid "
-                        "evidence-grounded JSON assessment. Retry the full "
-                        "assessment. Return exactly one valid JSON object "
-                        "matching the requested schema. Preserve exact "
-                        "verbatim quotes and abstain if evidence is insufficient."
-                        ),
-                    }
-                )
+                                "Your previous response did not complete a valid "
+                                "evidence-grounded JSON assessment. Retry the full "
+                                "assessment. Return exactly one valid JSON object "
+                                "matching the requested schema. Preserve exact "
+                                "verbatim quotes and abstain if evidence is insufficient."
+                            ),
+                        }
+                    )
     raise FactCheckSynthesisError(
         "fact-check synthesis failed after one bounded retry"
     ) from last_error
