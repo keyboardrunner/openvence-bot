@@ -185,6 +185,9 @@ class ResearchService:
         ai_claim_analysis_used = False
         ai_claim_analysis_fallback = False
         ai_claim_analysis_failure: str | None = None
+        ai_search_planning_used = False
+        ai_search_planning_fallback = False
+        ai_search_planning_failure: str | None = None
         if self._claim_analyzer is not None:
             try:
                 ai_claims = await self._claim_analyzer.analyze(analysis_text)
@@ -193,6 +196,7 @@ class ResearchService:
                     ai_claim_analysis_used = True
                 else:
                     ai_claim_analysis_fallback = True
+                    ai_claim_analysis_failure = "EmptyClaims"
             except Exception as exc:
                 # Keep the fallback safe while exposing only the exception class.
                 ai_claim_analysis_fallback = True
@@ -219,9 +223,6 @@ class ResearchService:
             )
 
         search_plans = None
-        ai_search_planning_used = False
-        ai_search_planning_fallback = False
-        ai_search_planning_failure: str | None = None
         if self._search_planner is not None:
             try:
                 planning_context = analysis_text
@@ -237,6 +238,7 @@ class ResearchService:
                     ai_search_planning_used = True
                 elif any(claim.checkable for claim in claims):
                     ai_search_planning_fallback = True
+                    ai_search_planning_failure = "EmptyPlan"
             except Exception as exc:
                 # A failed or invalid AI plan never blocks deterministic search.
                 ai_search_planning_fallback = True
