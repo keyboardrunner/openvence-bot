@@ -5,11 +5,11 @@ from __future__ import annotations
 import json
 import re
 import unicodedata
-from difflib import SequenceMatcher
-from html import unescape
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from difflib import SequenceMatcher
 from enum import StrEnum
+from html import unescape
 
 from openvence.processing.claims import Claim
 from openvence.processing.evidence import CandidatePassage
