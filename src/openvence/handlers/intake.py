@@ -1,4 +1,4 @@
-""""Explicit group-reply intake."""
+"""Explicit group-reply intake."""
 
 import logging
 from collections.abc import Awaitable, Callable
@@ -94,8 +94,7 @@ def create_intake_router(
 
     @router.message(F.chat.type == "private", F.text, ~F.text.startswith("/"))
     async def private_message_placeholder(message: Message) -> None:
-        """Explain how to use the group-only MVP."""
+        """Explain that private-message functionality is not available yet."""
         await message.answer(PRIVATE_USAGE)
 
     return router
-"
