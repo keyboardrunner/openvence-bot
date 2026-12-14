@@ -1,9 +1,9 @@
-"""Explicit text intake for private chats and group replies."""
+"""Explicit group-reply intake."""
 
 import logging
 from collections.abc import Awaitable, Callable
 
-from aiogram import F, Router
+from aiogram import Router
 from aiogram.enums import ParseMode
 from aiogram.filters import Command
 from aiogram.types import Message
@@ -11,6 +11,7 @@ from aiogram.types import Message
 from openvence.application.research import ResearchReport, ResearchService, format_report
 
 GROUP_USAGE = "В группе ответь командой /check на конкретное сообщение."
+PRIVATE_USAGE = "Openvence пока работает только в групповых чатах. Добавь бота в группу и ответь /check на нужное сообщение."
 
 
 def create_intake_router(
@@ -63,16 +64,10 @@ def create_intake_router(
 
     @router.message(Command("check"))
     async def check_reply_handler(message: Message) -> None:
-        """Check only explicit text or the message selected by a reply."""
+        """Check only the message explicitly selected by a group reply."""
         if message.chat.type == "private":
-            command_text = message.text or ""
-            payload = command_text.partition(" ")[2].strip()
-            if payload:
-                await run_check(message, payload)
-                return
-            await message.answer("Отправь /check текст или пришли текст обычным сообщением.")
+            await message.answer(PRIVATE_USAGE)
             return
-
         if message.reply_to_message is None:
             await message.answer(GROUP_USAGE)
             return
@@ -81,11 +76,5 @@ def create_intake_router(
             await message.answer("В выбранном сообщении нет текста для проверки.")
             return
         await run_check(message, target_text, message.reply_to_message)
-
-    @router.message(F.chat.type == "private", F.text, ~F.text.startswith("/"))
-    async def private_text_handler(message: Message) -> None:
-        """Check ordinary text explicitly sent to the bot in a private chat."""
-        if message.text:
-            await run_check(message, message.text, message)
 
     return router
