@@ -3,7 +3,7 @@
 import logging
 from collections.abc import Awaitable, Callable
 
-from aiogram import Router
+from aiogram import F, Router
 from aiogram.enums import ParseMode
 from aiogram.filters import Command
 from aiogram.types import Message
@@ -11,7 +11,7 @@ from aiogram.types import Message
 from openvence.application.research import ResearchReport, ResearchService, format_report
 
 GROUP_USAGE = "В группе ответь командой /check на конкретное сообщение."
-PRIVATE_USAGE = "Openvence пока работает только в групповых чатах. Добавь бота в группу и ответь /check на нужное сообщение."
+PRIVATE_USAGE = "Пока функционал личных сообщений не готов. Хуе-моё, оставайтесь с нами!"
 
 
 def create_intake_router(
@@ -76,5 +76,10 @@ def create_intake_router(
             await message.answer("В выбранном сообщении нет текста для проверки.")
             return
         await run_check(message, target_text, message.reply_to_message)
+
+    @router.message(F.chat.type == "private", F.text, ~F.text.startswith("/"))
+    async def private_message_placeholder(message: Message) -> None:
+        """Explain that private-message functionality is not available yet."""
+        await message.answer(PRIVATE_USAGE)
 
     return router
