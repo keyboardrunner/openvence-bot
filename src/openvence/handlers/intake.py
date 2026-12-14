@@ -11,7 +11,10 @@ from aiogram.types import Message
 from openvence.application.research import ResearchReport, ResearchService, format_report
 
 GROUP_USAGE = "В группе ответь командой /check на конкретное сообщение."
-PRIVATE_USAGE = "Пока функционал личных сообщений не готов. Хуе-моё, оставайтесь с нами!"
+PRIVATE_USAGE = (
+    "Совсем скоро Openvence сможет проводить глубокую проверку фактов и в личном чате. "
+    "А пока присоединяй бота к группе и проверяй сообщения прямо в обсуждениях."
+)
 
 
 def create_intake_router(
