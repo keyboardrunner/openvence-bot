@@ -1,4 +1,4 @@
-"""Explicit group-reply intake."""
+""""Explicit group-reply intake."""
 
 import logging
 from collections.abc import Awaitable, Callable
@@ -68,11 +68,17 @@ def create_intake_router(
     @router.message(Command("check"))
     async def check_reply_handler(message: Message) -> None:
         """Check only the message explicitly selected by a group reply."""
+        reply_related_fields = sorted(
+            field for field in message.model_fields_set
+            if "reply" in field or "quote" in field or "thread" in field
+        )
         logging.getLogger(__name__).info(
-            "Received /check: chat_type=%s message_id=%s reply_to_message_id=%s",
+            "Received /check: chat_type=%s message_id=%s reply_to_message_id=%s "
+            "reply_related_fields=%s",
             message.chat.type,
             message.message_id,
             message.reply_to_message.message_id if message.reply_to_message else None,
+            reply_related_fields,
         )
         if message.chat.type == "private":
             await message.answer(PRIVATE_USAGE)
@@ -88,7 +94,8 @@ def create_intake_router(
 
     @router.message(F.chat.type == "private", F.text, ~F.text.startswith("/"))
     async def private_message_placeholder(message: Message) -> None:
-        """Explain that private-message functionality is not available yet."""
+        """Explain how to use the group-only MVP."""
         await message.answer(PRIVATE_USAGE)
 
     return router
+"
