@@ -1,16 +1,20 @@
 """Basic Telegram commands."""
 
 from aiogram import Router
+from aiogram.enums import ParseMode
 from aiogram.filters import Command
 from aiogram.types import Message
 
 router = Router(name="commands")
 
 START_TEXT = (
-    "Привет! Я Openvence — помощник по проверке утверждений и поиску доказательств.\n\n"
-    "Пришли текст или публичную ссылку в личном чате — я найду материалы и "
-    "попробую сопоставить утверждения с источниками. Если доказательств недостаточно, "
-    "я прямо об этом скажу."
+    "<b>Openvence — бот для проверки фактов.</b>\n\n"
+    "<b>Быстрый фактчекинг прямо в общем чате</b>\n\n"
+    "Добавь Openvence в групповой чат, чтобы проверять новости, утверждения и ссылки "
+    "прямо в обсуждении.\n\n"
+    "Бот найдёт источники, проанализирует информацию и покажет, что подтверждается "
+    "доказательствами, а что вызывает сомнения.\n\n"
+    "<b>Меньше мнений. Больше доказательств.</b>"
 )
 
 HELP_TEXT = (
@@ -25,7 +29,7 @@ HELP_TEXT = (
 @router.message(Command("start"))
 async def start_handler(message: Message) -> None:
     """Welcome a user to the bot."""
-    await message.answer(START_TEXT)
+    await message.answer(START_TEXT, parse_mode=ParseMode.HTML)
 
 
 @router.message(Command("help"))
