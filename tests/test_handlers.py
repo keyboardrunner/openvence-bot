@@ -21,5 +21,5 @@ def test_group_intake_requires_explicit_reply() -> None:
 
 
 def test_private_messages_show_placeholder_instead_of_fact_checking() -> None:
-    assert "функционал личных сообщений не готов" in PRIVATE_USAGE
-    assert "Хуе-моё" in PRIVATE_USAGE
+    assert "глубокую проверку фактов и в личном чате" in PRIVATE_USAGE
+    assert "присоединяй бота к группе" in PRIVATE_USAGE
