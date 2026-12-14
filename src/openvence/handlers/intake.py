@@ -68,6 +68,12 @@ def create_intake_router(
     @router.message(Command("check"))
     async def check_reply_handler(message: Message) -> None:
         """Check only the message explicitly selected by a group reply."""
+        logging.getLogger(__name__).info(
+            "Received /check: chat_type=%s message_id=%s reply_to_message_id=%s",
+            message.chat.type,
+            message.message_id,
+            message.reply_to_message.message_id if message.reply_to_message else None,
+        )
         if message.chat.type == "private":
             await message.answer(PRIVATE_USAGE)
             return
