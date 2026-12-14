@@ -69,7 +69,8 @@ def create_intake_router(
     async def check_reply_handler(message: Message) -> None:
         """Check only the message explicitly selected by a group reply."""
         reply_related_fields = sorted(
-            field for field in message.model_fields_set
+            field
+            for field in message.model_fields_set
             if "reply" in field or "quote" in field or "thread" in field
         )
         logging.getLogger(__name__).info(
