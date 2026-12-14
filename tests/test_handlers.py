@@ -12,7 +12,16 @@ def test_start_and_help_describe_group_fact_checking() -> None:
     assert "Добавить в группу" in HELP_TEXT
     assert "ссылками на доказательства" in HELP_TEXT
     assert "личном чате" not in HELP_TEXT
-    assert "/start — информация об Openvence.\\n/help — эта инструкция.\\n/check" in HELP_TEXT
+    command_lines = [
+        line
+        for line in HELP_TEXT.splitlines()
+        if line.startswith(("/start —", "/help —", "/check —"))
+    ]
+    assert command_lines == [
+        "/start — информация об Openvence.",
+        "/help — эта инструкция.",
+        "/check — проверить сообщение в ответ на него.",
+    ]
 
 
 def test_group_intake_requires_explicit_reply() -> None:
