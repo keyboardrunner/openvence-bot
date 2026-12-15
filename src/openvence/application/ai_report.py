@@ -7,6 +7,7 @@ from urllib.parse import urlsplit
 
 from openvence.application.research import ResearchReport, format_report
 from openvence.processing.fact_check import (
+    ClaimFinding,
     FactCheckSynthesis,
     FactCheckVerdict,
     FreshnessStatus,
@@ -71,7 +72,7 @@ async def format_ai_report(
     return render_fact_check_synthesis(synthesis)
 
 
-def _overall_verdict(findings: tuple) -> tuple[str, str]:
+def _overall_verdict(findings: tuple[ClaimFinding, ...]) -> tuple[str, str]:
     verdicts = {finding.verdict for finding in findings}
     if len(verdicts) == 1:
         verdict = next(iter(verdicts))
