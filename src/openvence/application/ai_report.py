@@ -79,7 +79,7 @@ def _derived_aggregate_findings(
     quantities: dict[str, list[int]] = {}
     for item in supported:
         for match in _COMPONENT_QUANTITY.finditer(item.claim_text):
-            unit = _canonical_unit(match.group("unit"))
+            unit = _canonical_unit(aggregate_match.group("unit"))
             value = int(re.sub(r"[ \u00a0]", "", match.group("value")))
             quantities.setdefault(unit, []).append(value)
 
@@ -87,16 +87,16 @@ def _derived_aggregate_findings(
     for item in findings:
         if item.verdict not in {FactCheckVerdict.UNVERIFIED, FactCheckVerdict.NOT_VERIFIABLE}:
             continue
-        match = _APPROXIMATE_TOTAL.search(item.claim_text)
-        if match is None:
+        aggregate_match = _APPROXIMATE_TOTAL.search(item.claim_text)
+        if aggregate_match is None:
             continue
         unit = _canonical_unit(match.group("unit"))
         components = quantities.get(unit, [])
         if len(components) < 2:
             continue
         total = sum(components)
-        target = int(re.sub(r"[ \u00a0]", "", match.group("value")))
-        qualifier = match.group("qualifier").casefold()
+        target = int(re.sub(r"[ \u00a0]", "", aggregate_match.group("value")))
+        qualifier = aggregate_match.group("qualifier").casefold()
         if qualifier in {"почти", "nearly", "almost"}:
             reconciles = target * 0.9 <= total < target
         else:
