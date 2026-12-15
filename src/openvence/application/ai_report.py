@@ -136,8 +136,12 @@ async def format_ai_report(
 
 def _overall_verdict(findings: tuple[ClaimFinding, ...]) -> tuple[str, str]:
     verdicts = {finding.verdict for finding in findings}
-    if len(verdicts) == 1:
-        verdict = next(iter(verdicts))
+    if verdicts and verdicts <= SUPPORTING_VERDICTS:
+        verdict = (
+            FactCheckVerdict.MOSTLY_SUPPORTED
+            if FactCheckVerdict.MOSTLY_SUPPORTED in verdicts
+            else FactCheckVerdict.SUPPORTED
+        )
         return VERDICT_ICONS[verdict], VERDICT_LABELS[verdict]
     has_support = any(item in SUPPORTING_VERDICTS for item in verdicts)
     has_other = any(item not in SUPPORTING_VERDICTS for item in verdicts)
