@@ -1,0 +1,29 @@
+name: Deploy to VPS
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: openvence-vps-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy Openvence
+    runs-on: ubuntu-latest
+    steps:
+      - name: Update and restart Openvence on VPS
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: 22
+          script: |
+            cd /opt/openvence
+            git pull --ff-only origin main
+            docker compose up -d --build
+            docker compose ps
