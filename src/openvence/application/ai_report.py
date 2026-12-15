@@ -91,6 +91,35 @@ def _overall_verdict(findings: tuple[ClaimFinding, ...]) -> tuple[str, str]:
     return "⚪", "Смешанный результат"
 
 
+_NOISY_TITLE_MARKERS = (
+    "more options",
+    "load more",
+    "like comment",
+    "share save",
+    "clip clip",
+    "down chevron",
+)
+
+
+def _source_link_label(passage: object) -> str:
+    """Build a compact, readable label without exposing the destination URL."""
+    publisher = str(getattr(passage, "publisher", "") or "").strip()
+    title = str(getattr(passage, "page_title", "") or "").strip()
+    normalized_title = " ".join(title.split())
+    lowered_title = normalized_title.casefold()
+    if any(marker in lowered_title for marker in _NOISY_TITLE_MARKERS):
+        normalized_title = ""
+    if not normalized_title or len(normalized_title) < 4:
+        normalized_title = "Публикация"
+    if len(normalized_title) > 72:
+        normalized_title = normalized_title[:69].rstrip(" ,.;:—-") + "…"
+    if publisher and normalized_title.casefold() != publisher.casefold():
+        label = f"{publisher} — {normalized_title}"
+    else:
+        label = normalized_title or publisher or "Источник"
+    return label
+
+
 def render_fact_check_synthesis(synthesis: FactCheckSynthesis) -> str:
     """Render one concise summary, claim outcomes, and one deduplicated source list."""
     findings = synthesis.findings
@@ -161,7 +190,7 @@ def render_fact_check_synthesis(synthesis: FactCheckSynthesis) -> str:
         cited_passages.extend(item.passage for item in finding.source_attributions)
         for passage in cited_passages:
             url = passage.final_url
-            title = passage.page_title or passage.publisher or "Источник"
+            title = _source_link_label(passage)
             if url and url not in sources:
                 sources[url] = title
 
