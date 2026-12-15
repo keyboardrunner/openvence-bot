@@ -77,3 +77,59 @@ def test_compact_report_does_not_invent_sources_when_evidence_is_empty() -> None
 
     assert "⚪ <b>Не подтверждено</b>" in rendered
     assert "<b>Источники</b>" not in rendered
+
+
+
+def test_approximate_total_is_supported_when_verified_components_reconcile() -> None:
+    synthesis = FactCheckSynthesis(
+        findings=(
+            _finding(FactCheckVerdict.SUPPORTED, "В Шереметьево — 210 рейсов"),
+            _finding(FactCheckVerdict.SUPPORTED, "Во Внуково — 116 рейсов"),
+            _finding(FactCheckVerdict.SUPPORTED, "В Домодедово — 69 рейсов"),
+            _finding(
+                FactCheckVerdict.UNVERIFIED,
+                "Почти 400 рейсов отменили или задержали в аэропортах Москвы",
+            ),
+        ),
+        model="test-model",
+        as_of="2026-12-15",
+    )
+
+    rendered = render_fact_check_synthesis(synthesis)
+
+    assert "⚪ <b>Подтверждено частично</b>" not in rendered
+    assert "Почти 400 рейсов отменили или задержали" in rendered
+    assert "Не подтверждено / требует контекста" not in rendered
+    assert rendered.count("Почти 400 рейсов") == 1
+
+
+def test_approximate_total_remains_unverified_when_components_do_not_reconcile() -> None:
+    synthesis = FactCheckSynthesis(
+        findings=(
+            _finding(FactCheckVerdict.SUPPORTED, "At airport A — 110 flights"),
+            _finding(FactCheckVerdict.SUPPORTED, "At airport B — 120 flights"),
+            _finding(FactCheckVerdict.UNVERIFIED, "Nearly 400 flights were delayed"),
+        ),
+        model="test-model",
+    )
+
+    rendered = render_fact_check_synthesis(synthesis)
+
+    assert "Nearly 400 flights were delayed" in rendered
+    assert "Не подтверждено / требует контекста" in rendered
+
+
+def test_approximate_total_requires_multiple_supported_components_with_same_unit() -> None:
+    synthesis = FactCheckSynthesis(
+        findings=(
+            _finding(FactCheckVerdict.SUPPORTED, "Airport A — 210 flights"),
+            _finding(FactCheckVerdict.SUPPORTED, "Airport B — 116 passengers"),
+            _finding(FactCheckVerdict.UNVERIFIED, "Nearly 400 flights were delayed"),
+        ),
+        model="test-model",
+    )
+
+    rendered = render_fact_check_synthesis(synthesis)
+
+    assert "Nearly 400 flights were delayed" in rendered
+    assert "Не подтверждено / требует контекста" in rendered
