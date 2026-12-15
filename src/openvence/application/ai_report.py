@@ -46,14 +46,14 @@ SUPPORTING_VERDICTS = {
 
 
 _APPROXIMATE_TOTAL = re.compile(
-    r"\\b(?P<qualifier>почти|около|примерно|nearly|almost|about|approximately|roughly)"
-    r"\\s+(?P<value>\\d{1,3}(?:[ \\u00a0]\\d{3})*|\\d+)"
-    r"\\s*(?P<unit>рейс(?:а|ов)?|flight(?:s)?|человек(?:а|у|ом|ей)?|people|persons?)\\b",
+    r"\b(?P<qualifier>почти|около|примерно|nearly|almost|about|approximately|roughly)"
+    r"\s+(?P<value>\d{1,3}(?:[ \u00a0]\d{3})*|\d+)"
+    r"\s*(?P<unit>рейс(?:а|ов)?|flight(?:s)?|человек(?:а|у|ом|ей)?|people|persons?)\b",
     re.IGNORECASE,
 )
 _COMPONENT_QUANTITY = re.compile(
-    r"(?<!\\w)(?P<value>\\d{1,3}(?:[ \\u00a0]\\d{3})*|\\d+)"
-    r"\\s*(?P<unit>рейс(?:а|ов)?|flight(?:s)?|человек(?:а|у|ом|ей)?|people|persons?)\\b",
+    r"(?<!\w)(?P<value>\d{1,3}(?:[ \u00a0]\d{3})*|\d+)"
+    r"\s*(?P<unit>рейс(?:а|ов)?|flight(?:s)?|человек(?:а|у|ом|ей)?|people|persons?)\b",
     re.IGNORECASE,
 )
 
@@ -80,7 +80,7 @@ def _derived_aggregate_findings(
     for item in supported:
         for match in _COMPONENT_QUANTITY.finditer(item.claim_text):
             unit = _canonical_unit(match.group("unit"))
-            value = int(re.sub(r"[ \\u00a0]", "", match.group("value")))
+            value = int(re.sub(r"[ \u00a0]", "", match.group("value")))
             quantities.setdefault(unit, []).append(value)
 
     derived: list[ClaimFinding] = []
@@ -95,7 +95,7 @@ def _derived_aggregate_findings(
         if len(components) < 2:
             continue
         total = sum(components)
-        target = int(re.sub(r"[ \\u00a0]", "", match.group("value")))
+        target = int(re.sub(r"[ \u00a0]", "", match.group("value")))
         qualifier = match.group("qualifier").casefold()
         if qualifier in {"почти", "nearly", "almost"}:
             reconciles = target * 0.9 <= total < target
