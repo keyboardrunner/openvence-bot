@@ -90,6 +90,8 @@ async def test_fact_checker_retries_invalid_json_once_without_changing_model() -
     assert "almost/nearly/roughly/about/approximately" in numeric_guidance
     assert "более/свыше/не менее/как минимум" in numeric_guidance
     assert "Do not invent a universal percentage tolerance" in numeric_guidance
+    assert "source_attributions" in numeric_guidance
+    assert "does NOT verify that outlet" in numeric_guidance
     assert client.calls[1][1][-1]["role"] == "user"
     assert result.findings[0].verdict.value == "supported"
 
