@@ -74,6 +74,13 @@ async def format_ai_report(
 
 def _overall_verdict(findings: tuple[ClaimFinding, ...]) -> tuple[str, str]:
     verdicts = {finding.verdict for finding in findings}
+    if verdicts and verdicts <= SUPPORTING_VERDICTS:
+        verdict = (
+            FactCheckVerdict.MOSTLY_SUPPORTED
+            if FactCheckVerdict.MOSTLY_SUPPORTED in verdicts
+            else FactCheckVerdict.SUPPORTED
+        )
+        return VERDICT_ICONS[verdict], VERDICT_LABELS[verdict]
     if len(verdicts) == 1:
         verdict = next(iter(verdicts))
         return VERDICT_ICONS[verdict], VERDICT_LABELS[verdict]
@@ -126,10 +133,33 @@ def render_fact_check_synthesis(synthesis: FactCheckSynthesis) -> str:
             label = VERDICT_LABELS[finding.verdict]
             lines.append(f"{icon} {escape(text)} — {escape(label.lower())}")
 
+    attributions: dict[str, str] = {}
+    for finding in findings:
+        for attribution in finding.source_attributions:
+            source_name = attribution.source_name.strip()
+            referring_title = (
+                attribution.passage.page_title
+                or attribution.passage.publisher
+                or "найденной публикации"
+            )
+            if source_name:
+                attributions.setdefault(source_name, referring_title)
+
+    if attributions:
+        lines.extend(["", "<b>Указанный первоисточник</b>"])
+        for source_name, referring_title in attributions.items():
+            lines.append(
+                f"• «{escape(source_name)}» — назван в публикации "
+                f"«{escape(referring_title)}»; первоисточник отдельно не проверен."
+            )
+
     sources: dict[str, str] = {}
     for finding in findings:
-        for evidence in (*finding.evidence, *finding.freshness_evidence):
-            passage = evidence.passage
+        cited_passages = [
+            evidence.passage for evidence in (*finding.evidence, *finding.freshness_evidence)
+        ]
+        cited_passages.extend(item.passage for item in finding.source_attributions)
+        for passage in cited_passages:
             url = passage.final_url
             title = passage.page_title or passage.publisher or "Источник"
             if url and url not in sources:

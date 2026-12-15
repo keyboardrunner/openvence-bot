@@ -58,6 +58,15 @@ class CitedEvidence:
 
 
 @dataclass(frozen=True)
+class SourceAttribution:
+    """A named origin explicitly attributed by a retrieved publication."""
+
+    source_name: str
+    passage: CandidatePassage
+    quote: str
+
+
+@dataclass(frozen=True)
 class ClaimFinding:
     """A cautious claim-level synthesis, not a source of new factual evidence."""
 
@@ -70,6 +79,7 @@ class ClaimFinding:
     freshness_status: FreshnessStatus = FreshnessStatus.UNKNOWN
     freshness_rationale: str = "Отдельная оценка актуальности не предоставлена."
     freshness_evidence: tuple[CitedEvidence, ...] = ()
+    source_attributions: tuple[SourceAttribution, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -200,6 +210,7 @@ def parse_fact_check_synthesis(
         rationale = item.get("rationale")
         limitations = item.get("limitations")
         raw_evidence = item.get("evidence")
+        raw_attributions = item.get("source_attributions", [])
         if (
             not isinstance(confidence, str)
             or confidence not in {"low", "medium", "high"}
@@ -216,6 +227,8 @@ def parse_fact_check_synthesis(
             )
             or not isinstance(raw_evidence, list)
             or len(raw_evidence) > 6
+            or not isinstance(raw_attributions, list)
+            or len(raw_attributions) > 3
         ):
             raise FactCheckSynthesisError("fact-check response does not match the expected schema")
 
@@ -252,6 +265,37 @@ def parse_fact_check_synthesis(
                 break
             seen_evidence.add(evidence_id)
             cited.append(CitedEvidence(passage=passage, stance=stance, quote=matched_quote))
+
+        source_attributions: list[SourceAttribution] = []
+        for attribution in raw_attributions:
+            if not isinstance(attribution, dict):
+                continue
+            source_name = attribution.get("source_name")
+            evidence_id = attribution.get("evidence_id")
+            quote = attribution.get("quote")
+            passage = passage_by_id.get(evidence_id) if isinstance(evidence_id, str) else None
+            matched_quote = (
+                _match_retrieved_quote(quote, passage.text)
+                if isinstance(quote, str) and passage is not None
+                else None
+            )
+            if (
+                not isinstance(source_name, str)
+                or not source_name.strip()
+                or len(source_name) > 120
+                or passage is None
+                or passage.claim_text != claim_text
+                or matched_quote is None
+                or source_name.casefold() not in matched_quote.casefold()
+            ):
+                continue
+            source_attributions.append(
+                SourceAttribution(
+                    source_name=source_name.strip(),
+                    passage=passage,
+                    quote=matched_quote,
+                )
+            )
 
         substantive_verdict = verdict in {
             FactCheckVerdict.SUPPORTED,
@@ -295,6 +339,7 @@ def parse_fact_check_synthesis(
                     freshness_status=freshness_status,
                     freshness_rationale=freshness_rationale,
                     freshness_evidence=freshness_cited,
+                    source_attributions=(),
                 )
             )
             continue
@@ -311,6 +356,7 @@ def parse_fact_check_synthesis(
                 freshness_status=freshness_status,
                 freshness_rationale=freshness_rationale,
                 freshness_evidence=freshness_cited,
+                source_attributions=tuple(source_attributions),
             )
         )
 

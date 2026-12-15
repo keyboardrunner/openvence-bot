@@ -423,3 +423,51 @@ def test_near_quote_tolerance_rejects_paraphrases_and_unrelated_text() -> None:
     )
 
     assert _match_retrieved_quote(paraphrase, source) is None
+
+
+def test_parses_named_source_attribution_only_when_exact_quote_contains_name() -> None:
+    claim = _claim()
+    passage_text = "Такие данные приводит по итогам подсчёта «Осторожно, Москва»."
+    passage = _passage(passage_text)
+    payload = {
+        "assessments": [
+            {
+                "claim": claim.text,
+                "verdict": "supported",
+                "confidence": "medium",
+                "rationale": "The figure is supported by the retrieved report.",
+                "limitations": [],
+                "evidence": [
+                    {
+                        "evidence_id": "E1",
+                        "stance": "supports",
+                        "quote": passage_text,
+                    }
+                ],
+                "source_attributions": [
+                    {
+                        "source_name": "Осторожно, Москва",
+                        "evidence_id": "E1",
+                        "quote": passage_text,
+                    },
+                    {
+                        "source_name": "Другой источник",
+                        "evidence_id": "E1",
+                        "quote": passage_text,
+                    },
+                ],
+            }
+        ]
+    }
+
+    result = parse_fact_check_synthesis(
+        json.dumps(payload),
+        (claim,),
+        (("E1", passage),),
+        "test-model",
+    )
+
+    assert [item.source_name for item in result.findings[0].source_attributions] == [
+        "Осторожно, Москва"
+    ]
+    assert result.findings[0].source_attributions[0].quote == passage_text
