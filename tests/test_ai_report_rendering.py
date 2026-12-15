@@ -79,7 +79,6 @@ def test_compact_report_does_not_invent_sources_when_evidence_is_empty() -> None
     assert "<b>Источники</b>" not in rendered
 
 
-
 def test_approximate_total_is_supported_when_verified_components_reconcile() -> None:
     synthesis = FactCheckSynthesis(
         findings=(
