@@ -85,6 +85,11 @@ async def test_fact_checker_retries_invalid_json_once_without_changing_model() -
 
     assert len(client.calls) == 2
     assert {call[0] for call in client.calls} == {"anthropic/claude-sonnet-5.5"}
+    numeric_guidance = client.calls[0][1][0]["content"]
+    assert "ALL quantities" in numeric_guidance
+    assert "almost/nearly/roughly/about/approximately" in numeric_guidance
+    assert "более/свыше/не менее/как минимум" in numeric_guidance
+    assert "Do not invent a universal percentage tolerance" in numeric_guidance
     assert client.calls[1][1][-1]["role"] == "user"
     assert result.findings[0].verdict.value == "supported"
 
