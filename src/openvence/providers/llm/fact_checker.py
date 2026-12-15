@@ -68,7 +68,7 @@ class PolzaFactChecker:
                     "qualifiers such as almost/nearly/roughly/about/approximately, около/примерно/" 
                     "порядка/почти, as well as directional qualifiers such as more than/over/" 
                     "above, less than/under/below, at least/no fewer than, at most/no more than, " 
-                    "более/свыше/не менее/как минимум/до/менее/не超过 and their context-appropriate " 
+                    "более/свыше/не менее/как минимум/до/менее/не более and their context-appropriate " 
                     "equivalents. Apply the meaning and direction of each qualifier; do not " 
                     "treat them as interchangeable or require literal numeric equality when " 
                     "the wording explicitly signals approximation. Account for ordinary " 
