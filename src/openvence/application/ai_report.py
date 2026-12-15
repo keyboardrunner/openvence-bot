@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from html import escape
 import re
+from html import escape
 from urllib.parse import urlsplit
 
 from openvence.application.research import ResearchReport, format_report
