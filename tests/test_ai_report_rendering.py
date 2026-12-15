@@ -26,6 +26,7 @@ def _finding(
             "This freshness explanation is intentionally omitted from the compact response."
         ),
         freshness_evidence=(),
+        source_attributions=(),
     )
 
 
@@ -77,3 +78,26 @@ def test_compact_report_does_not_invent_sources_when_evidence_is_empty() -> None
 
     assert "⚪ <b>Не подтверждено</b>" in rendered
     assert "<b>Источники</b>" not in rendered
+
+
+def test_compact_report_discloses_named_but_unverified_original_source() -> None:
+    passage = SimpleNamespace(
+        final_url="https://rahmat.example/story",
+        page_title="Rahmat",
+        publisher="Rahmat",
+    )
+    attribution = SimpleNamespace(
+        source_name="Осторожно, Москва",
+        passage=passage,
+        quote="Такие данные приводит по итогам подсчёта «Осторожно, Москва».",
+    )
+    finding = _finding(FactCheckVerdict.SUPPORTED, "Почти 400 рейсов отменили или задержали.")
+    finding.source_attributions = (attribution,)
+    synthesis = FactCheckSynthesis(findings=(finding,), model="test-model")
+
+    rendered = render_fact_check_synthesis(synthesis)
+
+    assert "<b>Указанный первоисточник</b>" in rendered
+    assert "Осторожно, Москва" in rendered
+    assert "назван в публикации «Rahmat»" in rendered
+    assert "первоисточник отдельно не проверен" in rendered
