@@ -92,9 +92,7 @@ def render_fact_check_synthesis(synthesis: FactCheckSynthesis) -> str:
     verdict_icon, verdict_label = _overall_verdict(findings)
     freshness_statuses = {item.freshness_status for item in findings}
     freshness = (
-        next(iter(freshness_statuses))
-        if len(freshness_statuses) == 1
-        else FreshnessStatus.UNKNOWN
+        next(iter(freshness_statuses)) if len(freshness_statuses) == 1 else FreshnessStatus.UNKNOWN
     )
     freshness_label = FRESHNESS_LABELS[freshness]
     freshness_date = f" · на {synthesis.as_of}" if synthesis.as_of else ""
