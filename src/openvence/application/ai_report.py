@@ -79,7 +79,7 @@ def _derived_aggregate_findings(
     quantities: dict[str, list[int]] = {}
     for item in supported:
         for match in _COMPONENT_QUANTITY.finditer(item.claim_text):
-            unit = _canonical_unit(aggregate_match.group("unit"))
+            unit = _canonical_unit(match.group("unit"))
             value = int(re.sub(r"[ \u00a0]", "", match.group("value")))
             quantities.setdefault(unit, []).append(value)
 
@@ -90,7 +90,7 @@ def _derived_aggregate_findings(
         aggregate_match = _APPROXIMATE_TOTAL.search(item.claim_text)
         if aggregate_match is None:
             continue
-        unit = _canonical_unit(match.group("unit"))
+        unit = _canonical_unit(aggregate_match.group("unit"))
         components = quantities.get(unit, [])
         if len(components) < 2:
             continue
