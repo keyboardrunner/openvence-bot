@@ -18,7 +18,7 @@ VERDICT_LABELS = {
     FactCheckVerdict.MOSTLY_SUPPORTED: "В основном подтверждено",
     FactCheckVerdict.MISLEADING: "Вводит в заблуждение",
     FactCheckVerdict.MOSTLY_FALSE: "В основном ложно",
-    FactCheckVerdict.FALSE: "Не подтверждено",
+    FactCheckVerdict.FALSE: "Не соответствует доказательствам",
     FactCheckVerdict.UNVERIFIED: "Не подтверждено",
     FactCheckVerdict.NOT_VERIFIABLE: "Нельзя проверить",
 }
