@@ -152,8 +152,11 @@ def render_fact_check_synthesis(synthesis: FactCheckSynthesis) -> str:
 
     sources: dict[str, str] = {}
     for finding in findings:
-        for evidence in (*finding.evidence, *finding.freshness_evidence):
-            passage = evidence.passage
+        cited_passages = [
+            evidence.passage for evidence in (*finding.evidence, *finding.freshness_evidence)
+        ]
+        cited_passages.extend(item.passage for item in finding.source_attributions)
+        for passage in cited_passages:
             url = passage.final_url
             title = passage.page_title or passage.publisher or "Источник"
             if url and url not in sources:
