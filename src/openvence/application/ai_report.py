@@ -1,4 +1,4 @@
-"""Canonical Telegram rendering for Openvence evidence reports."""
+"""Canonical compact Telegram rendering for Openvence evidence reports."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ from urllib.parse import urlsplit
 
 from openvence.application.research import ResearchReport, format_report
 from openvence.processing.fact_check import (
+    ClaimFinding,
     FactCheckSynthesis,
     FactCheckVerdict,
     FreshnessStatus,
@@ -14,7 +15,7 @@ from openvence.processing.fact_check import (
 from openvence.providers.llm.fact_checker import PolzaFactChecker
 
 VERDICT_LABELS = {
-    FactCheckVerdict.SUPPORTED: "Подтверждается",
+    FactCheckVerdict.SUPPORTED: "Подтверждено",
     FactCheckVerdict.MOSTLY_SUPPORTED: "В основном подтверждено",
     FactCheckVerdict.MISLEADING: "Вводит в заблуждение",
     FactCheckVerdict.MOSTLY_FALSE: "В основном ложно",
@@ -36,6 +37,10 @@ FRESHNESS_LABELS = {
     FreshnessStatus.OUTDATED: "Устарело",
     FreshnessStatus.UNKNOWN: "Актуальность не установлена",
     FreshnessStatus.NOT_APPLICABLE: "Не применимо",
+}
+SUPPORTING_VERDICTS = {
+    FactCheckVerdict.SUPPORTED,
+    FactCheckVerdict.MOSTLY_SUPPORTED,
 }
 
 
@@ -67,48 +72,75 @@ async def format_ai_report(
     return render_fact_check_synthesis(synthesis)
 
 
+def _overall_verdict(findings: tuple[ClaimFinding, ...]) -> tuple[str, str]:
+    verdicts = {finding.verdict for finding in findings}
+    if len(verdicts) == 1:
+        verdict = next(iter(verdicts))
+        return VERDICT_ICONS[verdict], VERDICT_LABELS[verdict]
+    has_support = any(item in SUPPORTING_VERDICTS for item in verdicts)
+    has_other = any(item not in SUPPORTING_VERDICTS for item in verdicts)
+    if has_support and has_other:
+        return "⚪", "Подтверждено частично"
+    return "⚪", "Смешанный результат"
+
+
 def render_fact_check_synthesis(synthesis: FactCheckSynthesis) -> str:
-    """Render the canonical report with source links from retrieved evidence only."""
-    lines = ["<b>Openvence</b>", ""]
-    for index, finding in enumerate(synthesis.findings):
-        if index:
-            lines.extend(["", "────────────", ""])
-        verdict_icon = VERDICT_ICONS[finding.verdict]
-        verdict_label = VERDICT_LABELS[finding.verdict]
-        freshness_label = FRESHNESS_LABELS[finding.freshness_status]
-        freshness_date = f" · на {synthesis.as_of}" if synthesis.as_of else ""
-        lines.append(
-            f"{verdict_icon} <b>{escape(verdict_label)}</b> · "
-            f"⚪ <b>{escape(freshness_label + freshness_date)}</b>"
-        )
-        lines.append("")
-        lines.append(escape(finding.rationale))
-        lines.append("")
-        lines.append(f"<b>Актуальность:</b> {escape(finding.freshness_rationale)}")
+    """Render one concise summary, claim outcomes, and one deduplicated source list."""
+    findings = synthesis.findings
+    if not findings:
+        return "<b>Openvence</b>"
 
-        if finding.limitations:
-            lines.extend(["", "⚠️ <b>Важный контекст</b>"])
-            lines.extend(f"• {escape(limitation)}" for limitation in finding.limitations)
+    verdict_icon, verdict_label = _overall_verdict(findings)
+    freshness_statuses = {item.freshness_status for item in findings}
+    freshness = (
+        next(iter(freshness_statuses)) if len(freshness_statuses) == 1 else FreshnessStatus.UNKNOWN
+    )
+    freshness_label = FRESHNESS_LABELS[freshness]
+    freshness_date = f" · на {synthesis.as_of}" if synthesis.as_of else ""
 
-        sources: dict[str, tuple[str, str]] = {}
+    lines = [
+        "<b>Openvence</b>",
+        "",
+        f"{verdict_icon} <b>{escape(verdict_label)}</b> · "
+        f"⚪ <b>{escape(freshness_label + freshness_date)}</b>",
+    ]
+
+    supported = [item for item in findings if item.verdict in SUPPORTING_VERDICTS]
+    other = [item for item in findings if item.verdict not in SUPPORTING_VERDICTS]
+
+    if supported:
+        lines.extend(["", "<b>Подтверждено</b>"])
+        for finding in supported:
+            text = finding.claim_text.strip()
+            if len(text) > 180:
+                text = text[:177].rstrip() + "…"
+            lines.append(f"✅ {escape(text)}")
+
+    if other:
+        lines.extend(["", "<b>Не подтверждено / требует контекста</b>"])
+        for finding in other:
+            text = finding.claim_text.strip()
+            if len(text) > 180:
+                text = text[:177].rstrip() + "…"
+            icon = VERDICT_ICONS[finding.verdict]
+            label = VERDICT_LABELS[finding.verdict]
+            lines.append(f"{icon} {escape(text)} — {escape(label.lower())}")
+
+    sources: dict[str, str] = {}
+    for finding in findings:
         for evidence in (*finding.evidence, *finding.freshness_evidence):
             passage = evidence.passage
             url = passage.final_url
             title = passage.page_title or passage.publisher or "Источник"
             if url and url not in sources:
-                sources[url] = (title, passage.publisher or "")
+                sources[url] = title
 
-        if sources:
-            lines.extend(["", "<b>Источники</b>"])
-            for url, (title, publisher) in sources.items():
-                parsed = urlsplit(url)
-                label = escape(title)
-                if parsed.scheme in {"http", "https"} and parsed.hostname:
-                    linked_title = f'<a href="{escape(url, quote=True)}">{label}</a>'
-                else:
-                    linked_title = label
-                publisher_label = f" — {escape(publisher)}" if publisher else ""
-                lines.append(f"• {linked_title}{publisher_label}")
+    if sources:
+        lines.extend(["", "<b>Источники</b>"])
+        for url, title in sources.items():
+            parsed = urlsplit(url)
+            label = escape(title)
+            if parsed.scheme in {"http", "https"} and parsed.hostname:
+                lines.append(f'• <a href="{escape(url, quote=True)}">{label}</a>')
 
-    lines.extend(["", "<i>OPEN THE EVIDENCE</i>"])
     return "\n".join(lines)
