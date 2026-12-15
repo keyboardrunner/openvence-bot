@@ -60,11 +60,11 @@ def test_compact_report_has_one_summary_freshness_and_clickable_source() -> None
     )
     assert "The first claim is supported." in rendered
     assert "The quotation is not verified." in rendered
-    assert (
+    expected_link = (
         '<a href="https://example.com/report?a=1&amp;b=2">'
         "Example News — Evidence &lt;report&gt;</a>"
-        in rendered
     )
+    assert expected_link in rendered
     assert "This long rationale" not in rendered
     assert "Важный контекст" not in rendered
     assert "OPEN THE EVIDENCE" not in rendered
