@@ -101,3 +101,4 @@ def test_compact_report_discloses_named_but_unverified_original_source() -> None
     assert "Осторожно, Москва" in rendered
     assert "назван в публикации «Rahmat»" in rendered
     assert "первоисточник отдельно не проверен" in rendered
+    assert '<a href="https://rahmat.example/story">Rahmat</a>' in rendered
