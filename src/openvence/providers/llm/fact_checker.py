@@ -103,8 +103,19 @@ class PolzaFactChecker:
                     "not necessarily the first publication date. Never treat the bot's "
                     "receipt time as the source-message date. "
                     "Distinguish a source's own finding from quoted "
-                    "allegations and opinions. Several URLs do not imply independent evidence; "
-                    "do not count sources as votes. Do not infer causation from correlation. "
+                    "allegations and opinions. Trace explicit named attributions inside "
+                    "retrieved articles, including wording such as according to, data reported "
+                    "by, по данным, сообщает, приводит данные, and по итогам подсчёта. "
+                    "When an article attributes a number or finding to another named outlet, "
+                    "record that outlet in source_attributions with an exact quote from the "
+                    "same passage and its evidence_id. This records who the article says "
+                    "originated the information; it does NOT verify that outlet, its data, "
+                    "or its reliability. Do not infer an attribution from a headline, domain, "
+                    "or publisher metadata. If the attributed original material is not among "
+                    "the retrieved evidence, say it was not independently inspected; do not "
+                    "present the intermediary article as independent corroboration. Never "
+                    "invent a source name or attribution. Several URLs do not imply independent "
+                    "evidence; do not count sources as votes. Do not infer causation from correlation. "
                     "If evidence is insufficient, conflicting without resolution, or outside "
                     "the claim's scope, abstain or use misleading where the context materially "
                     "changes the impression. Use false only when strong retrieved evidence "
@@ -119,7 +130,9 @@ class PolzaFactChecker:
                     '"confidence":"low|medium|high","rationale":"brief evidence-grounded '
                     'explanation","limitations":["specific limitation"],"evidence":['
                     '{"evidence_id":"E1","stance":"supports|contradicts|context",'
-                    '"quote":"exact contiguous quote"}],"freshness":'
+                    '"quote":"exact contiguous quote"}],"source_attributions":['
+                    '{"source_name":"named attributed origin","evidence_id":"E1",'
+                    '"quote":"exact contiguous quote naming that origin"}],"freshness":'
                     '{"status":"current|outdated|unknown|not_applicable",'
                     '"rationale":"brief temporal explanation","evidence":['
                     '{"evidence_id":"E1","quote":"exact contiguous temporal quote"}]}}]}. '
