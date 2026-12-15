@@ -169,7 +169,9 @@ def render_fact_check_synthesis(synthesis: FactCheckSynthesis) -> str:
             freshness_status=item.freshness_status,
             freshness_rationale=item.freshness_rationale,
             freshness_evidence=item.freshness_evidence,
-        ) if item.claim_text in derived_texts else item
+        )
+        if item.claim_text in derived_texts
+        else item
         for item in findings
     )
     verdict_icon, verdict_label = _overall_verdict(effective_findings)
