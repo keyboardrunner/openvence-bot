@@ -126,8 +126,10 @@ def test_source_links_use_short_publisher_and_title_instead_of_url() -> None:
     rendered = render_fact_check_synthesis(synthesis)
 
     assert "Example News — A very long article title" in rendered
-    assert "utm_source" not in rendered
-    assert "https://example.com/a/very/long/path" not in rendered
+    assert (
+        '<a href="https://example.com/a/very/long/path?utm_source=newsletter&amp;tracking=123">'
+        "Example News — A very long article title"
+    ) in rendered
 
 
 def test_social_interface_garbage_is_not_used_as_source_title() -> None:
