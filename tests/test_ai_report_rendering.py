@@ -22,7 +22,9 @@ def _finding(
         limitations=("This context must not create another report block.",),
         evidence=evidence,
         freshness_status=freshness_status,
-        freshness_rationale="This freshness explanation is intentionally omitted from the compact response.",
+        freshness_rationale=(
+            "This freshness explanation is intentionally omitted from the compact response."
+        ),
         freshness_evidence=(),
     )
 
