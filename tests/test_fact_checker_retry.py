@@ -94,6 +94,8 @@ async def test_fact_checker_retries_invalid_json_once_without_changing_model() -
         "If verified components sum to 395, wording such as almost 400 is numerically consistent"
         in numeric_guidance
     )
+    assert "do not label that numerical formulation unverified" in numeric_guidance
+    assert "disclose the single-source attribution separately" in numeric_guidance
     assert "source_attributions" in numeric_guidance
     assert "does NOT verify that outlet" in numeric_guidance
     assert client.calls[1][1][-1]["role"] == "user"
