@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from html import escape
 from urllib.parse import urlsplit
 
@@ -43,67 +42,6 @@ SUPPORTING_VERDICTS = {
     FactCheckVerdict.SUPPORTED,
     FactCheckVerdict.MOSTLY_SUPPORTED,
 }
-
-
-_APPROXIMATE_TOTAL = re.compile(
-    r"\b(?P<qualifier>почти|около|примерно|nearly|almost|about|approximately|roughly)"
-    r"\s+(?P<value>\d{1,3}(?:[ \u00a0]\d{3})*|\d+)"
-    r"\s*(?P<unit>рейс(?:а|ов)?|flight(?:s)?|человек(?:а|у|ом|ей)?|people|persons?)\b",
-    re.IGNORECASE,
-)
-_COMPONENT_QUANTITY = re.compile(
-    r"(?<!\w)(?P<value>\d{1,3}(?:[ \u00a0]\d{3})*|\d+)"
-    r"\s*(?P<unit>рейс(?:а|ов)?|flight(?:s)?|человек(?:а|у|ом|ей)?|people|persons?)\b",
-    re.IGNORECASE,
-)
-
-
-def _canonical_unit(unit: str) -> str:
-    normalized = unit.casefold()
-    if normalized.startswith("рейс"):
-        return "flight"
-    if normalized.startswith("flight"):
-        return "flight"
-    return "people"
-
-
-def _derived_aggregate_findings(
-    findings: tuple[ClaimFinding, ...],
-) -> tuple[ClaimFinding, ...]:
-    """Promote approximate totals that exactly reconcile with supported components.
-
-    This is a presentation-level arithmetic inference only: it makes no model or
-    search calls and never changes the underlying evidence assessment.
-    """
-    supported = [item for item in findings if item.verdict in SUPPORTING_VERDICTS]
-    quantities: dict[str, list[int]] = {}
-    for item in supported:
-        for match in _COMPONENT_QUANTITY.finditer(item.claim_text):
-            unit = _canonical_unit(match.group("unit"))
-            value = int(re.sub(r"[ \u00a0]", "", match.group("value")))
-            quantities.setdefault(unit, []).append(value)
-
-    derived: list[ClaimFinding] = []
-    for item in findings:
-        if item.verdict not in {FactCheckVerdict.UNVERIFIED, FactCheckVerdict.NOT_VERIFIABLE}:
-            continue
-        aggregate_match = _APPROXIMATE_TOTAL.search(item.claim_text)
-        if aggregate_match is None:
-            continue
-        unit = _canonical_unit(aggregate_match.group("unit"))
-        components = quantities.get(unit, [])
-        if len(components) < 2:
-            continue
-        total = sum(components)
-        target = int(re.sub(r"[ \u00a0]", "", aggregate_match.group("value")))
-        qualifier = aggregate_match.group("qualifier").casefold()
-        if qualifier in {"почти", "nearly", "almost"}:
-            reconciles = target * 0.9 <= total < target
-        else:
-            reconciles = abs(total - target) <= max(1, target * 0.05)
-        if reconciles:
-            derived.append(item)
-    return tuple(derived)
 
 
 async def format_ai_report(
@@ -156,26 +94,8 @@ def render_fact_check_synthesis(synthesis: FactCheckSynthesis) -> str:
     if not findings:
         return "<b>Openvence</b>"
 
-    derived = _derived_aggregate_findings(findings)
-    derived_texts = {item.claim_text for item in derived}
-    effective_findings = tuple(
-        ClaimFinding(
-            claim_text=item.claim_text,
-            verdict=FactCheckVerdict.SUPPORTED,
-            confidence=item.confidence,
-            rationale=item.rationale,
-            limitations=item.limitations,
-            evidence=item.evidence,
-            freshness_status=item.freshness_status,
-            freshness_rationale=item.freshness_rationale,
-            freshness_evidence=item.freshness_evidence,
-        )
-        if item.claim_text in derived_texts
-        else item
-        for item in findings
-    )
-    verdict_icon, verdict_label = _overall_verdict(effective_findings)
-    freshness_statuses = {item.freshness_status for item in effective_findings}
+    verdict_icon, verdict_label = _overall_verdict(findings)
+    freshness_statuses = {item.freshness_status for item in findings}
     freshness = (
         next(iter(freshness_statuses)) if len(freshness_statuses) == 1 else FreshnessStatus.UNKNOWN
     )
@@ -189,8 +109,8 @@ def render_fact_check_synthesis(synthesis: FactCheckSynthesis) -> str:
         f"⚪ <b>{escape(freshness_label + freshness_date)}</b>",
     ]
 
-    supported = [item for item in effective_findings if item.verdict in SUPPORTING_VERDICTS]
-    other = [item for item in effective_findings if item.verdict not in SUPPORTING_VERDICTS]
+    supported = [item for item in findings if item.verdict in SUPPORTING_VERDICTS]
+    other = [item for item in findings if item.verdict not in SUPPORTING_VERDICTS]
 
     if supported:
         lines.extend(["", "<b>Подтверждено</b>"])
