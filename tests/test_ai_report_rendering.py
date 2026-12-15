@@ -61,7 +61,8 @@ def test_compact_report_has_one_summary_freshness_and_clickable_source() -> None
     assert "The first claim is supported." in rendered
     assert "The quotation is not verified." in rendered
     assert (
-        '<a href="https://example.com/report?a=1&amp;b=2">Example News — Evidence &lt;report&gt;</a>' in rendered
+        '<a href="https://example.com/report?a=1&amp;b=2">Example News — Evidence &lt;report&gt;</a>'
+        in rendered
     )
     assert "This long rationale" not in rendered
     assert "Важный контекст" not in rendered
@@ -102,7 +103,6 @@ def test_compact_report_discloses_named_but_unverified_original_source() -> None
     assert "назван в публикации «Rahmat»" in rendered
     assert "первоисточник отдельно не проверен" in rendered
     assert '<a href="https://rahmat.example/story">Rahmat</a>' in rendered
-
 
 
 def test_source_links_use_short_publisher_and_title_instead_of_url() -> None:
