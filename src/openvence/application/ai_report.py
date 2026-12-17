@@ -93,11 +93,6 @@ async def format_ai_report(
     fact_checker: PolzaFactChecker | None,
 ) -> str:
     """Always return the canonical compact report; never expose research diagnostics."""
-    if fact_checker is None:
-        return _render_unavailable_report(
-            report,
-            "AI-проверка доказательств сейчас недоступна. Итоговый вердикт не вынесен.",
-        )
     if report.status != "sources_found":
         messages = {
             "search_unavailable": "Поиск источников сейчас недоступен. Итоговый вердикт не вынесен.",
@@ -115,6 +110,11 @@ async def format_ai_report(
         return _render_unavailable_report(
             report,
             "В сообщении нет утверждений, которые можно подтвердить как уже свершившиеся факты.",
+        )
+    if fact_checker is None:
+        return _render_unavailable_report(
+            report,
+            "AI-проверка доказательств сейчас недоступна. Итоговый вердикт не вынесен.",
         )
     if not report.candidate_passages:
         return _render_unavailable_report(
