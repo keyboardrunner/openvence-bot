@@ -5,6 +5,7 @@ import logging
 
 from aiogram import Bot, Dispatcher
 
+from openvence.application.custom_emojis import load_verdict_custom_emojis
 from openvence.application.research import ResearchService
 from openvence.config import get_settings
 from openvence.handlers import commands
@@ -118,6 +119,12 @@ async def main() -> None:
         search_planner=search_planner,
     )
     bot = Bot(token=settings.telegram_bot_token.get_secret_value())
+    try:
+        await load_verdict_custom_emojis(bot)
+    except Exception as exc:
+        logging.getLogger(__name__).warning(
+            "Could not load verdict custom emojis (%s); using Unicode fallback", type(exc).__name__
+        )
     dispatcher = create_dispatcher(research_service, fact_checker)
     try:
         await dispatcher.start_polling(bot)

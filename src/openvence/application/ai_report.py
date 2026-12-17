@@ -5,6 +5,7 @@ from __future__ import annotations
 from html import escape
 from urllib.parse import urlsplit
 
+from openvence.application.custom_emojis import supported_marker, unverified_marker
 from openvence.application.research import ResearchReport
 from openvence.processing.fact_check import (
     ClaimFinding,
@@ -158,14 +159,16 @@ def _overall_verdict(findings: tuple[ClaimFinding, ...]) -> tuple[str, str]:
             if FactCheckVerdict.MOSTLY_SUPPORTED in verdicts
             else FactCheckVerdict.SUPPORTED
         )
-        return VERDICT_ICONS[verdict], VERDICT_LABELS[verdict]
+        return (
+            supported_marker() if verdict in SUPPORTING_VERDICTS else VERDICT_ICONS[verdict]
+        ), VERDICT_LABELS[verdict]
     if len(verdicts) == 1:
         verdict = next(iter(verdicts))
         return VERDICT_ICONS[verdict], VERDICT_LABELS[verdict]
     has_support = any(item in SUPPORTING_VERDICTS for item in verdicts)
     has_other = any(item not in SUPPORTING_VERDICTS for item in verdicts)
     if has_support and has_other:
-        return "⚪", "Подтверждено частично"
+        return supported_marker(), "Подтверждено частично"
     return "⚪", "Смешанный результат"
 
 
@@ -231,15 +234,15 @@ def render_fact_check_synthesis(synthesis: FactCheckSynthesis) -> str:
     other = [item for item in findings if item.verdict not in SUPPORTING_VERDICTS]
 
     if supported:
-        lines.extend(["", "<b>Подтверждено</b>"])
+        lines.extend(["", f"<b>{supported_marker()}</b>"])
         for finding in supported:
             text = finding.claim_text.strip()
             if len(text) > 180:
                 text = text[:177].rstrip() + "…"
-            lines.append(f"✅ {escape(text)}")
+            lines.append(f"{supported_marker()} {escape(text)}")
 
     if other:
-        lines.extend(["", "<b>Не подтверждено / требует контекста</b>"])
+        lines.extend(["", f"<b>{unverified_marker()} Требует контекста</b>"])
         for finding in other:
             text = finding.claim_text.strip()
             if len(text) > 180:
