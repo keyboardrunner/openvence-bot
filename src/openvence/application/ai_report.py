@@ -1,4 +1,4 @@
-"""Canonical compact Telegram rendering for Openvence evidence reports."""
+""""Canonical compact Telegram rendering for Openvence evidence reports."""
 
 from __future__ import annotations
 
@@ -159,7 +159,9 @@ def _overall_verdict(findings: tuple[ClaimFinding, ...]) -> tuple[str, str]:
             if FactCheckVerdict.MOSTLY_SUPPORTED in verdicts
             else FactCheckVerdict.SUPPORTED
         )
-        return (supported_marker() if verdict in SUPPORTING_VERDICTS else VERDICT_ICONS[verdict]), VERDICT_LABELS[verdict]
+        return (
+            supported_marker() if verdict in SUPPORTING_VERDICTS else VERDICT_ICONS[verdict]
+        ), VERDICT_LABELS[verdict]
     if len(verdicts) == 1:
         verdict = next(iter(verdicts))
         return VERDICT_ICONS[verdict], VERDICT_LABELS[verdict]
