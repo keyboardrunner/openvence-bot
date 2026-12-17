@@ -5,7 +5,7 @@ import logging
 
 from aiogram import Bot, Dispatcher
 
-from openvence.application.research import ResearchService
+from openvence.application.custom_emojis import load_verdict_custom_emojis\nfrom openvence.application.research import ResearchService
 from openvence.config import get_settings
 from openvence.handlers import commands
 from openvence.handlers.intake import create_intake_router
