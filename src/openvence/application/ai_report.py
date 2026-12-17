@@ -53,9 +53,7 @@ def _header(
 ) -> list[str]:
     date_label = f" · на {escape(as_of)}" if as_of else ""
     verdict = (
-        f"{verdict_marker} <b>{escape(verdict_label)}</b>"
-        if verdict_label
-        else verdict_marker
+        f"{verdict_marker} <b>{escape(verdict_label)}</b>" if verdict_label else verdict_marker
     )
     return [
         "<b>Openvence</b>",
@@ -243,11 +241,7 @@ def render_fact_check_synthesis(synthesis: FactCheckSynthesis) -> str:
     lines = [
         "<b>Openvence</b>",
         "",
-        (
-            f"{verdict_icon} <b>{escape(verdict_label)}</b>"
-            if verdict_label
-            else verdict_icon
-        )
+        (f"{verdict_icon} <b>{escape(verdict_label)}</b>" if verdict_label else verdict_icon)
         + f" · ⚪ <b>{escape(freshness_label + freshness_date)}</b>",
     ]
 
