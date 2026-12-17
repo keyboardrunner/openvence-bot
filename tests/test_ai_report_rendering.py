@@ -213,7 +213,6 @@ def test_empty_synthesis_does_not_return_a_bare_header() -> None:
     assert "<b>Проверка утверждений</b>" in rendered
 
 
-
 def test_ai_synthesis_failure_does_not_expose_internal_research_report() -> None:
     class BrokenFactChecker:
         async def assess(self, *args, **kwargs):
