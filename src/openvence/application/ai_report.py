@@ -1,4 +1,4 @@
-""""Canonical compact Telegram rendering for Openvence evidence reports."""
+"""Canonical compact Telegram rendering for Openvence evidence reports."""
 
 from __future__ import annotations
 
