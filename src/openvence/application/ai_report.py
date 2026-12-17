@@ -53,10 +53,14 @@ def _header(verdict: str, freshness: str, as_of: str | None) -> list[str]:
     ]
 
 
-def _render_unavailable_report(
-    report: ResearchReport,
-    message: str,
-) -> str:
+def render_check_error(message: str) -> str:
+    """Render intake-level failures using the same canonical report structure."""
+    lines = _header("Нельзя проверить", "Актуальность не установлена", None)
+    lines.extend(["", "<b>Проверка утверждений</b>", f"⚪ {escape(message)}"])
+    return "\n".join(lines)
+
+
+def _render_unavailable_report(report: ResearchReport, message: str) -> str:
     """Render every non-synthesis outcome in the same compact Telegram format."""
     as_of = report.checked_at.date().isoformat() if report.checked_at else None
     lines = _header("Нельзя проверить", "Актуальность не установлена", as_of)
@@ -192,11 +196,7 @@ def render_fact_check_synthesis(synthesis: FactCheckSynthesis) -> str:
     """Render one concise summary, claim outcomes, and one deduplicated source list."""
     findings = synthesis.findings
     if not findings:
-        lines = _header(
-            "Нельзя проверить",
-            "Актуальность не установлена",
-            synthesis.as_of,
-        )
+        lines = _header("Нельзя проверить", "Актуальность не установлена", synthesis.as_of)
         lines.extend(
             [
                 "",
