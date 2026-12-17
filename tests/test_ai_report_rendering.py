@@ -211,3 +211,34 @@ def test_empty_synthesis_does_not_return_a_bare_header() -> None:
     assert rendered.startswith("<b>Openvence</b>")
     assert "Нельзя проверить" in rendered
     assert "<b>Проверка утверждений</b>" in rendered
+
+
+
+def test_ai_synthesis_failure_does_not_expose_internal_research_report() -> None:
+    class BrokenFactChecker:
+        async def assess(self, *args, **kwargs):
+            raise RuntimeError("provider details must remain internal")
+
+    report = ResearchReport(
+        submitted_text="A factual claim happened.",
+        status="sources_found",
+        claims=(
+            Claim(
+                text="A factual claim happened.",
+                kind=ClaimKind.FACTUAL,
+                checkable=True,
+                note="Candidate factual claim.",
+            ),
+        ),
+        candidate_passages=(SimpleNamespace(),),
+        checked_at=datetime(2026, 12, 17, tzinfo=UTC),
+        search_traces=(SimpleNamespace(claim_text="claim", direction="neutral", sources=()),),
+    )
+
+    rendered = asyncio.run(format_ai_report(report, BrokenFactChecker()))
+
+    assert rendered.startswith("<b>Openvence</b>")
+    assert "<b>Проверка утверждений</b>" in rendered
+    assert "временной технической ошибки" in rendered
+    assert "ПОИСК ПО ТЕЗИСАМ" not in rendered
+    assert "provider details must remain internal" not in rendered
