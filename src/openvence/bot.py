@@ -2,12 +2,10 @@
 
 import asyncio
 import logging
-from collections.abc import Awaitable, Callable
 
 from aiogram import Bot, Dispatcher
 
-from openvence.application.ai_report import format_ai_report
-from openvence.application.research import ResearchReport, ResearchService
+from openvence.application.research import ResearchService
 from openvence.config import get_settings
 from openvence.handlers import commands
 from openvence.handlers.intake import create_intake_router
@@ -26,13 +24,13 @@ from openvence.providers.web.page_fetcher import SafePageFetcher
 
 def create_dispatcher(
     research_service: ResearchService | None = None,
-    report_formatter: Callable[[ResearchReport], Awaitable[str]] | None = None,
+    fact_checker: PolzaFactChecker | None = None,
 ) -> Dispatcher:
     """Create and configure the Telegram dispatcher."""
     dispatcher = Dispatcher()
     dispatcher.include_router(commands.router)
     dispatcher.include_router(
-        create_intake_router(research_service or ResearchService(None), report_formatter)
+        create_intake_router(research_service or ResearchService(None), fact_checker)
     )
     return dispatcher
 
@@ -120,11 +118,7 @@ async def main() -> None:
         search_planner=search_planner,
     )
     bot = Bot(token=settings.telegram_bot_token.get_secret_value())
-
-    async def report_formatter(report: ResearchReport) -> str:
-        return await format_ai_report(report, fact_checker)
-
-    dispatcher = create_dispatcher(research_service, report_formatter)
+    dispatcher = create_dispatcher(research_service, fact_checker)
     try:
         await dispatcher.start_polling(bot)
     finally:
