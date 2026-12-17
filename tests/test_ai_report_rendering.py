@@ -84,7 +84,8 @@ def test_compact_report_does_not_invent_sources_when_evidence_is_empty() -> None
 
     rendered = render_fact_check_synthesis(synthesis)
 
-    assert "👎 <b>Не подтверждено</b>" in rendered
+    assert "⚪ <b>Не подтверждено</b>" in rendered
+    assert "<b>👎 Требует контекста</b>" in rendered
     assert "<b>Источники</b>" not in rendered
 
 
