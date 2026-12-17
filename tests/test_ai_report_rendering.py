@@ -63,7 +63,9 @@ def test_compact_report_has_one_summary_freshness_and_clickable_source() -> None
     assert rendered.count("<b>Openvence</b>") == 1
     assert "👍 👎 <b>Смешанный результат</b>" in rendered
     assert "⚪ <b>Актуальность не установлена · на 2026-12-15</b>" in rendered
-    assert rendered.index("<b>👍</b>") < rendered.index("<b>👎</b>")\n    assert "Подтверждено" not in rendered\n    assert "Не подтверждено" not in rendered
+    assert rendered.index("<b>👍</b>") < rendered.index("<b>👎</b>")
+    assert "Подтверждено" not in rendered
+    assert "Не подтверждено" not in rendered
     assert "The first claim is supported." in rendered
     assert "The quotation is not verified." in rendered
     expected_link = (
