@@ -220,7 +220,7 @@ def render_fact_check_synthesis(synthesis: FactCheckSynthesis) -> str:
     """Render one concise summary, claim outcomes, and one deduplicated source list."""
     findings = synthesis.findings
     if not findings:
-        lines = _header(unverified_marker(), "Нельзя проверить", "Актуальность не установлена", synthesis.as_of)
+        lines = _header(\n            unverified_marker(), "Нельзя проверить", "Актуальность не установлена", synthesis.as_of\n        )
         lines.extend(
             [
                 "",
