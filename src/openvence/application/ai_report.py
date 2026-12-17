@@ -104,7 +104,9 @@ async def format_ai_report(
         }
         return _render_unavailable_report(
             report,
-            messages.get(report.status, "Проверку не удалось завершить. Итоговый вердикт не вынесен."),
+            messages.get(
+                report.status, "Проверку не удалось завершить. Итоговый вердикт не вынесен."
+            ),
         )
     if not any(claim.checkable for claim in report.claims):
         return _render_unavailable_report(
