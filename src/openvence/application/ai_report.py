@@ -68,8 +68,7 @@ def render_check_error(message: str) -> str:
     """Render intake-level failures using the same canonical report structure."""
     lines = _header(unverified_marker(), "Нельзя проверить", "Актуальность не установлена", None)
     lines.extend(["", "<b>Проверка утверждений</b>", f"⚪ {escape(message)}"])
-    return "
-".join(lines)
+    return "\n".join(lines)
 
 
 def _render_unavailable_report(report: ResearchReport, message: str) -> str:
@@ -97,8 +96,7 @@ def _render_unavailable_report(report: ResearchReport, message: str) -> str:
         lines.append(f"{unverified_marker()} Проверяемые утверждения не выделены.")
 
     lines.extend(["", escape(message)])
-    return "
-".join(lines)
+    return "\n".join(lines)
 
 
 async def format_ai_report(
@@ -232,8 +230,7 @@ def render_fact_check_synthesis(synthesis: FactCheckSynthesis) -> str:
                 f"{unverified_marker()} Не удалось сформировать доказательный вывод.",
             ]
         )
-        return "
-".join(lines)
+        return "\n".join(lines)
 
     verdict_icon, verdict_label = _overall_verdict(findings)
     freshness_statuses = {item.freshness_status for item in findings}
@@ -319,5 +316,4 @@ def render_fact_check_synthesis(synthesis: FactCheckSynthesis) -> str:
             if parsed.scheme in {"http", "https"} and parsed.hostname:
                 lines.append(f'• <a href="{escape(url, quote=True)}">{label}</a>')
 
-    return "
-".join(lines)
+    return "\n".join(lines)
