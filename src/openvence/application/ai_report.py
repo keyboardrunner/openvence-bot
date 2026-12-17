@@ -95,9 +95,13 @@ async def format_ai_report(
     """Always return the canonical compact report; never expose research diagnostics."""
     if report.status != "sources_found":
         messages = {
-            "search_unavailable": "Поиск источников сейчас недоступен. Итоговый вердикт не вынесен.",
+            "search_unavailable": (
+                "Поиск источников сейчас недоступен. Итоговый вердикт не вынесен."
+            ),
             "search_failed": "Не удалось выполнить поиск источников. Попробуй позже.",
-            "no_results": "Подходящие источники не найдены. Это не доказывает ложность утверждения.",
+            "no_results": (
+                "Подходящие источники не найдены. Это не доказывает ложность утверждения."
+            ),
             "url_fetch_unavailable": "Не удалось прочитать ссылку: обработка страниц недоступна.",
             "url_fetch_failed": "Не удалось получить содержимое страницы.",
             "url_no_text": "На странице не удалось извлечь текст для проверки.",
