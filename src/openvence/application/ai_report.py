@@ -5,7 +5,8 @@ from __future__ import annotations
 from html import escape
 from urllib.parse import urlsplit
 
-from openvence.application.custom_emojis import supported_marker, unverified_marker\nfrom openvence.application.research import ResearchReport
+from openvence.application.custom_emojis import supported_marker, unverified_marker
+from openvence.application.research import ResearchReport
 from openvence.processing.fact_check import (
     ClaimFinding,
     FactCheckSynthesis,
