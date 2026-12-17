@@ -1,6 +1,14 @@
+import asyncio
+from datetime import UTC, datetime
 from types import SimpleNamespace
 
-from openvence.application.ai_report import render_fact_check_synthesis
+from openvence.application.ai_report import (
+    format_ai_report,
+    render_check_error,
+    render_fact_check_synthesis,
+)
+from openvence.application.research import ResearchReport
+from openvence.processing.claims import Claim, ClaimKind
 from openvence.processing.fact_check import (
     FactCheckSynthesis,
     FactCheckVerdict,
@@ -157,3 +165,79 @@ def test_social_interface_garbage_is_not_used_as_source_title() -> None:
     assert ">Instagram — Публикация</a>" in rendered
     assert "More options" not in rendered
     assert "Load more comments" not in rendered
+
+
+def test_prediction_fallback_uses_canonical_format_not_research_dump() -> None:
+    report = ResearchReport(
+        submitted_text="Ледяной дождь обрушится завтра на Москву",
+        status="sources_found",
+        claims=(
+            Claim(
+                text="Ледяной дождь обрушится завтра на Москву",
+                kind=ClaimKind.PREDICTION,
+                checkable=False,
+                note="Прогноз; будущий исход нельзя проверить.",
+            ),
+        ),
+        checked_at=datetime(2026, 12, 17, tzinfo=UTC),
+        search_traces=(SimpleNamespace(claim_text="forecast", direction="neutral", sources=()),),
+    )
+
+    rendered = asyncio.run(format_ai_report(report, None))
+
+    assert rendered.startswith("<b>Openvence</b>")
+    assert "<b>Проверка утверждений</b>" in rendered
+    assert "будущий исход пока нельзя проверить" in rendered
+    assert "BM25" not in rendered
+    assert "ПОИСК ПО ТЕЗИСАМ" not in rendered
+    assert "СВЯЗИ МЕЖДУ ИСТОЧНИКАМИ" not in rendered
+    assert "Ледяной дождь обрушится завтра на Москву" in rendered
+
+
+def test_check_errors_use_the_same_canonical_report_structure() -> None:
+    rendered = render_check_error("Временная техническая ошибка.")
+
+    assert rendered.startswith("<b>Openvence</b>")
+    assert "Нельзя проверить" in rendered
+    assert "<b>Проверка утверждений</b>" in rendered
+    assert "Временная техническая ошибка." in rendered
+
+
+def test_empty_synthesis_does_not_return_a_bare_header() -> None:
+    synthesis = FactCheckSynthesis(findings=(), model="test-model")
+
+    rendered = render_fact_check_synthesis(synthesis)
+
+    assert rendered.startswith("<b>Openvence</b>")
+    assert "Нельзя проверить" in rendered
+    assert "<b>Проверка утверждений</b>" in rendered
+
+
+def test_ai_synthesis_failure_does_not_expose_internal_research_report() -> None:
+    class BrokenFactChecker:
+        async def assess(self, *args, **kwargs):
+            raise RuntimeError("provider details must remain internal")
+
+    report = ResearchReport(
+        submitted_text="A factual claim happened.",
+        status="sources_found",
+        claims=(
+            Claim(
+                text="A factual claim happened.",
+                kind=ClaimKind.FACTUAL,
+                checkable=True,
+                note="Candidate factual claim.",
+            ),
+        ),
+        candidate_passages=(SimpleNamespace(),),
+        checked_at=datetime(2026, 12, 17, tzinfo=UTC),
+        search_traces=(SimpleNamespace(claim_text="claim", direction="neutral", sources=()),),
+    )
+
+    rendered = asyncio.run(format_ai_report(report, BrokenFactChecker()))
+
+    assert rendered.startswith("<b>Openvence</b>")
+    assert "<b>Проверка утверждений</b>" in rendered
+    assert "временной технической ошибки" in rendered
+    assert "ПОИСК ПО ТЕЗИСАМ" not in rendered
+    assert "provider details must remain internal" not in rendered

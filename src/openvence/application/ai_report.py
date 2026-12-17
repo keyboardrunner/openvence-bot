@@ -5,7 +5,7 @@ from __future__ import annotations
 from html import escape
 from urllib.parse import urlsplit
 
-from openvence.application.research import ResearchReport, format_report
+from openvence.application.research import ResearchReport
 from openvence.processing.fact_check import (
     ClaimFinding,
     FactCheckSynthesis,
@@ -44,15 +44,89 @@ SUPPORTING_VERDICTS = {
 }
 
 
+def _header(verdict: str, freshness: str, as_of: str | None) -> list[str]:
+    date_label = f" · на {escape(as_of)}" if as_of else ""
+    return [
+        "<b>Openvence</b>",
+        "",
+        f"⚪ <b>{escape(verdict)}</b> · ⚪ <b>{escape(freshness + date_label)}</b>",
+    ]
+
+
+def render_check_error(message: str) -> str:
+    """Render intake-level failures using the same canonical report structure."""
+    lines = _header("Нельзя проверить", "Актуальность не установлена", None)
+    lines.extend(["", "<b>Проверка утверждений</b>", f"⚪ {escape(message)}"])
+    return "\n".join(lines)
+
+
+def _render_unavailable_report(report: ResearchReport, message: str) -> str:
+    """Render every non-synthesis outcome in the same compact Telegram format."""
+    as_of = report.checked_at.date().isoformat() if report.checked_at else None
+    lines = _header("Нельзя проверить", "Актуальность не установлена", as_of)
+    lines.extend(["", "<b>Проверка утверждений</b>"])
+
+    if report.claims:
+        for claim in report.claims:
+            kind = getattr(claim.kind, "value", str(claim.kind))
+            if kind == "prediction":
+                explanation = "будущий исход пока нельзя проверить"
+            elif kind == "opinion":
+                explanation = "оценочное суждение нельзя подтвердить как факт"
+            elif kind == "ambiguous":
+                explanation = "недостаточно контекста для проверки"
+            else:
+                explanation = "доказательный вывод не сформирован"
+            text = claim.text.strip()
+            if len(text) > 180:
+                text = text[:177].rstrip() + "…"
+            lines.append(f"⚪ {escape(text)} — {explanation}.")
+    else:
+        lines.append("⚪ Проверяемые утверждения не выделены.")
+
+    lines.extend(["", escape(message)])
+    return "\n".join(lines)
+
+
 async def format_ai_report(
     report: ResearchReport,
     fact_checker: PolzaFactChecker | None,
 ) -> str:
-    """Use AI only after retrieval; preserve the existing report as safe fallback."""
-    if fact_checker is None or report.status != "sources_found":
-        return escape(format_report(report))
-    if not any(claim.checkable for claim in report.claims) or not report.candidate_passages:
-        return escape(format_report(report))
+    """Always return the canonical compact report; never expose research diagnostics."""
+    if report.status != "sources_found":
+        messages = {
+            "search_unavailable": (
+                "Поиск источников сейчас недоступен. Итоговый вердикт не вынесен."
+            ),
+            "search_failed": "Не удалось выполнить поиск источников. Попробуй позже.",
+            "no_results": (
+                "Подходящие источники не найдены. Это не доказывает ложность утверждения."
+            ),
+            "url_fetch_unavailable": "Не удалось прочитать ссылку: обработка страниц недоступна.",
+            "url_fetch_failed": "Не удалось получить содержимое страницы.",
+            "url_no_text": "На странице не удалось извлечь текст для проверки.",
+        }
+        return _render_unavailable_report(
+            report,
+            messages.get(
+                report.status, "Проверку не удалось завершить. Итоговый вердикт не вынесен."
+            ),
+        )
+    if not any(claim.checkable for claim in report.claims):
+        return _render_unavailable_report(
+            report,
+            "В сообщении нет утверждений, которые можно подтвердить как уже свершившиеся факты.",
+        )
+    if fact_checker is None:
+        return _render_unavailable_report(
+            report,
+            "AI-проверка доказательств сейчас недоступна. Итоговый вердикт не вынесен.",
+        )
+    if not report.candidate_passages:
+        return _render_unavailable_report(
+            report,
+            "Не удалось получить подходящие доказательства для оценки.",
+        )
     try:
         synthesis = await fact_checker.assess(
             report.claims,
@@ -64,11 +138,15 @@ async def format_ai_report(
             source_message_date_basis=report.source_message_date_basis,
         )
     except Exception:
-        fallback = (
-            "AI-синтез доказательств временно не сработал. "
-            "Ниже — найденные материалы без итогового AI-вердикта.\n\n" + format_report(report)
+        return _render_unavailable_report(
+            report,
+            "Не удалось завершить анализ доказательств из-за временной технической ошибки.",
         )
-        return escape(fallback)
+    if not synthesis.findings:
+        return _render_unavailable_report(
+            report,
+            "Не удалось сформировать доказательный вывод. Итоговый вердикт не вынесен.",
+        )
     return render_fact_check_synthesis(synthesis)
 
 
@@ -124,7 +202,15 @@ def render_fact_check_synthesis(synthesis: FactCheckSynthesis) -> str:
     """Render one concise summary, claim outcomes, and one deduplicated source list."""
     findings = synthesis.findings
     if not findings:
-        return "<b>Openvence</b>"
+        lines = _header("Нельзя проверить", "Актуальность не установлена", synthesis.as_of)
+        lines.extend(
+            [
+                "",
+                "<b>Проверка утверждений</b>",
+                "⚪ Не удалось сформировать доказательный вывод.",
+            ]
+        )
+        return "\n".join(lines)
 
     verdict_icon, verdict_label = _overall_verdict(findings)
     freshness_statuses = {item.freshness_status for item in findings}

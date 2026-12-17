@@ -1,14 +1,15 @@
 """Explicit group-reply intake."""
 
 import logging
-from collections.abc import Awaitable, Callable
 
 from aiogram import F, Router
 from aiogram.enums import ParseMode
 from aiogram.filters import Command
 from aiogram.types import Message
 
-from openvence.application.research import ResearchReport, ResearchService, format_report
+from openvence.application.ai_report import format_ai_report, render_check_error
+from openvence.application.research import ResearchService
+from openvence.providers.llm.fact_checker import PolzaFactChecker
 
 GROUP_USAGE = "В группе ответь командой /check на конкретное сообщение."
 PRIVATE_USAGE = (
@@ -19,9 +20,9 @@ PRIVATE_USAGE = (
 
 def create_intake_router(
     research_service: ResearchService,
-    report_formatter: Callable[[ResearchReport], Awaitable[str]] | None = None,
+    fact_checker: PolzaFactChecker | None = None,
 ) -> Router:
-    """Create intake handlers bound to the configured research service."""
+    """Create intake handlers; all check results pass through the canonical renderer."""
     router = Router(name="intake")
 
     async def run_check(
@@ -48,21 +49,19 @@ def create_intake_router(
                 )
             else:
                 report = await research_service.check(submitted_text)
-            rendered = await report_formatter(report) if report_formatter else format_report(report)
+            rendered = await format_ai_report(report, fact_checker)
         except ValueError as exc:
-            await message.answer(str(exc))
-            return
+            rendered = render_check_error(str(exc))
         except Exception as exc:
             logging.getLogger(__name__).warning("Check request failed (%s)", type(exc).__name__)
-            await message.answer(
+            rendered = render_check_error(
                 "Не удалось завершить проверку из-за временной технической ошибки. "
                 "Попробуй ещё раз позже."
             )
-            return
         await message.answer(
             rendered,
             disable_web_page_preview=True,
-            parse_mode=ParseMode.HTML if report_formatter else None,
+            parse_mode=ParseMode.HTML,
         )
 
     @router.message(Command("check"))
