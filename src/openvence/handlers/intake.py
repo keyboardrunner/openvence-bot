@@ -8,7 +8,8 @@ from aiogram.enums import ParseMode
 from aiogram.filters import Command
 from aiogram.types import Message
 
-from openvence.application.research import ResearchReport, ResearchService, format_report
+from openvence.application.ai_report import format_ai_report
+from openvence.application.research import ResearchReport, ResearchService
 
 GROUP_USAGE = "В группе ответь командой /check на конкретное сообщение."
 PRIVATE_USAGE = (
@@ -48,7 +49,10 @@ def create_intake_router(
                 )
             else:
                 report = await research_service.check(submitted_text)
-            rendered = await report_formatter(report) if report_formatter else format_report(report)
+            if report_formatter is not None:
+                rendered = await report_formatter(report)
+            else:
+                rendered = await format_ai_report(report, None)
         except ValueError as exc:
             await message.answer(str(exc))
             return
@@ -62,7 +66,7 @@ def create_intake_router(
         await message.answer(
             rendered,
             disable_web_page_preview=True,
-            parse_mode=ParseMode.HTML if report_formatter else None,
+            parse_mode=ParseMode.HTML,
         )
 
     @router.message(Command("check"))
