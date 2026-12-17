@@ -61,9 +61,11 @@ def test_compact_report_has_one_summary_freshness_and_clickable_source() -> None
     rendered = render_fact_check_synthesis(synthesis)
 
     assert rendered.count("<b>Openvence</b>") == 1
-    assert "👍 <b>Подтверждено частично</b>" in rendered
+    assert "👍 👎 <b>Смешанный результат</b>" in rendered
     assert "⚪ <b>Актуальность не установлена · на 2026-12-15</b>" in rendered
-    assert rendered.index("<b>👍</b>") < rendered.index("<b>👎 Требует контекста</b>")
+    assert rendered.index("<b>👍</b>") < rendered.index("<b>👎</b>")
+    assert "Подтверждено" not in rendered
+    assert "Не подтверждено" not in rendered
     assert "The first claim is supported." in rendered
     assert "The quotation is not verified." in rendered
     expected_link = (
@@ -84,8 +86,8 @@ def test_compact_report_does_not_invent_sources_when_evidence_is_empty() -> None
 
     rendered = render_fact_check_synthesis(synthesis)
 
-    assert "⚪ <b>Не подтверждено</b>" in rendered
-    assert "<b>👎 Требует контекста</b>" in rendered
+    assert "<b>👎</b>" in rendered
+    assert "Не подтверждено" not in rendered
     assert "<b>Источники</b>" not in rendered
 
 

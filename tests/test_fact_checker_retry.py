@@ -98,6 +98,8 @@ async def test_fact_checker_retries_invalid_json_once_without_changing_model() -
     assert "disclose the single-source attribution separately" in numeric_guidance
     assert "source_attributions" in numeric_guidance
     assert "does NOT verify that outlet" in numeric_guidance
+    assert "For statement-attribution claims, assess the right level" in numeric_guidance
+    assert "The quote proves only that the statement was made" in numeric_guidance
     assert client.calls[1][1][-1]["role"] == "user"
     assert result.findings[0].verdict.value == "supported"
 

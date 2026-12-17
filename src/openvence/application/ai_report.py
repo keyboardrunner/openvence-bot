@@ -45,18 +45,26 @@ SUPPORTING_VERDICTS = {
 }
 
 
-def _header(verdict: str, freshness: str, as_of: str | None) -> list[str]:
+def _header(
+    verdict_marker: str,
+    verdict_label: str,
+    freshness: str,
+    as_of: str | None,
+) -> list[str]:
     date_label = f" · на {escape(as_of)}" if as_of else ""
+    verdict = (
+        f"{verdict_marker} <b>{escape(verdict_label)}</b>" if verdict_label else verdict_marker
+    )
     return [
         "<b>Openvence</b>",
         "",
-        f"⚪ <b>{escape(verdict)}</b> · ⚪ <b>{escape(freshness + date_label)}</b>",
+        f"{verdict} · ⚪ <b>{escape(freshness + date_label)}</b>",
     ]
 
 
 def render_check_error(message: str) -> str:
     """Render intake-level failures using the same canonical report structure."""
-    lines = _header("Нельзя проверить", "Актуальность не установлена", None)
+    lines = _header(unverified_marker(), "Нельзя проверить", "Актуальность не установлена", None)
     lines.extend(["", "<b>Проверка утверждений</b>", f"⚪ {escape(message)}"])
     return "\n".join(lines)
 
@@ -64,7 +72,7 @@ def render_check_error(message: str) -> str:
 def _render_unavailable_report(report: ResearchReport, message: str) -> str:
     """Render every non-synthesis outcome in the same compact Telegram format."""
     as_of = report.checked_at.date().isoformat() if report.checked_at else None
-    lines = _header("Нельзя проверить", "Актуальность не установлена", as_of)
+    lines = _header(unverified_marker(), "Нельзя проверить", "Актуальность не установлена", as_of)
     lines.extend(["", "<b>Проверка утверждений</b>"])
 
     if report.claims:
@@ -81,9 +89,9 @@ def _render_unavailable_report(report: ResearchReport, message: str) -> str:
             text = claim.text.strip()
             if len(text) > 180:
                 text = text[:177].rstrip() + "…"
-            lines.append(f"⚪ {escape(text)} — {explanation}.")
+            lines.append(f"{unverified_marker()} {escape(text)} — {explanation}.")
     else:
-        lines.append("⚪ Проверяемые утверждения не выделены.")
+        lines.append(f"{unverified_marker()} Проверяемые утверждения не выделены.")
 
     lines.extend(["", escape(message)])
     return "\n".join(lines)
@@ -154,22 +162,27 @@ async def format_ai_report(
 def _overall_verdict(findings: tuple[ClaimFinding, ...]) -> tuple[str, str]:
     verdicts = {finding.verdict for finding in findings}
     if verdicts and verdicts <= SUPPORTING_VERDICTS:
-        verdict = (
-            FactCheckVerdict.MOSTLY_SUPPORTED
-            if FactCheckVerdict.MOSTLY_SUPPORTED in verdicts
-            else FactCheckVerdict.SUPPORTED
-        )
-        return (
-            supported_marker() if verdict in SUPPORTING_VERDICTS else VERDICT_ICONS[verdict]
-        ), VERDICT_LABELS[verdict]
+        if FactCheckVerdict.MOSTLY_SUPPORTED in verdicts:
+            return supported_marker(), "Частично"
+        return supported_marker(), ""
     if len(verdicts) == 1:
         verdict = next(iter(verdicts))
-        return VERDICT_ICONS[verdict], VERDICT_LABELS[verdict]
+        if verdict is FactCheckVerdict.UNVERIFIED:
+            return unverified_marker(), ""
+        if verdict is FactCheckVerdict.NOT_VERIFIABLE:
+            return unverified_marker(), "Нельзя проверить"
+        if verdict in {
+            FactCheckVerdict.MISLEADING,
+            FactCheckVerdict.MOSTLY_FALSE,
+            FactCheckVerdict.FALSE,
+        }:
+            return unverified_marker(), VERDICT_LABELS[verdict]
+        return "⚪", VERDICT_LABELS[verdict]
     has_support = any(item in SUPPORTING_VERDICTS for item in verdicts)
     has_other = any(item not in SUPPORTING_VERDICTS for item in verdicts)
     if has_support and has_other:
-        return supported_marker(), "Подтверждено частично"
-    return "⚪", "Смешанный результат"
+        return f"{supported_marker()} {unverified_marker()}", "Смешанный результат"
+    return unverified_marker(), "Смешанный результат"
 
 
 _NOISY_TITLE_MARKERS = (
@@ -205,12 +218,14 @@ def render_fact_check_synthesis(synthesis: FactCheckSynthesis) -> str:
     """Render one concise summary, claim outcomes, and one deduplicated source list."""
     findings = synthesis.findings
     if not findings:
-        lines = _header("Нельзя проверить", "Актуальность не установлена", synthesis.as_of)
+        lines = _header(
+            unverified_marker(), "Нельзя проверить", "Актуальность не установлена", synthesis.as_of
+        )
         lines.extend(
             [
                 "",
                 "<b>Проверка утверждений</b>",
-                "⚪ Не удалось сформировать доказательный вывод.",
+                f"{unverified_marker()} Не удалось сформировать доказательный вывод.",
             ]
         )
         return "\n".join(lines)
@@ -226,8 +241,8 @@ def render_fact_check_synthesis(synthesis: FactCheckSynthesis) -> str:
     lines = [
         "<b>Openvence</b>",
         "",
-        f"{verdict_icon} <b>{escape(verdict_label)}</b> · "
-        f"⚪ <b>{escape(freshness_label + freshness_date)}</b>",
+        (f"{verdict_icon} <b>{escape(verdict_label)}</b>" if verdict_label else verdict_icon)
+        + f" · ⚪ <b>{escape(freshness_label + freshness_date)}</b>",
     ]
 
     supported = [item for item in findings if item.verdict in SUPPORTING_VERDICTS]
@@ -242,14 +257,18 @@ def render_fact_check_synthesis(synthesis: FactCheckSynthesis) -> str:
             lines.append(f"{supported_marker()} {escape(text)}")
 
     if other:
-        lines.extend(["", f"<b>{unverified_marker()} Требует контекста</b>"])
+        lines.extend(["", f"<b>{unverified_marker()}</b>"])
         for finding in other:
             text = finding.claim_text.strip()
             if len(text) > 180:
                 text = text[:177].rstrip() + "…"
-            icon = VERDICT_ICONS[finding.verdict]
             label = VERDICT_LABELS[finding.verdict]
-            lines.append(f"{icon} {escape(text)} — {escape(label.lower())}")
+            suffix = ""
+            if finding.verdict is FactCheckVerdict.NOT_VERIFIABLE:
+                suffix = " — нельзя проверить"
+            elif finding.verdict is not FactCheckVerdict.UNVERIFIED:
+                suffix = f" — {label.lower()}"
+            lines.append(f"{unverified_marker()} {escape(text)}{escape(suffix)}")
 
     attributions: dict[str, str] = {}
     for finding in findings:
